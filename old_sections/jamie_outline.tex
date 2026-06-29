@@ -1,0 +1,103 @@
+\documentclass{article}
+\usepackage[utf8]{inputenc}
+
+\usepackage{macros}
+\usepackage{bm}
+\usepackage{stmaryrd}
+\usepackage{babel}
+
+\usepackage{scalerel}
+
+% general page formatting
+\flushbottom
+\evensidemargin -0.23in
+\oddsidemargin -0.23in
+\setlength\textheight{9.0in}
+\setlength\textwidth{6.75in}
+\setlength\columnsep{0.25in}
+\setlength\headheight{10pt}
+\setlength\headsep{10pt}
+\addtolength{\topmargin}{-20pt}
+\addtolength{\topmargin}{-0.29in}
+
+% \title{A spectral derivation of the muP scalings}
+\title{Spectral Analysis of Feature Learning (Jamie outline)}
+\author{Authors}
+\date{}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+\input{section/01-abstract}
+\end{abstract}
+
+\subsection{Introduction and framing}
+\begin{itemize}
+    \item Deep learning systems often have many parameters, and in particular large width. We wish to retain good performance even at large width.
+    \item Naive ways of taking the large-width limit lead to significant failures.
+    \begin{itemize}
+        \item The standard parameterization blows up.
+        \item The NTK parameterization loses feature learning. One way of viewing this failure is the fact that the \textit{updates} to weight tensors and hidden activations are much smaller than their \textit{initial} values.
+        \item Problems with Frobenius-normed updates.
+    \end{itemize}
+    \item We propose a succinct \textit{spectral condition} on weight matrix initialization that ensures feature learning. We show that it uniquely yields the mu-parameterization, which is also known to solve this problem.
+    \item ``spectral conversion condition"
+    \item \,[advantages of taking a spectral view as opposed to a parameterwise view]
+\end{itemize}
+
+\subsection{Primer}
+\begin{itemize}
+    \item \,[existing content seems pretty good. discuss spectral properties of (random) matrices. introduce the concept of ``acting maximally" here.]
+\end{itemize}
+
+\subsection{First guess}
+\begin{itemize}
+    \item \,[describe a deep linear network obeying our spectral conditions, in which every layer acts maximally. (this may be a difference from Jeremy's formulation --- I think we should assume that all $\mW_\ell$ act maximally, and so the net is fully maximal, at the start. this simplifies later quantities and allows replacing big-O's with big-Thetas.)]
+    \item Note that it is very nice in certain ways. It does not blow up, but also every update to every layer gives a leading-order change in both all subsequent preactivations and the output. Every weight matrix acts maximally. \textbf{The norm of the product equals the product of the norms.} (This is the ``telescoping property.") The condition itself has a certain elegance.
+    \item A network in this state is doing a good job of feature learning.
+    \item Observe that, conditioned on the current state of the network, any updates which are either larger or smaller will lead to catastrophic or trivial behavior. Given a fully maximal network, the weight updates must scale in this manner.
+    \item We will next show that, in order to satisfy natural feature learning desiderata, a network must scale in such a way as to become fully maximal, and thus our guess indeed captures correct feature learning behavior.
+\end{itemize}
+
+\subsection{Argument from desiderata}
+\begin{itemize}
+    \item Here we show that the only network parameterization satisfying three natural desiderata has initialization and update scales in accordance with our guess. We do this via a study of a simple linear toy model.
+    \item Our derivation uniquely gives the muP parameterization.
+    \item We note that a similar derivation undertaken using coordinatewise arguments is possible but much more cumbersome.
+    \item \,[DESIDERATA D1, D2, D3]
+    \item \,[derivation of init + update scalings from desiderata in a linear toy model. note: should alter it to clarify we're deriving operator norm scales, and the init stds + lrs are sort of afterthoughts.]
+    \item \,[discussion of maximality. in particular, the net is not maximal at init, but it is maximal after one gradient step.]
+    \item Toy experiment with a ReLU net on CIFAR10.
+\end{itemize}
+
+\subsection{Formal theory. Rules for conversion between measures of scale.}
+\begin{itemize}
+    \item Greg's formal results via TP
+\end{itemize}
+
+\subsection{Spectrally-informed optimizers? Heuristics for scaling gradient updates in practice? Implementation?}
+\begin{itemize}
+    \item Jeremy's section on optimizers
+    \item \.[Should this go at the end of the paper?]
+\end{itemize}
+
+\subsection{Contrast with other scalings}
+\begin{itemize}
+    \item \,[I think it may be useful to have a dedicated section here where we contrast our spectral scaling with the NTP. This is something that people who are trying to understanding scalings in general will likely care about, and we have several observations which may be enlightening. This section may feed into discussion of the paths heuristic.]
+\end{itemize}
+
+\subsection{Other things}
+\begin{itemize}
+    \item Toy ReLU net experiments confirming
+    \item Paths heuristic (stated and justified heuristically, without formal proof).
+    \item Nondimensionalizing (i.e. making everything norm one) as a trick for ``advanced users."
+\end{itemize}
+
+
+\bibliography{refs}
+\bibliographystyle{unsrt}
+
+
+\end{document}

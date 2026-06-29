@@ -1,0 +1,30 @@
+\section{An illustrative experiment}
+\label{sec:exp}
+
+In light of our spectral analysis, assessing whether a network is learning features is as simple as measuring key spectral quantities over training and confirming that they scale as expected.
+Here we do precisely this in a toy experiment in which two ReLU MLPs using muP and NTP scalings respectively are trained on the same task.
+We will clearly see the presence of feature learning in muP (and the lack thereof in the NTP) reflected in spectral measurements.%
+\footnote{A notebook reproducing this experiment is available at \texttt{[Colab url redacted for review]}.}
+
+\newcommand{\toyexpntrain}{512}
+\newcommand{\toyexpntest}{512}
+\newcommand{\toyexpwidth}{4000}
+We train three-hidden-layer FCNs on \toyexpntrain\ training samples from a two-class subset of CIFAR-10.
+The initialization scales and layerwise learning rates for each are obtained by starting from the same width-1 base network and scaling up to width \toyexpwidth\ according to the parameterization's scaling prescription.
+Each is trained with the same global learning rate, and each sees a $\Theta(1)$ decrease in the loss.
+The results, shown in Figure \ref{fig:toy_fcn_exp}, strikingly illustrate that the muP net's hidden vectors, weight matrices, and last-layer alignment undergo leading-order updates relative to their values at initialization, while these changes are very suppressed for the NTP.
+
+\begin{figure}
+    \centering
+    \includegraphics[width=\columnwidth]{img/relu_fcn_spectral_exp.pdf}
+    \caption[]{
+    \textbf{A wide ReLU FCN sees significant feature learning and weight matrix updates using muP scalings but not with NTP scalings.}
+    \textit{Left:} Loss trajectories for two ReLU FCNs trained on a two-class subset of CIFAR-10.
+    \textit{Center:} Relative updates to preactivation vectors, averaged over train samples\footnotemark.
+    \textit{Right:} Relative spectral norm updates to weight matrices.
+    \jamie{TODO: update figure and add traces of last-layer alignment. Note to self: think about how to modify the experiment to give higher last-layer alignment if needed.}
+    }
+    \label{fig:toy_fcn_exp}
+\end{figure}
+
+% This feature learning is also reflected in $\mathbb{E}_\vx \mathcal{A}(\mW_3, \vz_2)$,  the training-set average alignment between the last layer and its incoming activations, which is $\sim .16$ for the muP network and $\sim .008$ for the NTP network.\todo{Does this makes sense / seem worth including? Could also make it part of the figure}

@@ -1,0 +1,259 @@
+@inproceedings{
+You2020Large,
+title={Large Batch Optimization for Deep Learning: Training {BERT} in 76 minutes},
+author={Yang You and Jing Li and Sashank Reddi and Jonathan Hseu and Sanjiv Kumar and Srinadh Bhojanapalli and Xiaodan Song and James Demmel and Kurt Keutzer and Cho-Jui Hsieh},
+booktitle={International Conference on Learning Representations},
+year={2020}
+}
+
+@article{amari,
+    author = {Amari, Shun-ichi},
+    title = {Natural Gradient Works Efficiently in Learning},
+    journal = {Neural Computation},
+    year = {1998}
+}
+
+@book{nemirovsky_yudin_1983, place={Chichester}, title={Problem complexity and method efficiency in optimization}, publisher={Wiley}, author={Nemirovsky, Arkady S. and Yudin, David B.}, year={1983}}
+
+@article{bregman,
+author = {Dhillon, Inderjit S. and Tropp, Joel A.},
+title = {Matrix Nearness Problems with {Bregman} Divergences},
+journal = {SIAM Journal on Matrix Analysis and Applications},
+year = {2008}
+}
+
+@inproceedings{
+dhawan2023efficient,
+title={Efficient parametric approximations of neural net function space distance},
+author={Nikita Dhawan and Sicong Huang and Juhan Bae and Roger Baker Grosse},
+booktitle={International Conference on Machine Learning},
+year={2023}
+}
+
+@inproceedings{
+benjamin2018measuring,
+title={Measuring and regularizing networks in function space},
+author={Ari Benjamin and David Rolnick and Konrad Kording},
+booktitle={International Conference on Learning Representations},
+year={2019}
+}
+
+@article{agd-2023, author = {Jeremy Bernstein and Chris Mingard and Kevin Huang and Navid Azizan and Yisong Yue}, title = {{A}utomatic {G}radient {D}escent: {D}eep {L}earning without {H}yperparameters}, journal = {arXiv:2304.05187}, year = 2023}
+
+
+@misc{bernstein_signsgd_2018,
+	title = {{signSGD}: {Compressed} {Optimisation} for {Non}-{Convex} {Problems}},
+	shorttitle = {{signSGD}},
+	url = {https://arxiv.org/abs/1802.04434v3},
+	abstract = {Training large neural networks requires distributing learning across multiple workers, where the cost of communicating gradients can be a significant bottleneck. signSGD alleviates this problem by transmitting just the sign of each minibatch stochastic gradient. We prove that it can get the best of both worlds: compressed gradients and SGD-level convergence rate. The relative \${\textbackslash}ell\_1/{\textbackslash}ell\_2\$ geometry of gradients, noise and curvature informs whether signSGD or SGD is theoretically better suited to a particular problem. On the practical side we find that the momentum counterpart of signSGD is able to match the accuracy and convergence speed of Adam on deep Imagenet models. We extend our theory to the distributed setting, where the parameter server uses majority vote to aggregate gradient signs from each worker enabling 1-bit compression of worker-server communication in both directions. Using a theorem by Gauss we prove that majority vote can achieve the same reduction in variance as full precision distributed SGD. Thus, there is great promise for sign-based optimisation schemes to achieve fast communication and fast convergence. Code to reproduce experiments is to be found at https://github.com/jxbz/signSGD .},
+	language = {en},
+	urldate = {2023-03-14},
+	journal = {arXiv.org},
+	author = {Bernstein, Jeremy and Wang, Yu-Xiang and Azizzadenesheli, Kamyar and Anandkumar, Anima},
+	month = feb,
+	year = {2018},
+	doi = {10.48550/arXiv.1802.04434},
+}
+
+
+@inproceedings{kingma_adam:_2015,
+	title = {Adam: {A} Method for Stochastic Optimization},
+	shorttitle = {Adam},
+	booktitle = {International Conference on Learning Representations},
+	author = {Kingma, Diederik P. and Ba, Jimmy},
+	year = {2015}
+}
+
+@inproceedings{
+yang2021tuning,
+title={Tensor {P}rograms {V}: Tuning Large Neural Networks via Zero-Shot Hyperparameter Transfer},
+author={Greg Yang and Edward J. Hu and Igor Babuschkin and Szymon Sidor and Xiaodong Liu and David Farhi and Nick Ryder and Jakub Pachocki and Weizhu Chen and Jianfeng Gao},
+booktitle={Neural Information Processing Systems},
+year={2021}
+}
+
+@inproceedings{
+  yang2021workshoptalk,
+  title={Feature Learning in Infinite-Width Neural Networks},
+  author={Greg Yang and Edward J. Hu},
+  booktitle={ICML 2021 Workshop on Over-parameterization: Pitfalls and Opportunities},
+  note={\url{https://slideslive.com/38963058/feature-learning-in-infinitewidth-neural-networks}},
+  year=2021
+}
+
+@article{yang2023adaptive,
+  title={Tensor Programs {IVb}: Adaptive Optimization in the $\infty$-Width Limit},
+  author={Greg Yang and Etai Littwin},
+  journal={arXiv:2308.01814},
+  year={2023}
+}
+
+@inproceedings{NEURIPS2019_0d1a9651,
+ author = {Lee, Jaehoon and Xiao, Lechao and Schoenholz, Samuel and Bahri, Yasaman and Novak, Roman and Sohl-Dickstein, Jascha and Pennington, Jeffrey},
+ booktitle = {Neural Information Processing Systems},
+ title = {Wide Neural Networks of Any Depth Evolve as Linear Models Under Gradient Descent},
+ year = {2019}
+}
+
+@article{Ba2016LayerN,
+  title={Layer Normalization},
+  author={Jimmy Ba and Jamie Ryan Kiros and Geoffrey E. Hinton},
+  journal={arXiv:1607.06450},
+  year={2016}
+}
+
+@InProceedings{pmlr-v37-ioffe15,
+  title = 	 {Batch Normalization: Accelerating Deep Network Training by Reducing Internal Covariate Shift},
+  author = 	 {Ioffe, Sergey and Szegedy, Christian},
+  booktitle = 	 {International Conference on Machine Learning},
+  year = 	 {2015}
+}
+
+
+@InProceedings{pmlr-v125-woodworth20a,
+  title = 	 {Kernel and Rich Regimes in Overparametrized Models},
+  author =       {Woodworth, Blake and Gunasekar, Suriya and Lee, Jason D. and Moroshko, Edward and Savarese, Pedro and Golan, Itay and Soudry, Daniel and Srebro, Nathan},
+  booktitle = 	 {Conference on Learning Theory},
+  year = 	 {2020}
+}
+
+
+@inproceedings{Chizat2018OnLT,
+  title={On Lazy Training in Differentiable Programming},
+  author={L{\'e}na{\"i}c Chizat and Edouard Oyallon and Francis R. Bach},
+  booktitle={Neural Information Processing Systems},
+  year={2018}
+}
+
+@inproceedings{
+farnia2018generalizable,
+title={Generalizable Adversarial Training via Spectral Normalization},
+author={Farzan Farnia and Jesse Zhang and David Tse},
+booktitle={International Conference on Learning Representations},
+year={2019}
+}
+
+@inproceedings{Miyato2018SpectralNF,
+  title={Spectral Normalization for {G}enerative {A}dversarial {N}etworks},
+  author={Takeru Miyato and Toshiki Kataoka and Masanori Koyama and Yuichi Yoshida},
+  booktitle={International Conference on Learning Representations},
+  year={2018}
+}
+
+@InProceedings{pmlr-v80-shazeer18a,
+  title = 	 {Adafactor: Adaptive Learning Rates with Sublinear Memory Cost},
+  author =       {Shazeer, Noam and Stern, Mitchell},
+  booktitle = 	 {International Conference on Machine Learning},
+  year = 	 {2018}
+}
+
+@inproceedings{
+carbonnelle2019layer,
+title={Layer rotation: {A} surprisingly simple indicator of generalization in deep networks?},
+author={Simon Carbonnelle and Christophe De Vleeschouwer},
+booktitle={ICML Workshop on Identifying and Understanding Deep Learning Phenomena},
+year={2019}
+}
+
+@inproceedings{my-madam, title={Learning compositional functions via multiplicative weight updates}, author={Jeremy Bernstein and Jiawei Zhao and Markus Meister and Ming-Yu Liu and Anima Anandkumar and Yisong Yue}, booktitle = {Neural Information Processing Systems}, year={2020}}
+
+@inproceedings{my-nero, title = {Learning by turning: {N}eural architecture aware optimisation}, author = {Yang Liu and Jeremy Bernstein and Markus Meister and Yisong Yue}, booktitle = {International Conference on Machine Learning}, year = {2021}}
+
+@inproceedings{my-fromage, title={On the distance between two neural networks and the stability of learning}, author={Jeremy Bernstein and Arash Vahdat and Yisong Yue and Ming-Yu Liu}, booktitle = {Neural Information Processing Systems}, year={2020}}
+
+@article{Rudelson2010NonasymptoticTO,
+  title={Non-asymptotic theory of random matrices: extreme singular values},
+  author={Mark Rudelson and Roman Vershynin},
+  journal={arXiv: Functional Analysis},
+  year={2010}
+}
+
+@book{vershynin_2018, place={Cambridge}, title={High-Dimensional Probability: An Introduction with Applications in Data Science}, publisher={Cambridge University Press}, author={Vershynin, Roman}, year={2018}}
+
+@article{stewart1991perturbation,
+  added-at = {2010-04-12T22:27:25.000+0200},
+  author = {Stewart, G. W.},
+  biburl = {https://www.bibsonomy.org/bibtex/264969df70ef1c4653af63cafd2e99ce9/ytyoun},
+  interhash = {8aa16a26eb47afee9e905f60a2c321f5},
+  intrahash = {64969df70ef1c4653af63cafd2e99ce9},
+  journal = {SVD and Signal Processing, II: Algorithms, Analysis and Applications},
+  keywords = {matrix perturbation singular_value_decomposition},
+  pages = {99--109},
+  publisher = {Citeseer},
+  timestamp = {2016-06-14T14:06:03.000+0200},
+  title = {{Perturbation theory for the singular value decomposition}},
+  year = 1991
+}
+
+@techreport{lars,
+    Author = {You, Yang and Gitman, Igor and Ginsburg, Boris},
+    Title = {Scaling {SGD} Batch Size to 32{K} for {I}mage{N}et Training},
+    Year = {2017},
+    Institution = {University of California, Berkeley},
+    Number = {UCB/EECS-2017-156}
+}
+
+@inproceedings{fromage, title={On the distance between two neural networks and the stability of learning}, author={Jeremy Bernstein and Arash Vahdat and Yisong Yue and Ming-Yu Liu}, booktitle = {Neural Information Processing Systems}, year={2020} }
+
+@inproceedings{Radford2019LanguageMA,
+  title={Language Models are Unsupervised Multitask Learners},
+  author={Alec Radford and Jeff Wu and Rewon Child and David Luan and Dario Amodei and Ilya Sutskever},
+  year={2019}
+}
+
+@article{Kaplan2020ScalingLF,
+  title={Scaling Laws for Neural Language Models},
+  author={Jared Kaplan and Sam McCandlish and T. J. Henighan and Tom B. Brown and Benjamin Chess and Rewon Child and Scott Gray and Alec Radford and Jeff Wu and Dario Amodei},
+  journal={arXiv:2001.08361},
+  year={2020}
+}
+
+@inproceedings{crowded_valley,
+  author={Robin M. Schmidt and Frank Schneider and Philipp Hennig},
+  title={Descending through a Crowded Valley---Benchmarking Deep Learning Optimizers},
+  year={2021},
+  booktitle={International Conference on Machine Learning}
+}
+
+@book{Goodfellow-et-al-2016,
+    title={Deep Learning},
+    author={Ian Goodfellow and Yoshua Bengio and Aaron Courville},
+    publisher={MIT Press},
+    year={2016}
+}
+
+@article{Sharir2020TheCO,
+  title={The Cost of Training NLP Models: A Concise Overview},
+  author={Or Sharir and Barak Peleg and Yoav Shoham},
+  journal={arXiv:2004.08900},
+  year={2020}
+}
+
+@inproceedings{NTKjacot,
+	Author = {Jacot, Arthur and Gabriel, Franck and Hongler, Clement},
+	Booktitle = {Neural Information Processing Systems},
+	Title = {Neural Tangent Kernel: Convergence and Generalization in Neural Networks},
+	Year = {2018}
+	}
+
+ @incollection{DAVIDSON2001317,
+title = {Chapter 8 - Local Operator Theory, Random Matrices and Banach Spaces},
+editor = {W.B. Johnson and J. Lindenstrauss},
+series = {Handbook of the Geometry of Banach Spaces},
+publisher = {Elsevier Science B.V.},
+volume = {1},
+pages = {317-366},
+year = {2001},
+booktitle = {Handbook of the Geometry of Banach Spaces},
+issn = {1874-5849},
+doi = {https://doi.org/10.1016/S1874-5849(01)80010-3},
+url = {https://www.sciencedirect.com/science/article/pii/S1874584901800103},
+author = {Kenneth R. Davidson and Stanislaw J. Szarek}
+}
+
+@inproceedings{rudelson,
+  title={Non-asymptotic theory of random matrices: {E}xtreme singular values},
+  author={Rudelson, Mark and Vershynin, Roman},
+  booktitle={International Congress of Mathematicians},
+  year={2010}
+}

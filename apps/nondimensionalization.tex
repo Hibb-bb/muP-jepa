@@ -1,0 +1,201 @@
+% \section{Nondimensionalization}
+% \label{app:nondim}
+
+% In the main text, we have shown that proper feature learning is achieved via the satisfaction of certain conditions (\cref{des:scaling,cond:scaling}) which prescribe that particular norms should scale as $\Theta(\sqrt{\width_\ell})$ or $\Theta(\sqrt{\width_\ell / \width_{\ell-1}})$.
+% In this appendix, we show that by swapping the $\ell^2$ and spectral norms with natural rescaled variants which include certain factors of width, these conditions simplify, and all norms scale as $\Theta(1)$.
+% This approach is inspired by nondimensionalization procedures used widely across fields of physics.
+
+% We begin by defining a rescaled version of the $\ell^2$-norm:
+% \begin{definition}[Rescaled $\ell^2$-norm (aka RMS norm)]
+% The rescaled $\ell^2$-norm of a vector $\vv \in \R^m$ is
+% \begin{equation}
+%     \nnorm{\vv}_{\tilde{2}} \defeq \frac{1}{\sqrt{m}} \norm{\vv}_2.
+% \end{equation}
+% \end{definition}
+% This norm returns the typical entry size of a vector (specifically the root-mean-square entry size) regardless of the number of elements it contains.
+% We also define a rescaled spectral norm:
+% \begin{definition}[Rescaled spectral norm]
+% The rescaled spectral norm of a matrix $\mA \in \R^{m \times n}$ is
+% \begin{equation}
+%     \nnorm{\mA}_{\tilde{*}} \defeq \frac{\sqrt{m}}{\sqrt{n}} \norm{\mA}_*.
+% \end{equation}
+% \end{definition}
+% The rescaled spectral norm is simply the norm obtained by replacing the spectral norm in Definition \ref{def:spectral_norm} with its rescaled variant --- that is, it is the norm ``induced'' by the rescaled $\ell^2$-norm.
+% % Just as the standard spectral norm is the norm induced by the standard $\ell^2$-norm, the rescaled spectral norm is the norm induced by the 
+
+% Inserting these rescaled norms into \cref{des:scaling} and \cref{cond:scaling}, we see that their respective factors of $\sqrt{\width_\ell}$ and $\sqrt{\width_\ell / \width_{\ell-1}}$ have disappeared:
+
+% \begin{tcolorbox}[colback=white, colframe=black, boxrule=1pt, arc=0pt]
+%   \begin{desired}[Feature learning, nondimensionalized] Let $\vh_\ell(\vx) \in\R^{\width_\ell}$ denote the features of input $\vx$ at layer $\ell$ of a deep neural network, and let $\Delta \vh_\ell(\vx)\in\R^{\width_\ell}$ denote their change after a gradient update. We desire that:
+%     \begin{align*}
+%         \nnorm{\vh_\ell}_{\tilde{2}} = \Theta (1)
+%         \quad \text{and} \quad
+%         \nnorm{\Delta \vh_\ell}_{\tilde{2}} = \Theta (1),
+%      \quad \text{ at layers } \ell=1,...,L\!-\!1.
+%     \end{align*}
+% \end{desired}
+% \end{tcolorbox}
+
+% \begin{tcolorbox}[colback=white, colframe=black, boxrule=1pt, arc=0pt]
+%   \begin{condition}[Spectral scaling, nondimensionalized]
+%     Consider applying a gradient update $\DW_\ell \in \R^{\width_\ell\times \width_{\ell-1}}$ to the $\ell$th weight matrix $\mW_\ell\in\R^{\width_\ell \times \width_{\ell-1}}$.
+%     The spectral norms of these matrices should satisfy:
+%     \begin{align*}
+%         \nnorm{\mW_\ell}_{\tilde{*}} = \Theta \left( 1 \right)
+%         \ \ \ \text{and} \ \ \
+%         \nnorm{\DW_\ell}_{\tilde{*}} = \Theta \left( 1 \right),
+%      \quad \text{ at layers } \ell=1,...,L.
+%     \end{align*}
+% \end{condition}
+% \end{tcolorbox}
+
+% In summary, using these rescaled norms, our problem is nondimensionalized: feature vectors, feature vector updates, weight matrices, and weight matrix updates are $\Theta(1)$ in norm.
+
+% --------------
+
+% We divide the vectors appearing in deep learning into 2 camps: dense and sparse.
+% Hidden activations are always dense.
+% Image data is typically dense.
+% But one-hot embeddings (in language) is sparse.
+% Dense vectors are those where we expect every entry to have a constant amount of variance.
+% Sparse vectors are those where we expect only a constant number of entries to have variance.
+% (It's possible to have something in between but this is not typical in deep learning)
+
+% The natural $\ell^2$ norm of a dense vector is the RMS norm
+% The natural $\ell^2$ norm of a sparse vector is the usual $\ell^2$ norm
+
+% The natural spectral norm of a matrix is the spectral norm induced by the natural norms on its input and output spaces.
+
+% Punchline: the natural spectral norm of a weight matrix at init and its updates should be Theta(1) as width -> infty.
+
+% ------------------
+
+% For writing, first remind the reader that, while there are conventional notions of vector norms and matrix spectral norms, one can equip any norm on the input and output spaces of a matrix and this induces an spectral norm on it.
+% Then say something like: All vectors we see in a deep neural network has a natural notion of norm as we will explain, which is a rescaled version of the typical vector norm. When we equip the input, preactivation, activation, and output vectors with their natural norms, we induce a natural spectral norm on the weight matrices, which are a rescaled version of the typical spectral norm. The punch line is that our main criterion in the main text is equivalent to saying "the natural spectral norm of a weight matrix at init and its updates should be Theta(1) as width -> infty."
+
+% Next, unwind the definitions of what "natural norms" are.
+% We divide the vectors appearing in deep learning into 2 camps: dense and sparse.
+% Hidden activations are always dense.
+% Image data is typically dense.
+% But one-hot embeddings (in language) is sparse.
+% Dense vectors are those where we expect every entry to have a constant amount of variance.
+% Sparse vectors are those where we expect only a constant number of entries to have variance.
+% (It's possible to have something in between but this is not typical in deep learning)
+
+% The natural $\ell^2$ norm of a dense vector is the RMS norm
+% The natural $\ell^2$ norm of a sparse vector is the usual $\ell^2$ norm.
+
+% We note that this "natural norm" framework automatically takes care of the one-hot embedding case in language models, which is not true with the main text version.
+
+
+
+\section{Nondimensionalization and natural norms}
+\label{app:nondim}
+
+While there are conventional notions of vector norms and matrix spectral norms, one can equip any norm on the input and output spaces of a matrix, thereby inducing a corresponding spectral norm on it. 
+For example, the conventional spectral norm of a matrix is defined assuming the typical $\ell^2$ norm on the input and output spaces; if the input space is instead given the $\ell^1$ norm, then the spectral norm is something very different. 
+As we explain below, the vectors encountered in deep neural networks naturally come with a specific notion of norm, which we refer to as the ``natural norm.'' When we equip vectors at various layers of the neural network with their natural norms, we induce what we call a ``natural spectral norm'' on the weight matrices. Our primary criterion \cref{cond:scaling} is then simplified to stipulating that these \emph{natural spectral norms} should be $\Theta(1)$ in the limit of large network width (\cref{cond:scaling_nondim}).
+
+\subsection{Dense and sparse vectors}
+Vectors in the context of deep learning typically fall into one of two categories: dense and sparse.
+Dense vectors are characterized by having every entry contribute a constant amount to the squared Euclidean norm of the vector, while sparse vectors have only a constant number of entries that do so.
+Here, the term ``constant'' means $\Theta(1)$ with respect to the size of the vector.%
+\footnote{Actually, a vector of $d$ iid samples from a unbounded subgaussian or subexponential distribution will have its extreme elements scale like $\mathrm{polylog}(d)$, so the really correct thing to say here is $\tilde \Theta(1)$, but in the main text we convey the key intuition in the main text without being too pedantic.
+This fine detail does not affect the conclusion of this section.}
+
+For example: in the input layer, image data typically takes the form of dense vectors, while the one-hot encoding in language models takes the form of sparse vectors. The output vector of a network is typically a dense vector. All hidden vectors (pre- or post-activation) are dense.
+
+\subsection{Defining natural norms}
+
+\begin{definition}[Natural $\ell^2$-norm]
+The \emph{natural $\ell^2$-norm} for a \emph{dense} vector $\vv \in \R^m$ is the RMS norm
+\begin{equation}
+    \nnorm{\vv}_{\tilde{2}} \defeq \frac{1}{\sqrt{m}} \norm{\vv}_2.
+\end{equation}
+The \emph{natural $\ell^2$-norm} for a \emph{sparse} vector $\vv$ is simply the usual $\ell^2$-norm:
+\begin{equation}
+    \nnorm{\vv}_{\tilde{2}} := \norm{\vv}_2.
+\end{equation}
+\end{definition}
+
+While we say ``dense'' or ``sparse'' vector, these adjectives really apply to the space that contains such a vector.
+For example, the set of one-hot encodings form a ``sparse'' input space, while the pre-activations at layer $\ell$ forms a ``dense'' hidden space.
+
+\begin{definition}[Natural spectral norm]
+Given a parameter matrix $\mA$, equip its input and output spaces with their natural norms. Then the \emph{natural spectral norm} $\nnorm{\mA}_{\tilde{*}}$ of $\mA$ is defined as the induced spectral norm.
+\end{definition}
+
+For example, if both the input and output spaces are dense, then the natural spectral norm of $\mA \in \R^{m \times n}$ is
+\begin{equation}
+    \nnorm{\mA}_{\tilde{*}} \defeq \frac{\sqrt{m}}{\sqrt{n}} \norm{\mA}_*.
+\end{equation}
+
+
+\subsection{Spectral scaling in natural norms}
+By equipping vectors and matrices with their natural norms, we simplify the conditions \cref{des:scaling,cond:scaling} from the main text:
+
+
+\begin{tcolorbox}[colback=white, colframe=black, boxrule=1pt, arc=0pt]
+  \begin{desired}[Feature learning, natural norms] Let $\vh_\ell(\vx) \in\R^{\width_\ell}$ denote the features of input $\vx$ at layer $\ell$ of a deep neural network, and let $\Delta \vh_\ell(\vx)\in\R^{\width_\ell}$ denote their change after a gradient update. We desire that:
+    \begin{align*}
+        \nnorm{\vh_\ell}_{\tilde{2}} = \Theta (1)
+        \quad \text{and} \quad
+        \nnorm{\Delta \vh_\ell}_{\tilde{2}} = \Theta (1),
+     \quad \text{ at layers } \ell=1,...,L\!-\!1.
+    \end{align*}
+\end{desired}
+\end{tcolorbox}
+
+Note the norm here is just RMS norm because we only talk about hidden vectors (which are always dense).
+
+\begin{tcolorbox}[colback=white, colframe=black, boxrule=1pt, arc=0pt]
+  \begin{condition}[Spectral scaling, natural norms]
+  \label{cond:scaling_nondim}
+    Consider applying a gradient update $\DW_\ell \in \R^{\width_\ell\times \width_{\ell-1}}$ to the $\ell$th weight matrix $\mW_\ell\in\R^{\width_\ell \times \width_{\ell-1}}$.
+    The spectral norms of these matrices should satisfy:
+    \begin{align*}
+        \nnorm{\mW_\ell}_{\tilde{*}} = \Theta \left( 1 \right)
+        \ \ \ \text{and} \ \ \
+        \nnorm{\DW_\ell}_{\tilde{*}} = \Theta \left( 1 \right),
+     \quad \text{ at layers } \ell=1,...,L.
+    \end{align*}
+\end{condition}
+\end{tcolorbox}
+
+% In summary, using these rescaled norms, our problem is nondimensionalized: feature vectors, feature vector updates, weight matrices, and weight matrix updates are $\Theta(1)$ in norm.
+
+% \begin{tcolorbox}[colback=white, colframe=black, boxrule=1pt, arc=0pt]
+%   \begin{desired}[Feature learning, natural norms]
+%     ...
+%   \end{desired}
+% \end{tcolorbox}
+
+% \begin{tcolorbox}[colback=white, colframe=black, boxrule=1pt, arc=0pt]
+%   \begin{condition}[Spectral scaling, natural norms]
+%     ...
+%   \end{condition}
+% \end{tcolorbox}
+
+In summary, using these rescaled norms (that we call ``natural norms''), our problem is nondimensionalized: feature vectors, feature vector updates, weight matrices, and weight matrix updates are $\Theta(1)$ in norm.
+These natural norms provide a universal framework that covers specific cases, such as one-hot embeddings in language models, that are not handled directly by \cref{cond:scaling}.
+
+
+
+
+% The rescaled norms of gradient quantities will not be $\Theta(1)$.
+% To see this, note that we must have that
+% \begin{align}
+%      \left\langle \Delta\vh_\ell(\vx),  \nabla_{\vh_\ell(\vx)} \L \right\rangle
+%      = \Theta \left( \norm{\Delta\vh_\ell(\vx)}_2, \norm{\nabla_{\vh_\ell(\vx)} \L}_2 \right)
+%      &= \Theta(1) \\
+%      \left\langle \DW_\ell,  \nabla_{\DW_\ell} \L \right\rangle
+%      = \Theta \left( \norm{\DW_\ell}_*, \norm{\nabla_{\DW_\ell} \L}_* \right)
+%      &= \Theta(1),
+% \end{align}
+% where we have used the fact that these inner products scale as products of norms as discussed in the main text.
+% If we rescale the norm of the first argument to the inner product, we must rescale the norm of the second argument (which is a gradient) by the \textit{opposite} factor to maintain order-oneness.
+% This is because the gradient is technically a ``covector'' and thus transforms inversely from vectors.
+
+% \jamie{Todo: make this coherent (or remove it)}
+
+% \jamie{Conclusions here? What's the point of this nondimensionalization procedure?}

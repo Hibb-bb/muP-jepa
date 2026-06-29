@@ -1,0 +1,21 @@
+\begin{algorithm}[H]
+\caption{Frobenius-muP. Implementation of Condition \ref{def:convert} via Frobenius normalization.}
+   \label{alg:frobenius}
+\begin{minipage}[t]{.5\textwidth}
+\begin{algorithmic}
+    \STATE \COMMENT{Initialization}
+   \FOR{{\bfseries layer $\ell$ in $\{1,2,...,L\}$}}
+   \STATE sample $(\mW_\ell)_{ij} \overset{\mathrm{iid}}{\sim} \normal(0,1)$
+   \STATE rescale $\mW_\ell \gets \frac{\mW_\ell}{\norm{\mW_\ell}_F / \sqrt{\min(d_\ell,d_{\ell-1})}} \cdot \sqrt{\frac{d_\ell}{d_{\ell-1}}}$
+   \ENDFOR
+\end{algorithmic}
+\end{minipage}
+\begin{minipage}[t]{.5\textwidth}
+\begin{algorithmic}
+   \STATE \COMMENT{Weight update}
+   \FOR{{\bfseries layer $\ell$ in $\{1,2,...,L\}$}}
+   \STATE update $\mW_\ell \gets \mW_\ell - \eta\cdot  \frac{\nabla_{\mW_\ell}\mathcal{L}}{\norm{\nabla_{\mW_\ell}\mathcal{L}}_F} \cdot \sqrt{\frac{d_\ell}{d_{\ell-1}}}$
+   \ENDFOR
+\end{algorithmic}
+\end{minipage}
+\end{algorithm}

@@ -1,0 +1,98 @@
+\renewcommand{\arraystretch}{1.5}
+\begin{table}[ht]
+    \centering
+    \label{tab:norm_conversion}
+    \begin{tabular}{ccccccc}
+    \toprule
+    \textbf{Matrix} & \textbf{Shape} & \textbf{Stable Rank} & \textbf{Spectral Norm} & \textbf{Frobenius Norm} & \textbf{RMS Entry Size} \\[0.25ex]
+    \midrule
+    $\mW_\ell$ & $\width \times \width$ & $\width$ & $1$ & $\sqrt{\width}$ & $\sqrt{1/\width}$\\
+    $\DW_\ell$ & $\width \times \width$ & $1$ & $1$ & $1$ & $1/\width$\\
+    \midrule
+    $\mW_\ell$ & $1 \times \width$ & $1$ & $\sqrt{1/\width}$ & $\sqrt{1/\width}$ & $1/\width$\\
+    $\DW_\ell$ & $1 \times \width$ & $1$ & $\sqrt{1/\width}$ & $\sqrt{1/\width}$ & $1/\width$\\
+    \midrule
+    $\mW_\ell$ & $\width_\ell \times \width_{\ell-1}$ & $\min(\width_\ell, \width_{\ell-1})$ & $\sqrt{\frac{\width_\ell}{\width_{\ell-1}}}$ & $\sqrt{\min(\width_\ell, \width_{\ell-1})\cdot\frac{\width_\ell}{\width_{\ell-1}}}$ & $\sqrt{\frac{\min(\width_\ell, \width_{\ell-1})}{\width_\ell \times \width_{\ell-1}} \cdot\frac{\width_\ell}{\width_{\ell-1}}}$\\
+    $\DW_\ell$ & $\width_\ell \times \width_{\ell-1}$ & $1$ & $\sqrt{\frac{\width_\ell}{\width_{\ell-1}}}$ & $\sqrt{\frac{\width_\ell}{\width_{\ell-1}}}$ & $\sqrt{\frac{1}{\width_\ell \times \width_{\ell-1}}\cdot\frac{\width_\ell}{\width_{\ell-1}}}$\\
+    \bottomrule
+    \\
+    \end{tabular}
+    \caption{\textbf{Conversion between matrix norms for initial weights $\mW_\ell$ and updates $\DW_\ell$}. Results are first given for square matrices and vectors, then finally generalized to matrices of all shapes. Table entries denote the $\Theta$-scaling of each quantity. To obtain the Frobenius norm, one multiplies the spectral norm by the square root of the stable rank. To obtain the root-mean-square entry size, one divides the Frobenius norm by the square root of the number of entries. Notice that a $n\times \width$ initial matrix $\mW_\ell$ with $\Theta(1)$ spectral norm has $\Theta(\sqrt{1/\width})$ entry size, whereas a $n\times \width$ update $\DW_\ell$ with $\Theta(1)$ spectral norm has only $\Theta(1/\width)$ entry size, which is a factor $\sqrt{\width}$ smaller! The truth of the statement ``the weights move only a negligible amount in wide neural networks'' thus depends on whether this change is measured in entry size or spectral norm.}
+\end{table}
+\renewcommand{\arraystretch}{1}
+
+% \begin{table}[ht]
+%     \centering
+%     \label{tab:norm_conversion}
+%     \begin{tabular}{llccc}
+%     \toprule
+%     \textbf{Shape} & \textbf{Type} & \textbf{Spectral Norm} & \textbf{Frobenius Norm} & \textbf{Entry Size} \\
+%     \midrule
+%     \multirow{2}{*}{$\Theta(d) \times \width$} & IID init & 1 & \(\Theta(\sqrt{\width})\) & \(\Theta(1/\sqrt{\width})\) \\
+%                  & Update & 1 & $\Theta(1)$ & \(\Theta(1/\width)\) \\
+%     \midrule
+%     \multirow{2}{*}{$\Theta(1) \times \width$} & IID init & 1 & $\Theta(1)$ & \(\Theta(1/\sqrt{\width})\) \\
+%                  & Update & 1 & $\Theta(1)$ & \(\Theta(1/\sqrt{\width})\) \\
+%     % IID init & \(1/\sqrt{\width}\) & 1 & \(1/\width\) \\
+%     % Update & 1 & 1 & \(1/\width\) \\
+%     % \midrule
+%     % IID init & \(\sqrt{\width}\) & \(d\) & 1 \\
+%     % Update & \(d\) & \(d\) & 1 \\
+%     \bottomrule
+%     \\
+%     \end{tabular}
+%     \caption{\textbf{Conversion between different matrix norms}. The first row deals with matrices that are close to square and the second rows deals with matrices that are highly rectangular. To give examples of reading the table: a square iid matrix with unit spectral norm has $\Theta(1/\sqrt{\width})$ entry size. A unit spectral norm update to a highly rectangular matrix has $\Theta(1/\sqrt{\width})$ entry size. A key implication of the table is that for matrices that are close to square, matching the spectral norm of the update to the initial matrix implies a mismatch in both Frobenius norm and entry size. This is not the case for highly rectangular matrices.
+%     % For example, the first row says ``an iid matrix of shape $\Theta(d) \times \width$ has spectral norm $\Theta(1)$ iff it has Frobenius norm $\Theta(\sqrt{\width})$ iff it has entry size $\Theta(1/\sqrt{\width})$.''
+%     % The second row says ``an update (from SGD, Adam, or any entrywise optimizers) of shape $\width \times \width$ has spectral norm $\Theta(1)$ iff it has Frobenius norm $\Theta(1)$ iff it has entry size $\Theta(1/\width)$.
+%     % Likewise for the bottom rows regarding matrices of shape $\Theta(1) \times \width$.
+%     % For convenience, the different sections divided by the horizontal rules are rescaled versions of each other so that different columns are unit-sized.
+%     % \cref{cond:scaling} corresponds to the first section.
+%     }
+% \end{table}
+
+% \renewcommand{\arraystretch}{2.75}
+% \newcommand{\tworow}[2]{\begin{tabular}{@{}c@{}}#1 \\[-0.5ex] #2 \end{tabular}}
+% \newcommand{\tworowless}[2]{\begin{tabular}{@{}l@{}}#1 \\[-4ex] #2 \end{tabular}}
+
+% \begin{table}
+% \centering
+% \begin{tabular}{|c|c|c|c|}
+% \cline{1-4}
+% \textbf{Matrix type} & \textbf{Spectral norm} & \textbf{Frobenius norm} & \textbf{Entry size} \\[1ex]
+% \cline{1-4}\noalign{\vskip\doublerulesep
+%          \vskip-\arrayrulewidth}\cline{1-4}
+% \tworow{iid random matrix}{weight update} & \tworow{1}{1} & \tworow{$\sqrt{\width}$}{$1$} & \tworow{$1/\sqrt{\width}$}{$1/\width$}\\[1ex]
+% \cline{1-4}
+% \end{tabular}
+% \vspace{5ex}
+% \caption{\textbf{Conversion between different notions of size for $\bm{n\times \width}$ matrices}.
+% To read: the first row says ``a matrix of shape $\width \times \width$ with i.i.d. entries has spectral norm $\Theta(1)$ iff it has Frobenius norm $\Theta(\sqrt{\width})$ and iff it has entry size $\Theta(1/\sqrt{\width})$.''
+% The second row says ``an update (from SGD, Adam, or any entrywise optimizers) of shape $\width \times \width$ has spectral norm $\Theta(1)$ iff it has Frobenius norm $\Theta(1)$ iff it has entry size $\Theta(1/\width)$.
+% }
+% \label{tab:norm_conversion}
+% \end{table}
+
+    
+% \begin{table}
+% \centering
+% \begin{tabular}{|c|c|c|c|l}
+% \cline{1-4}
+% \textbf{Matrix type} & \textbf{Spectral norm} & \textbf{Frobenius norm} & \textbf{Entry size} & \\[1ex]
+% \cline{1-4}\noalign{\vskip\doublerulesep
+%          \vskip-\arrayrulewidth}\cline{1-4}
+% \tworow{iid random matrix}{weight update} & \tworow{1}{1} & \tworow{$\sqrt{\width}$}{$1$} & \tworow{$1/\sqrt{\width}$}{$1/\width$} & $\begin{rcases}\\\\\\\\\end{rcases}$\;\tworowless{matched spectral norm}{\textbf{our proposal}}\\[1ex]
+% \cline{1-4}
+% \tworow{iid random matrix}{weight update} & \tworow{$1/\sqrt{\width}$}{$1$} & \tworow{1}{1} & \tworow{$1/\width$}{$1/\width$} & $\begin{rcases}\\\\\\\\\end{rcases}\;$\tworowless{matched Frobenius norm}{\small e.g.\ iid $\mathcal{N}(0,1/\width)$ init + LARS}\\[1ex]
+% \cline{1-4}
+% \tworow{iid random matrix}{weight update} & \tworow{$\sqrt{\width}$}{$\width$} & \tworow{$\width$}{$\width$} & \tworow{1}{1} & $\begin{rcases}\\\\\\\\\end{rcases}\;$\tworowless{matched entry size}{\small e.g.\ iid $\mathcal{N}(0,1)$ init + Adam} \\[1ex]
+% \cline{1-4}
+% \end{tabular}
+% \vspace{5ex}
+% \caption{\textbf{Conversion between different notions of size for $\bm{n\times \width}$ matrices}.
+% To read: the first row says ``a matrix of shape $\width \times \width$ with i.i.d. entries has spectral norm $\Theta(1)$ iff it has Frobenius norm $\Theta(\sqrt{\width})$ and iff it has entry size $\Theta(1/\sqrt{\width})$.''
+% The second row says ``an update (from SGD, Adam, or any entrywise optimizers) of shape $\width \times \width$ has spectral norm $\Theta(1)$ iff it has Frobenius norm $\Theta(1)$ and iff it has entry size $\Theta(1/\width)$.
+% For convenience, the different sections divided by the horizontal rules are rescaled versions of each other so that different columns are unit-sized.
+% The prescription of \cref{cond:scaling} for a $\width \times \width$ matrix corresponds to the first two rows.
+% }
+% \label{tab:norm_conversion}
+% \end{table}

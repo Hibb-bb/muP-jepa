@@ -1,0 +1,73 @@
+\section[Demonstration: muP vs. the NTP]{Demonstration: \boldmuP{} versus NTP}
+\label{sec:mup_vs_ntp}
+
+Here we discuss a simple, illustrative experiment in which we directly verify that \muP{} obeys our spectral scaling condition (\cref{cond:scaling}) and achieves leading-order feature evolution (\cref{des:scaling}) and the NTP does not.
+We do so via direct measurement of spectral quantities in MLPs of varying width trained on the same task. \cref{app:exp} provides full experimental details, and results are plotted \cref{fig:mup_vs_ntp_exp}.
+
+\textbf{Model and data.}
+We train MLPs with $L = 3$ linear layers, no biases, and ReLU activations.
+For demonstration purposes, we train on a small subset of $B = 200$ examples from a two-class subset of CIFAR-10.
+The model has input dimension $\width_0 = 3072$, output dimension $\width_3 = 1$, and uniform hidden dimension $\width_1 = \width_2 = \width$, with $\width$ varied between training runs.
+We initialize and train each MLP twice with hyperparameters obtained using \muP{} and NTP scalings, respectively. We train networks of widths $\width \in [16, 4096]$ to near-zero training loss. After training, we compute various spectral quantities which we now discuss.
+
+\begin{figure}
+  \centering
+  \includegraphics[width=\textwidth]{img/mup_vs_ntp_exp.pdf}%
+    \llap{\raisebox{5.2mm}{%  move next graphics to top right corner
+    \includegraphics[width=2.5mm, clip=true, trim = 49mm 8mm 24mm 37mm]{img/n_example.pdf}%
+    }\hspace*{26.5mm}}%
+    \llap{\raisebox{5.2mm}{%  move next graphics to top right corner
+    \includegraphics[width=2.5mm, clip=true, trim = 49mm 8mm 24mm 37mm]{img/n_example.pdf}%
+    }\hspace*{107mm}}%
+  \caption{
+  \textbf{Spectral quantities are $\bm{\Theta(1)}$ under \muP{} but decay with width under NTP.} We train multilayer perceptrons of varying width, and plot the following quantities computed between the initial and final network: 
+  \textbf{(A)} Average relative change in features.
+  \textbf{(B)} Relative change in weights in spectral norm.
+  \textbf{(C)} Final layer alignment with incoming vectors (\cref{eqn:final_layer_align}).
+  \textbf{(D)} Relative change in weights in Frobenius norm.
+  Labeled triangles show predicted powerlaw slopes.
+  Shaded regions show one standard deviation over random data and initialization.
+  % We train width-$d$ MLPs on a subset of CIFAR-10 as described in the text and make various .
+    % \textbf{Gradient updates have low stable rank and high-alignment with incoming hidden vectors even at large batch size in MLPs on CIFAR-10.}
+  }
+  \label{fig:mup_vs_ntp_exp}
+\end{figure}
+
+\textbf{Norms of feature updates.}
+We measure the average relative change in features over training:
+\begin{equation}
+    \E{\vx}{
+    \frac{\norm{\vh_2(\vx) - \vh_2^0(\vx)}_2}
+    {\norm{\vh_2^0(\vx)}_2}
+    },
+\end{equation}
+where $\vh_2^0(\vx)$ and $\vh_2(\vx)$ are the second (preactivation) hidden vector at initialization and after training respectively, and the expectation is over samples $\vx$ from the batch.
+As shown in \cref{fig:mup_vs_ntp_exp}A, this feature evolution ratio remains roughly fixed as width $d$ grows when using \muP{}, in satisfaction of \cref{des:scaling}.
+By contrast, it decays as $1 / \sqrt{\width}$ for the NTP as predicted by \citet{lee:2019-ntk}.
+
+\textbf{Spectral norms of weight updates.}
+We measure the relative change in weights in spectral norm:
+$\norm{\mW_2 - \mW_2^0}_* / \norm{\mW_2^0}_*$,
+where $\mW_2^0$ and $\mW_2$ are the second weight matrix before and after training, respectively.
+As shown in \cref{fig:mup_vs_ntp_exp}B, this ratio remains roughly fixed with width in the case of \muP{}, in accordance with \cref{cond:scaling}.
+By contrast, it decays as $1 / \sqrt{\width}$ for the NTP.
+
+\textbf{Final-layer alignment.}
+We measure the alignment of the final layer to incoming vectors as follows:
+\begin{equation} \label{eqn:final_layer_align}
+    \textrm{Final-layer alignment}
+    \defeq
+    \E{x}{
+    \frac
+    { \norm{\mW_3 \vh'_2(\vx)}_2 }
+    { \norm{\mW_3}_* \cdot \norm{\vh'_2(\vx)}_2 }
+    }.
+\end{equation}
+This quantity is $\Theta(1 / \sqrt{\width})$ at initialization.
+As shown in \cref{fig:mup_vs_ntp_exp}C, it grows to $\Theta(1)$ when using \muP{} but remains $\Theta(1 / \sqrt{\width})$ when using the NTP.
+
+\textbf{Frobenius norms of weight updates.}
+One often hears the claim that ``the weights don't move'' when training very wide neural networks.
+Here we show that the validity of this claim crucially depends on the choice of metric.
+In \cref{fig:mup_vs_ntp_exp}D, we show that the Frobenius norm is deceptive: the net relative change $\norm{\mW_2 - \mW_2^0}_F / \norm{\mW_2^0}_F$ can decay with width even when the relative change in spectral norm is constant. This provides crucial context for interpreting existing results in the literature \citep[Figure 1]{lee:2019-ntk}.
+

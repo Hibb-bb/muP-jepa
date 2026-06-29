@@ -1,0 +1,21 @@
+\renewcommand{\arraystretch}{3.0}
+\begin{table}
+    \centering
+    \begin{tabular}{| c | c c | c c c|}
+     \hline
+     Matrix & Dimension & Stable rank & Spectral norm & Frobenius proxy & Norm-free proxy \\[1ex]
+     \hline\hline
+     $\mW_\ell$ & $d_\ell\times d_{\ell-1}$ & $\min(d_\ell,d_{\ell-1})$ & $\displaystyle\norm{\mW_\ell}_*$ & $\displaystyle\frac{\norm{\mW_\ell}_F}{\sqrt{\min(d_\ell,d_{\ell-1})}}$ & $\displaystyle\sqrt{\frac{d_\ell}{d_{\ell-1}}}$ \\[1ex]
+     \hline
+     $\nabla_{\mW_\ell}\mathcal{L}$ & $d_\ell\times d_{\ell-1}$ & $1$ & $\displaystyle\norm{\nabla_{\mW_\ell}\mathcal{L}}_*$ & $\displaystyle\norm{\nabla_{\mW_\ell}\mathcal{L}}_F$ & $\displaystyle\sqrt{\frac{d_{\ell-1}}{d_{\ell}}}$ \\[1ex]
+     \hline
+    \end{tabular}
+    \caption[]{Cheap proxies for the spectral norm. Consider making a gradient update $\DW_\ell$ to the $\ell$th weight matrix $\mW_\ell$ in a multilayer perceptron. To satisfy \cref{cond:scaling}, the update should be scaled:
+    \begin{equation*}
+        \DW_\ell = - \eta \times \frac{\norm{\mW_\ell}_*}{\norm{\nabla_{\mW_\ell}\mathcal{L}}_*} \times \nabla_{\mW_\ell}\mathcal{L} \implies \norm{\DW_\ell}_* = \eta \times \norm{\mW_\ell}_*
+    \end{equation*}
+    where $\eta>0$ is a width-independent learning rate. Since computing the spectral norms $\norm{\mW_\ell}_*$ and $\norm{\nabla_{\mW_\ell}\mathcal{L}}_*$ can be expensive, this table provides more computationally efficient substitutes.
+    }
+    \label{tab:conversion}
+\end{table}
+\renewcommand{\arraystretch}{1.0}

@@ -1,0 +1,128 @@
+\section{Efficient implementation of the spectral scaling condition}
+\label{sec:implementation}
+
+We have thus far proposed the \textit{spectral scaling condition} (\cref{cond:scaling}) and argued in \cref{sec:warmup_and_extensions} that this condition induces feature learning.
+We now explain how this condition can be implemented in practice. Several implementation strategies are possible because relations exist between different notions of matrix norm (\cref{tab:norm_conversion} provides a summary). 
+In this section, we first discuss an implementation via direct spectral normalization, and ultimately recover a more standard setup in which each layer's weight matrix is controlled by an initialization scale $\sigma_\ell$ and a (SGD) learning rate $\eta_\ell$ as follows:
+
+\begin{tcolorbox}[colback=white, colframe=black, boxrule=1pt, arc=0pt]
+\begin{parametrization}[Spectral parametrization]
+\label{pzn:spectral_pzn}
+We claim that the spectral scaling condition (\cref{cond:scaling}) is satisfied and feature learning is achieved (as per \cref{des:scaling}) if the initialization scale and learning rate of each layer $\ell$ are chosen according to:
+\begin{equation*}
+    \sigma_\ell =
+    \Theta
+    \left(
+    \frac{1}{\sqrt{\width_{\ell-1}}}
+    \min
+    \left\{
+    1,
+    \sqrt{\frac{\width_\ell}{\width_{\ell-1}}}
+    \right\}
+    \right);
+    \qquad
+    \qquad
+    \eta_\ell = \Theta \left( \frac{\width_{\ell}}{\width_{\ell-1}} \right).
+\end{equation*}
+\end{parametrization}
+\end{tcolorbox}
+
+% We discuss only weight matrices in the main text and state analogous results for biases in \cref{app:biases}.
+
+\textbf{Na\"{i}ve method: direct spectral normalization.}
+The most na\"{i}ve way to impose \cref{cond:scaling} is to directly normalize the relevant quantities by their spectral norm.
+For instance, to initialize the weight matrix $\smash{\mW_\ell\in\R^{\width_\ell\times \width_{\ell-1}}}$ at the $\ell$th layer to have spectral norm $\smash{\sqrt{\width_\ell/\width_{\ell-1}}}$, one could sample a temporary matrix $\mW^\prime_\ell$ using any standard initializer and then re-normalize according to:
+\begin{align}\label{eq:spectral-init}
+    \mW_\ell = \sigma \sqrt{\frac{\width_\ell}{\width_{\ell-1}}} \times \frac{\mW^\prime_\ell}{\norm{\mW^\prime_\ell}_*},
+\end{align}
+where $\sigma = \Theta(1)$ is a width-independent prefactor.
+Similarly, to ensure that the gradient step $\DW_\ell$ also has a spectral norm of the proper size, one might spectrally normalize the gradient according to:
+\begin{equation} \label{eq:spectral-update}
+    \DW_\ell = - \eta \sqrt{\frac{\width_\ell}{\width_{\ell-1}}} \times \frac{\nabla_{\mW_\ell}\mathcal{L}}{\norm{\nabla_{\mW_\ell}\mathcal{L}}_*},
+\end{equation}
+where $\eta = \Theta(1)$ is a width-independent prefactor.
+
+It is quick to check that normalizing as in \cref{eq:spectral-init,eq:spectral-update} will satisfy \cref{cond:scaling}, but computing spectral norms is expensive and (as we will now show) can be avoided entirely by working out how $\norm{\mW_\ell'}_*$ and $\norm{\nabla_{\mW_\ell}\mathcal{L}}_*$ will scale and dividing by the appropriate factor.
+
+\textbf{Random initialization.}
+Let us suppose that, as is common practice, $\mW_\ell$ is initialized as $\mW_\ell = \sigma_\ell \cdot \mW'_\ell$, where all elements of $\mW_\ell'$ are initialized i.i.d. from a normal distribution with mean zero and unit variance.
+% The spectral norm of such a matrix is 
+% Let us suppose that, as is common practice, all elements of $\mW_\ell$ are initialized i.i.d. from a centered uniform or normal distribution with standard deviation $\sigma_\ell$.
+The spectral norm of a matrix thus constructed is roughly $\norm{\mW_\ell}_* \approx \sigma_\ell \cdot (\sqrt{\width_\ell} + \sqrt{\width_{\ell-1}})$ \citep{rudelson,vershynin_2018}.
+To get the desired scaling $\smash{\norm{\mW_\ell}_* = \Theta(\sqrt{\width_\ell / \width_{\ell-1}})}$, we need merely choose
+$\sigma_\ell = \Theta ( \sqrt{\width_\ell / \width_{\ell-1}} \cdot (\sqrt{\width_\ell} + \sqrt{\width_{\ell-1}})^{-1} )$.
+Simplifying within the $\Theta(\cdot)$, we arrive at $\sigma_\ell$ scaled as in the spectral parametrization (\cref{pzn:spectral_pzn}).
+Initializing weights with a prefactor $\sigma_\ell$ scaling in this manner achieves the correct spectral norm of $\mW_\ell$.
+We note that the constant factor suppressed by the $\Theta(\cdot)$ here will usually be small---for example, a prefactor of $\sqrt{2}$ agrees with typical practice for ReLU networks at most layers.
+If $\mW_\ell'$ is instead a random semi-orthogonal matrix, then we can simply use a prefactor $\sigma_\ell = \Theta(\sqrt{\width_\ell / \width_{\ell-1}})$.
+
+\textbf{Gradient updates.}
+Here we give two methods for obtaining weight updates $\DW_\ell$ with the correct spectral norm.
+The first method is to note that, for a matrix with low stable rank, the Frobenius norm scales like the spectral norm (and is cheap to compute), so we may simply approximate $\norm{\nabla_{\mW_\ell}\mathcal{L}}_* \approx \norm{\nabla_{\mW_\ell}\mathcal{L}}_F$ and use \cref{eq:spectral-update} directly.
+This approach is useful if one wants to avoid worrying about width-scaling pre-factors entirely.
+The second method---on which we will spend more time---is to make standard updates
+\begin{equation} \label{eqn:gra\width_update}
+    \DW_\ell = - \eta_\ell \nabla_{\mW_\ell}\mathcal{L}
+\end{equation}
+and find a scaling of $\eta_\ell$ such that $\smash{\norm{\DW_\ell}_* = \Theta(\sqrt{\width_\ell / \width_{\ell-1}})}$.
+
+The main challenge lies in finding the scaling of the gradient $\norm{\nabla_{\mW_\ell}\mathcal{L}}_*$.
+Note that we expect each gradient update $\DW_\ell$ to induce a change $\norm{\Delta \vh_L(\vx)}_2 = \Theta(\sqrt{\width_L})$ in the output which induces a change $\Delta \mathcal{L} = \Theta(1)$ for common loss functions $\mathcal{L}$. Taylor expanding the loss to first order, we also expect that
+\begin{equation}
+    \Delta \mathcal{L}
+    = \Theta (
+    \langle \DW_\ell,
+    \nabla_{\mW_\ell}\mathcal{L} \rangle)
+    = \Theta (\norm{\DW_\ell}_F \cdot \norm{\nabla_{\mW_\ell}\mathcal{L}}_F)
+    = \Theta \left(
+    \norm{\DW_\ell}_* \cdot \norm{\nabla_{\mW_\ell}\mathcal{L}}_*
+    \right),
+\end{equation}
+where $\langle \cdot , \cdot \rangle$ denotes the trace inner product and we have used the facts that the two arguments of the inner product are (a) proportional to each other and (b) low-rank.
+Inserting $\Delta \mathcal{L} = \Theta(1)$ and the spectral scaling condition $\norm{\DW_\ell}_* = \Theta(\sqrt{\width_\ell / \width_{\ell-1}})$, we can conclude that
+\begin{equation}
+    \norm{\nabla_{\mW_\ell}\mathcal{L}}_* = \Theta(\sqrt{\width_{\ell-1} / \width_{\ell}}).
+\end{equation}
+
+This result may also be reached via direct layerwise-recursive analysis of the size of the gradient.
+Returning to \cref{eqn:gra\width_update}, we now see that we achieve a properly-scaled update $\norm{\DW_\ell}_* = \Theta(\sqrt{\width_\ell / \width_{\ell-1}})$ if we take
+$\eta_\ell = \Theta \left( \width_{\ell} / \width_{\ell-1} \right)$ as prescribed by \cref{pzn:spectral_pzn}.
+
+In summary: training with layerwise initialization $\sigma_\ell$ and learning rate $\eta_\ell$ scaled as in our \cref{pzn:spectral_pzn} will implement the spectral scaling condition
+% (\cref{cond:scaling})
+and give features and feature evolution of the correct size.
+
+
+% For simplicity, we return to our ``warmup'' case of a single example $\vx$ and a linear network.
+% First, note that
+% \begin{equation}
+%     \norm{\nabla_{\mW_\ell}\mathcal{L}}_*
+%     =
+%     \norm{\vh_{\ell-1}(\vx)}_2
+%     \cdot
+%     \norm{\nabla_{\vh_{\ell}(\vx)} \mathcal{L}}_2
+%     =
+%     \Theta(\sqrt{\width_{\ell-1}}) \cdot
+%     \norm{\nabla_{\vh_{\ell}(\vx)} \mathcal{L}}_2,
+% \end{equation}
+% where we have made use of \cref{cond:scaling} in the second equality.
+% Next, note that we expect each gradient update $\Delta \vh_\ell(\vx)$ to induce a change $\Delta \mathcal{L} = \Theta(1)$ in the loss, and that
+% \begin{equation}
+%     \Delta \mathcal{L}
+%     \approx (\Delta \vh_\ell(\vx))\T \nabla_{\vh_{\ell}(\vx)} \mathcal{L}
+%     = \Theta
+%     \left(
+%     \norm{\Delta \vh_\ell(\vx)}_2
+%     \norm{\nabla_{\vh_{\ell}(\vx)} \mathcal{L}}_2
+%     \right)
+%     = \Theta(\sqrt{\width_{\ell-1}}) \cdot
+%     \norm{\nabla_{\vh_{\ell}(\vx)} \mathcal{L}}_2.
+% \end{equation}
+
+% For the case of the weight update, we can use knowledge about the \textit{stable rank} of $\mW_\ell$ and $\nabla_{\mW_\ell}\mathcal{L}$ to replace the spectral norms in \cref{eq:spectral-update} by their Frobenius norm proxy. Alternatively, we can use knowledge of $\norm{\mW_\ell}_*$ at initialization to directly estimate $\norm{\mW_\ell}_*$ and $\norm{\nabla_{\mW_\ell}\mathcal{L}}_*$ without computing either spectral or Frobenius norms. This information is summarised in \cref{tab:conversion}.
+
+% \paragraph{Mix-and-match algorithms} We can design optimisation algorithms that learn features by picking a weight initialisation strategy from \cref{tab:init} and picking a proxy for $\norm{\mW_\ell}_*$ and $\norm{\nabla_{\mW_\ell}\mathcal{L}}_*$ from \cref{tab:conversion}.
+
+% \newpage
+% \input{table/update}
+

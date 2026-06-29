@@ -1,0 +1,50 @@
+\section{Nondimensionalizing neural network dynamics}
+\label{sec:nondimensionalization}
+
+We have shown that, for proper feature learning, each layer of a network must satisfy a spectral condition (Condition \ref{cond:scaling}) which depends on the dimensionalities of the neighboring layers.
+In this brief section, we show that this condition can be \textit{nondimensionalized}, reducing to the satisfying requirement that ``all interesting quantities are order one."
+This is akin to similar simplifications used widely across fields of physics.
+This section is written for ``advanced users" of our spectral view, and we suggest reading Sections \ref{sec:intro}-\ref{sec:derivation} first.
+
+We begin by defining a rescaled version of the $\ell^2$-norm:
+\begin{definition}[Rescaled $\ell^2$-norm]
+The rescaled $\ell^2$-norm of a vector $\vv \in \R^m$ is
+\begin{equation}
+    \nnorm{\vv}_2 \defeq \frac{1}{\sqrt{m}} \norm{\vv}_2.
+\end{equation}
+\end{definition}
+This norm returns the typical entry size of a vector (specifically the root-mean-square entry size) regardless of its dimensionality.
+We also define a modified spectral norm:
+\begin{definition}[rescaled spectral norm]
+The rescaled spectral norm of a matrix $\mA \in \R^{m \times n}$ is
+\begin{equation}
+    \nnorm{\mA}_* \defeq \frac{\sqrt{m}}{\sqrt{n}} \norm{\mA}_*.
+\end{equation}
+\end{definition}
+The standard spectral norm is the norm induced by the standard $\ell^2$-norm, and this is also true of their rescaled variants.
+
+Using these rescaled norms, we find that our scaling condition has become nondimensionalized:
+\begin{tcolorbox}[colback=white, colframe=black, boxrule=1pt, arc=0pt]
+  \begin{condition}[Spectral scaling, nondimensionalized] \label{cond:scaling_nondim}
+    The weight matrices of a neural network and their gradient updates should satisfy
+    \begin{align*}
+        \nnorm{\mW_\ell}_* \sim \nnorm{\Delta \mW_\ell}_* \sim 1
+        \qquad \text{ at all layers } \ell=1,...,L.
+    \end{align*}
+\end{condition}
+\end{tcolorbox}
+
+For good measure, we also give nondimensionalized versions of desiderata D1-D4:
+\begin{enumerate}[leftmargin=1.2cm,itemsep=0pt,topsep=0pt,label=\textbf{\textlangle D\arabic*'\textrangle}]
+\item
+At initialization, $\nnorm{\vh_\ell(\vx)}_2 = \Theta(1)$ for $\ell = 1 \ldots L-1$.
+% During training, the network output $\vh_L(\vx)$ must be $\mathcal{O}(1)$.
+\item At initialization, $\nnorm{\vh_L(\vx)}_2 = \O(1)$.
+\item
+Performing a gradient step at layer $\ell$ must induce updates $\nnorm{\Delta \vh_\ell(\vx)} = \Theta(1)$ for $\ell = \ell \ldots L-1$ at all subsequent hidden layers.
+\item
+% Performing a gradient step at any layer must effect $\Theta(1)$ updates to the network output.
+Performing a gradient step at layer $\ell$ must induce an update $\nnorm{\Delta \vh_L(\vx)} = \Theta(1)$ at the output.
+\end{enumerate}
+We note that the $\alignment(\cdot, \cdot)$ metric is the same whether the original or rescaled norms are used, and that all interesting matrix-vector alignments are also order one in a network learning features.
+With this lens, checking network for proper feature learning is in principle as simple as computing interesting quantities at a few widths and confirming that they are all $\Theta(1)$ with respect to width.

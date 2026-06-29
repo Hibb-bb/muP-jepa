@@ -1,0 +1,17 @@
+\renewcommand{\arraystretch}{3.0}
+\begin{table}
+    \centering
+    \begin{tabular}{| c | c | c |}
+     \hline
+     Random initializer for $\mW_\ell^\prime$& Dimension & Multiplier $\alpha$ for $\mW_\ell = \alpha \times \mW_\ell^\prime$\\[1ex]
+     \hline\hline
+     standard Normal & $d_\ell\times d_{\ell-1}$ & $\displaystyle\frac{1}{\sqrt{d_{\ell}} + \sqrt{d_{\ell-1}}} \times \sqrt{\frac{d_{\ell}}{d_{\ell-1}}}$ \\[1ex]
+     \hline
+     uniform semi-orthogonal & $d_\ell\times d_{\ell-1}$ & $\displaystyle
+ \sqrt{\frac{d_\ell}{d_{\ell-1}}}$ \\[1ex]
+     \hline
+    \end{tabular}
+    \caption{Satisfying the spectral scaling condition (\cref{cond:scaling}) at initialization. We consider drawing a temporary matrix $\mW^\prime_\ell$ using a standard weight initializer, and then re-scaling to obtain $\mW_\ell=\alpha \times\mW^\prime_\ell$. This table gives values of $\alpha$ for common weight initializers such that $\smash{\norm{\mW_\ell}_* \approx \sqrt{d_\ell / d_{\ell-1}}}$.}
+    \label{tab:init}
+\end{table}
+\renewcommand{\arraystretch}{1.0}

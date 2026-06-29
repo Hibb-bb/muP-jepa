@@ -1,0 +1,17 @@
+\section{Conclusion}
+\label{sec:discussion}
+
+We have presented an analysis of the dynamics of feature learning in deep neural networks, beginning with desired conditions on feature evolution (\cref{des:scaling}) and culminating in the demonstration that these conditions may be achieved by simple scaling rules (\cref{cond:scaling,pzn:spectral_pzn}) applied uniformly to each layer.
+Our analysis recovers and generalizes practically-important ``feature-learning parametrizations'' and provides a simple, unifying perspective on the question of parametrization in wide neural networks. For comparison, formal results derived under the \textit{tensor programs} framework are given in \cref{sec:formal_theory}.
+
+Our discussion has focused principally on MLPs for clarity, but our feature learning desideratum and spectral scaling condition can be directly applied to structured architectures.
+The spectral scaling condition may be applied to multi-index tensors as appear in convolutional architectures by applying the condition to appropriate ``slices'' of the full tensor.
+Simple application of our spectral scaling condition recovers \muP{} scalings reported for these model classes (see e.g. \citet{yang2021tuning}, Table 8 and Section J.2).
+We also give the hyperparameter scalings for biases (which are easily derived but omitted in the main text for clarity)
+% --- which may be viewed essentially as weights feeding in from a single scalar node with value equal to one ---
+in Appendix \ref{app:biases}.
+This architectural universality is also proven rigorously in \cref{sec:formal_theory}.
+
+Finally, we note that under a natural redefinition of the $\ell^2$-norm of a vector $\vv\in\R^\width$ incorporating a normalization prefactor, \textit{all vector and matrix norms used in our spectral analysis} become $\Theta(1)$, permitting an elegant summary of our conclusions.
+We state and discuss this nondimensionalization procedure in \cref{app:nondim}.
+This generalization permits the extension of our results to e.g. the input layer in language modeling, in which one-hot embeddings violate our assumption that $\norm{\vx}_2 = \Theta(\sqrt{\width_0})$.

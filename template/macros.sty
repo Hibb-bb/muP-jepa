@@ -1,0 +1,189 @@
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{subfigure}
+\usepackage{booktabs} % for professional tables
+
+\usepackage{xcolor}
+\definecolor{mydarkblue}{rgb}{0,0.08,0.45}
+
+\usepackage[
+    pagebackref=true,
+    % hidelinks=true,
+    bookmarks=true,
+    hyperindex=true,
+    breaklinks=true,
+    colorlinks=true,
+    linkcolor=mydarkblue,
+    citecolor=mydarkblue,
+    filecolor=mydarkblue,
+    urlcolor=mydarkblue]{hyperref}       % hyperlinks
+% \usepackage[pagebackref=true, hidelinks]{hyperref}
+\renewcommand*{\backrefalt}[4]{\ifcase #1 No citations. \or Cited on page #2. \else Cited on pages #2. \fi}
+\newcommand{\theHalgorithm}{\arabic{algorithm}}
+\usepackage{algorithm}
+\usepackage[noend]{algorithmic}
+\renewcommand\algorithmiccomment[1]{$\triangleright$ {#1}}
+
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{bm}
+\usepackage{mathtools}
+\usepackage{amsthm}
+\usepackage{nccmath}
+\usepackage{bbm}
+\usepackage{bm}
+\usepackage[shortlabels]{enumitem}
+\usepackage{mdframed}
+\usepackage{relsize}
+\usepackage{empheq}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{wrapfig}
+\usepackage{tablefootnote}
+\usepackage{slashed}
+\usepackage{graphicx,scalerel,stmaryrd}
+
+% checkmark and cross
+\usepackage{pifont}
+\newcommand{\cmark}{\color{darkgreen}\ding{51}}
+\newcommand{\xmark}{\color{darkred}\ding{55}}
+
+\usepackage[capitalize,noabbrev,nameinlink]{cleveref}
+
+\usepackage{parskip}
+\usepackage[numbers,square,compress, sort]{natbib}
+\usepackage{hypernat} 
+
+\usepackage{tcolorbox}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% THEOREMS
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}
+\newmdtheoremenv{boxedtheorem}{Theorem}
+\newtheorem{proposition}{Proposition}
+\newtheorem{claim}{Claim}
+\newtheorem{parametrization}{Parametrization}
+\newtheorem{lemma}{Lemma}
+\newtheorem{fact}{Fact}
+\newtheorem{corollary}{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}
+\newtheorem{condition}{Condition}
+\newtheorem{desired}{Desideratum}
+\newtheorem{assumption}{Assumption}
+\theoremstyle{remark}
+\newtheorem{remark}{Remark}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% SPECIAL MATH NOTATION
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\newcommand\E[2]{\mathbb{E}_{#1} \! \left[ #2 \right]}
+\newcommand\Var[2]{\mathrm{Var}_{#1} \! \left[ #2 \right]}
+\newcommand\Cov[2]{\mathrm{Cov}_{#1} \! \left[ #2 \right]}
+\newcommand{\diag}[1]{\text{diag}{#1}}
+\newcommand{\Tr}[1]{\text{Tr}\left[{#1}\right]}
+\newcommand{\norm}[1]{\left| \! \left| #1 \right| \! \right|}
+% \newcommand{\nnorm}[1]{\left| \! \left| \! \left| #1 \right| \! \right| \! \right|}
+\newcommand{\nnorm}[1]{\left| \! \left| #1 \right| \! \right|}
+\newcommand{\B}{\mathcal{B}}
+\renewcommand{\L}{\mathcal{L}}
+\renewcommand{\O}{\mathcal{O}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\T}{^\top}
+\newcommand{\X}{\mathcal{X}}
+
+\newcommand{\econst}{\mathrm{e}}
+\newcommand{\el}{\mathcal{L}}
+\newcommand{\defeq}{\vcentcolon=}
+
+\newcommand{\normal}{\textsc{normal}}
+\newcommand{\orthogonal}{\textsc{orthogonal}}
+\newcommand{\alignment}{\mathrm{align}}
+\newcommand{\trace}{\mathrm{trace}}
+\newcommand{\rank}{\mathrm{rank}}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% BOLD LETTERS FOR VECTORS AND MATRICES
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Vectors
+\def\vzero{{\bm{0}}}
+\def\vone{{\bm{1}}}
+\def\vmu{{\bm{\mu}}}
+\def\vtheta{{\bm{\theta}}}
+\def\va{{\bm{a}}}
+\def\vb{{\bm{b}}}
+\def\vc{{\bm{c}}}
+\def\vd{{\bm{d}}}
+\def\ve{{\bm{e}}}
+\def\vf{{\bm{f}}}
+\def\vg{{\bm{g}}}
+\def\vh{{\bm{h}}}
+\def\vi{{\bm{i}}}
+\def\vj{{\bm{j}}}
+\def\vk{{\bm{k}}}
+\def\vl{{\bm{l}}}
+\def\vm{{\bm{m}}}
+\def\vn{{\bm{n}}}
+\def\vo{{\bm{o}}}
+\def\vp{{\bm{p}}}
+\def\vq{{\bm{q}}}
+\def\vr{{\bm{r}}}
+\def\vs{{\bm{s}}}
+\def\vt{{\bm{t}}}
+\def\vu{{\bm{u}}}
+\def\vv{{\bm{v}}}
+\def\vw{{\bm{w}}}
+\def\vx{{\bm{x}}}
+\def\vy{{\bm{y}}}
+\def\vz{{\bm{z}}}
+
+% Matrices
+\def\mA{{\bm{A}}}
+\def\mB{{\bm{B}}}
+\def\mC{{\bm{C}}}
+\def\mD{{\bm{D}}}
+\def\mE{{\bm{E}}}
+\def\mF{{\bm{F}}}
+\def\mG{{\bm{G}}}
+\def\mH{{\bm{H}}}
+\def\mI{{\bm{I}}}
+\def\mJ{{\bm{J}}}
+\def\mK{{\bm{K}}}
+\def\mL{{\bm{L}}}
+\def\mM{{\bm{M}}}
+\def\mN{{\bm{N}}}
+\def\mO{{\bm{O}}}
+\def\mP{{\bm{P}}}
+\def\mQ{{\bm{Q}}}
+\def\mR{{\bm{R}}}
+\def\mS{{\bm{S}}}
+\def\mT{{\bm{T}}}
+\def\mU{{\bm{U}}}
+\def\mV{{\bm{V}}}
+\def\mW{{\bm{W}}}
+\def\DW{\Delta \! \mW}
+\def\mX{{\bm{X}}}
+\def\mY{{\bm{Y}}}
+\def\mZ{{\bm{Z}}}
+\def\mDelta{{\bm{\Delta}}}
+\def\mGamma{{\bm{\Gamma}}}
+\def\mLambda{{\bm{\Lambda}}}
+\def\mPhi{{\bm{\Phi}}}
+\def\mSigma{{\bm{\Sigma}}}
+
+\newcommand{\QED}{\pushQED{\qed}\popQED}
+
+\newcommand{\muP}{$\mu$P}
+\newcommand{\boldmuP}{$\bm{\mu}$P}
+
+\newcommand{\greg}[1]{{\color{blue}Greg: #1}}
+\newcommand{\jamie}[1]{{\color{purple}JS: #1}}
+\newcommand{\jeremy}[1]{{\color{orange}JB: #1}}
+
+% \newcommand{\greg}[1]{}
+% \newcommand{\jamie}[1]{}
+% \newcommand{\jeremy}[1]{}
+
+\newcommand{\width}{n}

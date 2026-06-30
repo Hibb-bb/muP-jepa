@@ -2,7 +2,7 @@
 \usepackage{macros}
 \usepackage[preprint]{tmlr/tmlrx}
 
-\hypersetup{pdftitle={A Spectral Condition for Feature Learning}}
+\hypersetup{pdftitle={Your Paper Title}}
 
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
@@ -19,43 +19,20 @@
 \definecolor{darkred}{rgb}{.5, 0, 0}
 \definecolor{darkgreen}{rgb}{0, .5, 0}
 \usepackage{multirow}
-% \usepackage[sort]{natbib}
 
 \captionsetup{singlelinecheck=off}
 
-\crefrangeformat{assumption}{Assumptions~#3#1#4 to~#5#2#6}
-
-\title{A Spectral Condition for Feature Learning}
-
-% \author{\name Greg Yang$^*$\\
-%       \addr xAI
-%       \AND
-%       \name James B.~Simon$^*$ \email jsi@berkeley.edu \\
-%       \addr UC Berkeley \& Imbue
-%       \AND
-%       \name Jeremy Bernstein$^*$ \email jbernstein@mit.edu\\
-%       \addr MIT}
-
-% \@startauthor
-% \authorblock{Alice}{alice@email.com}{University of A} \AND
-% \authorblock{Bob}{bob@email.com}{University of B} \AND
-% \authorblock{Charlie}{charlie@email.com}{University of C}
-% \@endauthor
-
-% \author{\singleauthor{Name1}{Affiliation1}{Email1} \AND \singleauthor{Name2}{Affiliation2}{Email2}}
-
+\title{Your Paper Title}
 
 \author{%
-  Greg Yang\thanks{Equal contribution.} \\
-  xAI\\
+  First Author\thanks{Equal contribution.} \\
+  Affiliation \\
+  \texttt{email@domain.edu}
   \And
-  James B.~Simon$^*$\\
-  UC Berkeley \textit{\&} Imbue
-  \And 
-  Jeremy Bernstein$^*$ \\
-  MIT
+  Second Author$^*$ \\
+  Affiliation \\
+  \texttt{email@domain.edu}
 }
-
 
 \begin{document}
 
@@ -65,58 +42,17 @@
 \input{sections/abstract}
 \end{abstract}
 
-\input{sections/intro}
-\input{sections/preliminaries}
-\input{sections/warmup_and_extensions}
-\input{sections/implementation}
-\input{sections/comparisons}
-\input{sections/mup_vs_ntp_exp}
-\input{sections/formal_theory}
-\input{sections/related_work}
-\input{sections/discussion}
+\input{sections/introduction}
 
 \section*{Acknowledgements}
-The authors thank Josh Albrecht, Blake Bordelon, Alex Wei, Nikhil Ghosh, and Dhruva Karkada for useful discussions and comments on the manuscript.
-JS gratefully acknowledges support from the National Science Foundation Graduate Fellow Research Program (NSF-GRFP) under grant DGE 1752814.
+% Acknowledgements go here.
 
-\section*{Author Contributions}
-GY developed our core insight regarding the utility of the spectral norm, produced our tensor programs theory (\cref{sec:formal_theory}), and aided in refinement of the paper.
-JS spearheaded the writing of the paper, led iteration towards simple analysis which communicates our spectral picture, and ran experiments.
-JB developed an early incarnation of the spectral picture \citep{my-fromage}, contributed key insights simplifying our exposition including unifying all layers under single formulae, aided in writing the paper, and ran experiments.
-
-\bibliography{refs, jamie_refs}
+\bibliography{refs}
 \bibliographystyle{tmlr/tmlr}
 
 \appendix
 \newpage
 
-% \input{apps/comparison_appendix}
-\input{apps/experiment}
-\input{apps/tp_proofs}
-\input{apps/checking_assumptions}
-\input{apps/biases}
-\input{apps/nondimensionalization}
-% \input{apps/proofs}
-% \input{apps/picture_w_nonlin}
-
-% \section{Conversion between norms}
-% \begin{table}[ht]
-% \begin{tabular}{lccc}
-% \toprule
-%  & Entry Size & Frobenius Norm & Spectral Norm \\
-% \midrule
-% IID init & 1 & \(d\) & \(\sqrt{d}\) \\
-% Update & 1 & \(d\) & \(d\) \\
-% \midrule
-% IID init & \(1/d\) & 1 & \(1/\sqrt{d}\) \\
-% Update & \(1/d\) & 1 & 1 \\
-% \midrule
-% IID init & \(1/\sqrt{d}\) & \(\sqrt{d}\) & 1 \\
-% Update & \(1/d\) & 1 & 1 \\
-% \bottomrule
-% \end{tabular}
-% \label{tab:your_label}
-% \end{table}
-
+\input{apps/appendix}
 
 \end{document}

@@ -1,8 +1,0 @@
-\section{Scalings for biases}
-\label{app:biases}
-
-Here we extend our spectral analysis to biases.
-Let $\vb_\ell \in \R^{\width_\ell}$ be a bias vector which enters during forward propagation as $\vh_\ell(\vx) = \mW_\ell \vh'_{\ell-1}(\vx) + \vb_\ell$.
-We may choose to view the bias vector as a weight matrix $\vb_\ell \in \R^{\width_\ell \times 1}$ connecting an auxiliary layer with width $1$ and output $1$ to the $\ell$th hidden layer, after which we may simply apply our scaling analysis for weight matrices.
-The spectral scaling condition (\cref{cond:scaling}) prescribes that $\norm{\vb_\ell}_2 = \Theta(\sqrt{\width_\ell})$ and $\norm{\Delta \vb_\ell}_2 = \Theta(\sqrt{\width_\ell})$, and \cref{pzn:spectral_pzn} prescribes that the initialization scale and learning rate should be $\sigma^{b}_\ell = \Theta(1)$ and $\eta^{b}_\ell = \Theta(\width_\ell)$.
-In practice, one may usually just take $\sigma^{b}_\ell = 0$.

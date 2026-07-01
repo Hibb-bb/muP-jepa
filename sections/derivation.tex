@@ -1,0 +1,318 @@
+\section{The \sigreg{} update and its rank structure}
+\label{sec:derivation}
+
+We now compute the weight update produced by $\Lsig$ and read off its rank,
+spectrum, and coherent drift. The backbone of the calculation is identical to the
+spectral condition: the same backpropagation operator $\mJ_\ell^\top$ and the same
+outer-product skeleton \eqref{eq:DW}. Only the \emph{output signal} changes ---
+from a single target-aligned vector to a random rank-$M$ combination of the sketch
+directions --- and every divergence from \muP{} is localized in that one object.
+
+\subsection{The sliced gradient}
+\label{sec:sliced}
+
+Because each embedding $\vz_i$ enters $\Lsig$ only through the scalar projections
+$s_{m,i} = \va_m^\top \vz_i$, the chain rule confines the output gradient to the
+sketch subspace $\operatorname{span}\{\va_1, \dots, \va_M\}$.
+
+\begin{lemma}[Sliced gradient]
+\label{lem:sliced}
+The Euclidean gradient of $\Lsig$ with respect to the embedding $\vz_i$ is
+\begin{equation}
+\label{eq:sliced}
+    \vg_i^{(L)} \coloneqq \frac{\partial \Lsig}{\partial \vz_i}
+    = \frac{1}{M} \sum_{m=1}^{M} t_{m,i}\, \va_m,
+    \qquad
+    t_{m,i} \coloneqq \frac{\partial T_m}{\partial s_{m,i}} \in \R,
+\end{equation}
+where $T_m \coloneqq T(\{s_{m,j}\}_{j=1}^B)$. The dependence on the choice of
+statistic $T$ enters only through the scalars $t_{m,i}$.
+\end{lemma}
+
+\begin{proof}
+Write $\Lsig = \tfrac1M \sum_m T_m$. Since $s_{m,j} = \va_m^\top \vz_j$ depends on
+$\vz_i$ only when $j = i$, with $\partial s_{m,i}/\partial \vz_i = \va_m$, the
+chain rule gives
+$\partial \Lsig/\partial \vz_i
+= \tfrac1M \sum_m \sum_j (\partial T_m/\partial s_{m,j})(\partial s_{m,j}/\partial \vz_i)
+= \tfrac1M \sum_m t_{m,i} \va_m$.
+\end{proof}
+
+This is the boundary object that differs from supervised learning: the error
+signal is a random rank-$\le\!M$ vector, not a single data-aligned one, so hidden
+assumptions (B) and (C) of \cref{sec:spectralcond} both fail here.
+
+\subsection{The layer-\texorpdfstring{$\ell$}{l} update}
+\label{sec:layerupdate}
+
+Backpropagating \cref{lem:sliced} through \eqref{eq:jacobian} gives the update at
+every layer, for \emph{any} statistic $T$.
+
+\begin{proposition}[Rank-$M$ update]
+\label{prop:rankM}
+Under gradient descent with effective step size $\etasig$, the \sigreg{}
+contribution to $\mW_\ell$ is a sum of $M$ rank-one terms,
+\begin{equation}
+\label{eq:rankM}
+    \DW_\ell^{\mathrm{SIG}}
+    = -\frac{\etasig}{M} \sum_{m=1}^{M}
+        \va_m^{(\ell)} \big( \vu_m^{(\ell)} \big)^{\!\top},
+    \qquad
+    \va_m^{(\ell)} \coloneqq \mJ_\ell^\top \va_m,
+    \qquad
+    \vu_m^{(\ell)} \coloneqq \mH_{\ell-1}\, \vt_m,
+\end{equation}
+with $\vt_m \coloneqq (t_{m,1}, \dots, t_{m,B})^\top$. Hence
+$\rank\big(\DW_\ell^{\mathrm{SIG}}\big) \le \min(M, B, n_\ell, n_{\ell-1})$.
+\end{proposition}
+
+\begin{proof}
+Backpropagation telescopes to
+$\vg_i^{(\ell)} = \mW_{\ell+1}^\top \vg_i^{(\ell+1)} = \mJ_\ell^\top \vg_i^{(L)}$,
+so by \cref{lem:sliced}
+$\vg_i^{(\ell)} = \tfrac1M \sum_m t_{m,i}\, \va_m^{(\ell)}$. The outer-product
+skeleton \eqref{eq:DW} gives
+$\nabla_{\mW_\ell} \Lsig = \sum_i \vg_i^{(\ell)} (\vh_{\ell-1}^{(i)})^\top
+= \tfrac1M \sum_m \va_m^{(\ell)} \big( \sum_i t_{m,i}\, \vh_{\ell-1}^{(i)} \big)^{\!\top}
+= \tfrac1M \sum_m \va_m^{(\ell)} (\mH_{\ell-1} \vt_m)^\top$,
+and $\DW_\ell^{\mathrm{SIG}} = -\etasig \nabla_{\mW_\ell}\Lsig$. The rank bound is
+immediate from the $M$-term sum with factors in $\R^{n_\ell}$ and $\R^{n_{\ell-1}}$.
+\end{proof}
+
+The left factors $\va_m^{(\ell)}$ are backpropagated random sketches; the right
+factors are input activations weighted by the per-example sensitivities $\vt_m$.
+Contrast \eqref{eq:DW}: a single aligned rank-one term becomes a sum of $M$ random
+ones. The rank is now the \emph{design choice} $M$, not a small data-set quantity.
+
+\subsection{Variance-channel surrogate}
+\label{sec:surrogate}
+
+To expose the covariance-shaping effect in closed form we expand $T$ to second
+order about a matched projected variance. Any smooth statistic that is minimized
+at the target is stationary there:
+
+\begin{assumption}[Variance channel]
+\label{ass:surrogate}
+$T$ is twice differentiable with $T(\sigma^2) = T'(\sigma^2) = 0$, so that for a
+projected variance $q$ near $\sigma^2$,
+\begin{equation}
+\label{eq:Texpand}
+    T(q) = \kappa\,(q - \sigma^2)^2 + o\big((q-\sigma^2)^2\big),
+    \qquad
+    \kappa = \tfrac12 T''(\sigma^2) = \Theta(1).
+\end{equation}
+\end{assumption}
+
+For the Epps--Pulley statistic actually used by \sigreg{}, $\kappa$ has the
+closed form $\tfrac{3\sqrt\pi}{16}(\sigma^2 + \tfrac{1}{2\rho^2})^{-5/2}$, which
+depends on $\sigma, \rho$ but \emph{not} on $d, B, M$; see \cref{app:appendix}.
+
+\begin{lemma}[Sandwiched update]
+\label{lem:sandwich}
+Under \cref{ass:surrogate}, writing $q_m \coloneqq \va_m^\top \hSig \va_m$ for the
+projected variance and
+\begin{equation}
+\label{eq:beta}
+    \beta_m \coloneqq 2\kappa\big( \va_m^\top \hSig \va_m - \sigma^2 \big),
+    \qquad\text{so that}\qquad
+    t_{m,i} = \frac{2}{B}\, \beta_m\, s_{m,i},
+\end{equation}
+the layer-$\ell$ update \eqref{eq:rankM} becomes the sandwiched form
+\begin{equation}
+\label{eq:sandwich}
+    \boxed{\;
+    \DW_\ell^{\mathrm{SIG}}
+    = -\frac{2\,\etasig}{B}\; \mP_\ell\, \mW_\ell\, \mLambda_{\ell-1},
+    \qquad
+    \mP_\ell \coloneqq \mJ_\ell^\top \mP\, \mJ_\ell,
+    \qquad
+    \mP \coloneqq \frac{1}{M} \sum_{m=1}^{M} \beta_m\, \va_m \va_m^\top.
+    \;}
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+With $T_m \approx \kappa(q_m - \sigma^2)^2$ and
+$q_m = \tfrac1B \sum_j s_{m,j}^2$, we have $\partial q_m/\partial s_{m,i} =
+\tfrac2B s_{m,i}$, hence
+$t_{m,i} = 2\kappa(q_m - \sigma^2)\cdot \tfrac2B s_{m,i} = \tfrac2B \beta_m s_{m,i}$,
+which is \eqref{eq:beta}. Collect the projections into $\vs_m = \mZ^\top \va_m$, so
+$\vt_m = \tfrac2B \beta_m \vs_m$ and
+$\vu_m^{(\ell)} = \mH_{\ell-1}\vt_m = \tfrac2B \beta_m \mH_{\ell-1}\mZ^\top \va_m$.
+Now $\mZ = \mJ_{\ell-1}\mH_{\ell-1}$ by \eqref{eq:forward}--\eqref{eq:jacobian},
+so $\mH_{\ell-1}\mZ^\top = \mH_{\ell-1}\mH_{\ell-1}^\top \mJ_{\ell-1}^\top
+= \mLambda_{\ell-1}\mJ_{\ell-1}^\top$. Substituting into \eqref{eq:rankM} and using
+$\va_m^{(\ell)} = \mJ_\ell^\top \va_m$, $\mJ_{\ell-1} = \mJ_\ell \mW_\ell$, and the
+symmetry of $\mLambda_{\ell-1}$,
+\[
+    \DW_\ell^{\mathrm{SIG}}
+    = -\frac{2\etasig}{BM} \sum_m \beta_m\,
+        (\mJ_\ell^\top \va_m)(\va_m^\top \mJ_\ell)\, \mW_\ell\, \mLambda_{\ell-1}
+    = -\frac{2\etasig}{B}\,
+        \Big( \mJ_\ell^\top \mP\, \mJ_\ell \Big)\, \mW_\ell\, \mLambda_{\ell-1}.
+    \qedhere
+\]
+\end{proof}
+
+The update is \emph{sandwiched}: the rank-$M$ random gap-sketch $\mP$, pulled back
+to layer $\ell$ as $\mP_\ell = \mJ_\ell^\top \mP \mJ_\ell$, on the output side; the
+input second moment $\mLambda_{\ell-1}$ on the input side; $\mW_\ell$ in between.
+Since $\rank(\mP_\ell) \le \rank(\mP) \le M$, the update stays rank-$M$ at every
+depth.
+
+\begin{corollary}[Final layer]
+\label{cor:finallayer}
+At $\ell = L$ we have $\mJ_L = \mI_d$, so $\va_m^{(L)} = \va_m$ and $\mP_L = \mP$:
+\begin{equation}
+\label{eq:finallayer}
+    \DW_L^{\mathrm{SIG}}
+    = -\frac{2\,\etasig}{B}\; \mP\, \mW_L\, \mLambda_{L-1}
+    = -\frac{\etasig}{M} \sum_{m=1}^{M} \va_m (\mH_{L-1}\vt_m)^\top.
+\end{equation}
+By \cref{rem:linear} the rank-$M$ structure at the final layer is exact and
+holds unchanged for nonlinear encoders.
+\end{corollary}
+
+\subsection{Stable rank of the update}
+\label{sec:stablerank}
+
+The random matrix $\mP$ governs the update's spectrum. Because the $\va_m$ are
+uniform on the sphere, distinct directions are near-orthogonal for $M \ll d$:
+$\E{}{(\va_m^\top \va_{m'})^2} = 1/d$ for $m \ne m'$.
+
+\begin{lemma}[Frobenius norm of $\mP$]
+\label{lem:frob}
+Writing $\langle \beta^k \rangle \coloneqq \tfrac1M \sum_m \beta_m^k$,
+\begin{equation}
+\label{eq:frob}
+    \E{\{\va_m\}}{\norm{\mP}_F^2}
+    = \frac{\langle \beta^2 \rangle}{M}
+    + \Big(1 - \tfrac1M\Big)\frac{\langle \beta \rangle^2}{d}
+    = \Theta\!\left( \frac{\langle \beta^2 \rangle}{M} \right)
+    \qquad (M \ll d).
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+$\norm{\mP}_F^2 = \tfrac1{M^2}\sum_{m,m'} \beta_m\beta_{m'} (\va_m^\top\va_{m'})^2$
+since $\langle \va_m\va_m^\top, \va_{m'}\va_{m'}^\top\rangle_F = (\va_m^\top\va_{m'})^2$.
+The $m=m'$ terms contribute $\tfrac1{M^2}\sum_m \beta_m^2 = \langle\beta^2\rangle/M$
+(as $\norm{\va_m}=1$); taking expectations over the $M(M-1)$ off-diagonal terms
+with $\E{}{(\va_m^\top\va_{m'})^2}=1/d$ gives $(1-\tfrac1M)\langle\beta\rangle^2/d$.
+For $M \ll d$ the diagonal term dominates.
+\end{proof}
+
+Pairing \cref{lem:frob} with the operator-norm estimate
+$\norm{\mP}_* = \Theta(\langle|\beta|\rangle / M)$ up to logarithmic factors ---
+established rigorously by the concentration bound of \cref{sec:derivation} is left
+to future work (\cref{rem:heuristic}) --- yields
+\begin{equation}
+\label{eq:srank}
+    \srank(\mP) = \frac{\norm{\mP}_F^2}{\norm{\mP}_*^2}
+    = \Theta(M)
+    \qquad (M \ll d),
+\end{equation}
+so the update's stable rank \emph{is} the hyperparameter $M$. There is a
+low-rank-to-full-rank transition at $M \sim d$, where the update becomes a
+full-rank isotropization step and the spectral description ceases to apply.
+
+\subsection{Coherent drift toward isotropy}
+\label{sec:drift}
+
+Averaging over the fresh sketch directions reveals what the update does in
+expectation. We use the spherical moment identities
+\begin{equation}
+\label{eq:sphmoments}
+    \E{\va}{\va\va^\top} = \frac{1}{d}\mI,
+    \qquad
+    \E{\va}{(\va^\top \mS \va)\, \va\va^\top}
+    = \frac{1}{d(d+2)}\big( 2\mS + \trace(\mS)\,\mI \big),
+    \quad \va \sim \Unif(\sphere^{d-1}).
+\end{equation}
+
+\begin{lemma}[Isotropy drift]
+\label{lem:drift}
+The traceless (shape) part of the expected gap-sketch is proportional to the
+anisotropy gap:
+\begin{equation}
+\label{eq:drift}
+    \E{\{\va_m\}}{\mP}_{\tf}
+    = \frac{4\kappa}{d(d+2)}\, \hSig_{\tf}
+    = \frac{4\kappa}{d(d+2)}\, \mG_{\tf}
+    = \Theta\!\left( \frac{1}{d^2} \right) \mG_{\tf}.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+By independence of the $\va_m$, $\E{}{\mP} = \E{\va}{\beta\, \va\va^\top}$ with
+$\beta = 2\kappa(\va^\top\hSig\va - \sigma^2)$. Applying \eqref{eq:sphmoments},
+\[
+    \E{}{\mP}
+    = 2\kappa\!\left[ \frac{2\hSig + \trace(\hSig)\mI}{d(d+2)}
+        - \frac{\sigma^2}{d}\mI \right].
+\]
+The identity terms are pure trace, so the traceless part is
+$\E{}{\mP}_{\tf} = \tfrac{4\kappa}{d(d+2)}\hSig_{\tf}$. Finally
+$\hSig_{\tf} = \mG_{\tf}$ since $\mG = \hSig - \sigma^2\mI$.
+\end{proof}
+
+Thus \emph{in expectation \sigreg{} performs exactly the isotropization step we
+want}: its coherent drift is proportional to the anisotropy gap and vanishes at
+the target. But the $\Theta(1/d^2)$ prefactor --- rather than the $\Theta(1)$ of
+the supervised case --- is the first sign that the useful signal carries explicit
+$d$-suppression.
+
+\subsection{Alignment and signal-to-noise (heuristic)}
+\label{sec:alignment}
+
+Combining the coherent drift (\cref{lem:drift}) with the fluctuation scale implied
+by \cref{lem:frob} gives the per-step signal-to-noise ratio of the isotropization
+update. Along the traceless channel, $\beta$ has fluctuation
+$\Theta(\norm{\mG_{\tf}}_F/d)$ across sketch draws, so the noise floor is
+$\norm{\mP - \E{}{\mP}}_F = \Theta(\norm{\mG_{\tf}}_F / (d\sqrt M))$, while
+$\norm{\E{}{\mP}_{\tf}}_F = \Theta(\norm{\mG_{\tf}}_F / d^2)$. The anisotropy
+magnitude $\norm{\mG_{\tf}}_F$ cancels, leaving
+\begin{equation}
+\label{eq:snr}
+    \mathrm{SNR}
+    \coloneqq \frac{\norm{\E{}{\mP}_{\tf}}_F}{\norm{\mP - \E{}{\mP}}_F}
+    = \Theta\!\left( \frac{\sqrt M}{d} \right).
+\end{equation}
+Equivalently, $M$ random slices resolve $M$ of the $r = \rank(\mG)$ deficient
+directions, so the supervised alignment constant of \emph{one} in
+\eqref{eq:update} is replaced by an earned alignment $\sim \sqrt{M/r}$.
+
+\begin{remark}[Status: what is proven and what is not]
+\label{rem:heuristic}
+The rank structure (\cref{lem:sliced,prop:rankM}), the sandwiched surrogate
+(\cref{lem:sandwich,cor:finallayer}), the Frobenius identity (\cref{lem:frob}),
+and the drift identity (\cref{lem:drift}) are exact. The operator-norm estimate
+underlying \eqref{eq:srank} and the signal-to-noise / alignment law
+\eqref{eq:snr} rest on a matrix-Bernstein concentration bound on $\norm{\mP}_*$ as
+a function of $(M, d, r)$, which we have not yet established; everything downstream
+of \eqref{eq:snr} --- the covering budget $MT \sim d^2$ and the loss-weight
+scaling $\lambda \sim \lambda(d)$ --- inherits from it. Making this rigorous is the
+keystone open problem.
+\end{remark}
+
+\subsection{Correspondence with the spectral condition}
+\label{sec:correspondence}
+
+The comparison with \citet{yang2023spectral} is summarized below: the
+backpropagation operator and the outer-product skeleton are unchanged; only the
+output signal and the tightness of \eqref{eq:update} differ, and all divergence is
+localized in the output signal.
+
+\begin{center}
+\begin{tabular}{lll}
+\toprule
+element & spectral condition (supervised) & \lejepa{} / \sigreg{} \\
+\midrule
+output signal & single vector $\vg_L$, target-aligned & $\vg_i^{(L)} = \tfrac1M\sum_m t_{m,i}\va_m$, random rank-$M$ \\
+update \eqref{eq:DW} & rank-one $-\eta\,\vg_\ell\vh_{\ell-1}^\top$ & rank-$M$ \eqref{eq:rankM} \\
+tightness \eqref{eq:update} & equality, $\alignment = 1$ & inequality, $\alignment \sim \sqrt{M/r}$ \\
+per-step drift & maximal, $\Theta(1)$ & $\Theta(1/d^2)\,\mG_{\tf}$ \\
+update rank & set by data, $\le B$ & set by design, $= M$ \\
+\bottomrule
+\end{tabular}
+\end{center}

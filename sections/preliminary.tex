@@ -1,0 +1,27 @@
+\section{Preliminaries}
+
+
+\begin{definition}[Spectral norm]
+    The spectral norm of a matrix $\mA \in \R^{m\times n}$ is given by
+    \[
+    \norm{\mA}_{*} \coloneqq 
+    \max_{\vv \in \R^{n} \backslash \{ \boldsymbol{0} \} }
+    \frac{\norm{\mA \vv}_2}{\norm{\vv}_2}.
+    \]
+\end{definition}
+
+
+\paragraph{Model definition.}
+We consider an $L$-layer MLP.
+Let $\vx \in \R^{n_0}$ with norm $\norm{\vx}_2 = \Theta(\sqrt{n_0})$.
+The first hidden representation is $\vh_1(\vx) = \mW_1 \vx$, with the deeper layers of the network following recursively as:
+\begin{equation}
+    \vh_{\ell}(\vx)
+    =
+    \mW_{\ell}
+    \vh_{\ell-1}(\vx),
+    \quad 
+    \text{for }
+    \ell = 2, \cdots, L.
+\end{equation}
+The network output is $\vh_{L}(\vx) \in \R^{n_L}$

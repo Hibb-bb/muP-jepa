@@ -84,6 +84,44 @@ factors are input activations weighted by the per-example sensitivities $\vt_m$.
 Contrast \eqref{eq:DW}: a single aligned rank-one term becomes a sum of $M$ random
 ones. The rank is now the \emph{design choice} $M$, not a small data-set quantity.
 
+\begin{remark}[The load-bearing equality degrades to an inequality]
+\label{rem:slack}
+This is the point at which the supervised theory breaks, and it is worth stating
+precisely. In the supervised case, \eqref{eq:update} is an \emph{equality} with
+constant exactly one: the right singular vector of the rank-one update
+\eqref{eq:DW} \emph{is} the incoming feature, so
+\[
+    \underbrace{\norm{\DW_\ell\, \vh_{\ell-1}}_2}_{\text{useful effect}}
+    \;=\; 1 \cdot
+    \underbrace{\norm{\DW_\ell}_*}_{\text{update size}} \norm{\vh_{\ell-1}}_2,
+\]
+and a single quantity --- the update's spectral norm --- controls both the
+\emph{size} of the update and its \emph{effect} on the features. This is what
+lets \citet{yang2023spectral} phrase the entire theory in weight-norm conditions
+alone: an upper bound on the norm caps the effect, and the equality converts the
+norm's lower bound into the guarantee that features actually move
+\eqref{eq:des-scaling}. For the \sigreg{} update \eqref{eq:rankM}, the left
+factors are \emph{random} sketches rather than the target direction, and the
+equality degrades to an inequality with genuine slack,
+\[
+    \norm{\text{gap-reducing effect of } \DW_\ell^{\mathrm{SIG}}}
+    \;=\; \alignment \cdot \norm{\DW_\ell^{\mathrm{SIG}}}_* \norm{\vh_{\ell-1}}_2,
+    \qquad \alignment \ll 1,
+\]
+where the alignment factor is a random variable of the sketch draw whose typical
+size depends on the training state (heuristically $\sim\!\sqrt{M/r}$;
+\cref{sec:alignment}). Submultiplicativity transfers only the \emph{upper} bound
+across this inequality: a lower bound on $\norm{\DW_\ell^{\mathrm{SIG}}}_*$ no
+longer guarantees any useful effect, since --- as we show --- the operator norm is
+dominated by the incoherent fluctuation of $\mP$, not by its gap-reducing
+component. Size and usefulness must therefore be estimated \emph{separately}:
+\cref{sec:stablerank} controls the size of $\mP$, \cref{sec:drift} its coherent
+useful component, and their ratio (\cref{sec:alignment}) is precisely the
+measurement of the slack. This single degradation --- equality to inequality ---
+is the entire departure from the supervised theory; everything that follows is
+its quantification.
+\end{remark}
+
 \subsection{Variance-channel surrogate}
 \label{sec:surrogate}
 
@@ -176,8 +214,10 @@ holds unchanged for nonlinear encoders.
 \subsection{Stable rank of the update}
 \label{sec:stablerank}
 
-The random matrix $\mP$ governs the update's spectrum. Because the $\va_m$ are
-uniform on the sphere, distinct directions are near-orthogonal for $M \ll d$:
+Per \cref{rem:slack}, we must track the update's size and its useful effect
+separately; we begin with the size. The random matrix $\mP$ governs the update's
+spectrum. Because the $\va_m$ are uniform on the sphere, distinct directions are
+near-orthogonal for $M \ll d$:
 $\E{}{(\va_m^\top \va_{m'})^2} = 1/d$ for $m \ne m'$.
 
 \begin{lemma}[Frobenius norm of $\mP$]
@@ -219,6 +259,7 @@ full-rank isotropization step and the spectral description ceases to apply.
 \subsection{Coherent drift toward isotropy}
 \label{sec:drift}
 
+We now turn to the second half of \cref{rem:slack}: the useful component.
 Averaging over the fresh sketch directions reveals what the update does in
 expectation. We use the spherical moment identities
 \begin{equation}

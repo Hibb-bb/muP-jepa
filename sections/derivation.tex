@@ -87,39 +87,42 @@ ones. The rank is now the \emph{design choice} $M$, not a small data-set quantit
 \begin{remark}[The load-bearing equality degrades to an inequality]
 \label{rem:slack}
 This is the point at which the supervised theory breaks, and it is worth stating
-precisely. In the supervised case, \eqref{eq:update} is an \emph{equality} with
-constant exactly one: the right singular vector of the rank-one update
-\eqref{eq:DW} \emph{is} the incoming feature, so
-\[
-    \underbrace{\norm{\DW_\ell\, \vh_{\ell-1}}_2}_{\text{useful effect}}
-    \;=\; 1 \cdot
-    \underbrace{\norm{\DW_\ell}_*}_{\text{update size}} \norm{\vh_{\ell-1}}_2,
-\]
-and a single quantity --- the update's spectral norm --- controls both the
-\emph{size} of the update and its \emph{effect} on the features. This is what
-lets \citet{yang2023spectral} phrase the entire theory in weight-norm conditions
-alone: an upper bound on the norm caps the effect, and the equality converts the
-norm's lower bound into the guarantee that features actually move
-\eqref{eq:des-scaling}. For the \sigreg{} update \eqref{eq:rankM}, the left
-factors are \emph{random} sketches rather than the target direction, and the
-equality degrades to an inequality with genuine slack,
-\[
-    \norm{\text{gap-reducing effect of } \DW_\ell^{\mathrm{SIG}}}
-    \;=\; \alignment \cdot \norm{\DW_\ell^{\mathrm{SIG}}}_* \norm{\vh_{\ell-1}}_2,
-    \qquad \alignment \ll 1,
-\]
-where the alignment factor is a random variable of the sketch draw whose typical
-size depends on the training state (heuristically $\sim\!\sqrt{M/r}$;
-\cref{sec:alignment}). Submultiplicativity transfers only the \emph{upper} bound
-across this inequality: a lower bound on $\norm{\DW_\ell^{\mathrm{SIG}}}_*$ no
-longer guarantees any useful effect, since --- as we show --- the operator norm is
-dominated by the incoherent fluctuation of $\mP$, not by its gap-reducing
-component. Size and usefulness must therefore be estimated \emph{separately}:
-\cref{sec:stablerank} controls the size of $\mP$, \cref{sec:drift} its coherent
-useful component, and their ratio (\cref{sec:alignment}) is precisely the
-measurement of the slack. This single degradation --- equality to inequality ---
-is the entire departure from the supervised theory; everything that follows is
-its quantification.
+precisely. For any matrix $\mA \in \R^{n_\ell \times n_{\ell-1}}$ and any nonzero
+$\vv \in \R^{n_{\ell-1}}$, \cref{def:specnorm} gives
+\begin{equation}
+\label{eq:submult}
+    \norm{\mA \vv}_2 \;\le\; \norm{\mA}_* \norm{\vv}_2,
+\end{equation}
+with equality if and only if $\vv$ is a right singular vector of $\mA$ attaining
+the top singular value. In the supervised case, the rank-one update
+$\DW_\ell = -\eta\, \vg_\ell \vh_{\ell-1}^\top$ of \eqref{eq:DW} has
+\emph{exactly one} right singular direction, $\vh_{\ell-1} / \norm{\vh_{\ell-1}}_2$
+--- so at $\vv = \vh_{\ell-1}$, the very vector the update multiplies in the next
+forward pass, \eqref{eq:submult} holds with equality; this is \eqref{eq:update}.
+The equality is what converts two-sided control of $\norm{\DW_\ell}_*$
+(\ref{eq:cond-scaling}) into two-sided control of the feature update
+$\norm{\Delta \vh_\ell}_2$ (\ref{eq:des-scaling}), and is the reason
+\citet{yang2023spectral} can phrase the entire theory in weight-norm conditions
+alone.
+
+For the \sigreg{} update \eqref{eq:rankM}, this equality fails: the right
+singular vectors of $\DW_\ell^{\mathrm{SIG}}$ are determined by the vectors
+$\vu_m^{(\ell)}$, i.e.\ by the random sketch draw, and no $\vh_{\ell-1}^{(i)}$
+is in general a maximizing direction of \eqref{eq:submult}. Only the inequality
+survives. Consequently $\norm{\DW_\ell^{\mathrm{SIG}}}_*$ still \emph{upper}-bounds
+the feature update, but no longer \emph{lower}-bounds it: a norm condition alone
+cannot certify that the update does anything useful. Moreover, the quantity the
+regularizer is supposed to reduce is not the motion of any individual feature but
+the anisotropy gap $\norm{\mG_\tf}_F$, so the supervised alignment constant of one
+must be replaced by a quantitative comparison between the update's total size and
+its $\mG$-reducing component. That comparison occupies the remainder of this
+section: \cref{lem:frob} controls the size of the gap-sketch $\mP$
+(\cref{sec:stablerank}), \cref{lem:drift} its coherent component
+$\E{}{\mP}_\tf \propto \mG_\tf$ (\cref{sec:drift}), and their ratio --- the
+signal-to-noise ratio \eqref{eq:snr} --- is the defined object that replaces the
+supervised constant. This single degradation, equality to inequality, is the
+entire departure from the supervised theory; everything that follows is its
+quantification.
 \end{remark}
 
 \subsection{Variance-channel surrogate}

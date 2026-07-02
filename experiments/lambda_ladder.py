@@ -22,15 +22,35 @@ import torch.nn as nn
 import torch.nn.functional as F
 
 # ---------------------------------------------------------------- data
+# The Toronto server is very slow (<100 KB/s); prefer the HuggingFace CDN
+# parquet copies of the canonical dataset, fall back to the tarball.
 CIFAR_URL = "https://www.cs.toronto.edu/~kriz/cifar-10-python.tar.gz"
+HF_BASE = "https://huggingface.co/datasets/uoft-cs/cifar10/resolve/main/plain_text"
 
-def load_cifar(root="cifar_data"):
-    os.makedirs(root, exist_ok=True)
+def _load_from_hf(root):
+    import pandas as pd
+    from io import BytesIO
+    from PIL import Image
+    splits = {}
+    for split, fname in [("train", "train-00000-of-00001.parquet"),
+                         ("test", "test-00000-of-00001.parquet")]:
+        path = os.path.join(root, fname)
+        if not os.path.isfile(path):
+            print(f"downloading CIFAR-10 {split} (HF CDN) ...")
+            urllib.request.urlretrieve(f"{HF_BASE}/{fname}", path)
+        df = pd.read_parquet(path)
+        X = np.stack([np.asarray(Image.open(BytesIO(r["bytes"])))
+                      for r in df["img"]])                    # (N,32,32,3)
+        splits[split] = (X.transpose(0, 3, 1, 2).astype(np.float32) / 255.0,
+                         df["label"].to_numpy())
+    return splits["train"] + splits["test"]
+
+def _load_from_tarball(root):
     tgz = os.path.join(root, "cifar-10-python.tar.gz")
     folder = os.path.join(root, "cifar-10-batches-py")
     if not os.path.isdir(folder):
         if not os.path.isfile(tgz):
-            print("downloading CIFAR-10 ...")
+            print("downloading CIFAR-10 (toronto, slow) ...")
             urllib.request.urlretrieve(CIFAR_URL, tgz)
         with tarfile.open(tgz) as t:
             t.extractall(root)
@@ -42,12 +62,26 @@ def load_cifar(root="cifar_data"):
     for i in range(1, 6):
         x, y = batch(f"data_batch_{i}"); Xs.append(x); Ys.append(y)
     Xtr = np.concatenate(Xs).reshape(-1, 3, 32, 32).astype(np.float32) / 255.0
-    Ytr = np.concatenate(Ys)
     xte, yte = batch("test_batch")
     Xte = xte.reshape(-1, 3, 32, 32).astype(np.float32) / 255.0
+    return Xtr, np.concatenate(Ys), Xte, yte
+
+def load_cifar(root="cifar_data"):
+    os.makedirs(root, exist_ok=True)
+    cache = os.path.join(root, "cifar.npz")
+    if os.path.isfile(cache):
+        z = np.load(cache)
+        Xtr, Ytr, Xte, Yte = z["Xtr"], z["Ytr"], z["Xte"], z["Yte"]
+    else:
+        try:
+            Xtr, Ytr, Xte, Yte = _load_from_hf(root)
+        except Exception as e:
+            print(f"HF route failed ({e}); falling back to tarball")
+            Xtr, Ytr, Xte, Yte = _load_from_tarball(root)
+        np.savez(cache, Xtr=Xtr, Ytr=Ytr, Xte=Xte, Yte=Yte)
     mean = Xtr.mean(axis=(0, 2, 3), keepdims=True)
     std = Xtr.std(axis=(0, 2, 3), keepdims=True)
-    return (Xtr - mean) / std, Ytr, (Xte - mean) / std, yte
+    return (Xtr - mean) / std, Ytr, (Xte - mean) / std, Yte
 
 # ---------------------------------------------------------------- augment
 def two_views(x):

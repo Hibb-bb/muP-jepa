@@ -1,4 +1,4 @@
-This is pdfTeX, Version 3.141592653-2.6-1.40.27 (TeX Live 2025) (preloaded format=pdflatex 2025.3.8)  2 JUL 2026 14:45
+This is pdfTeX, Version 3.141592653-2.6-1.40.27 (TeX Live 2025) (preloaded format=pdflatex 2025.3.8)  2 JUL 2026 14:57
 entering extended mode
  restricted \write18 enabled.
  %&-line parsing enabled.
@@ -1418,13 +1418,20 @@ Underfull \vbox (badness 10000) has occurred while \output is active []
 
 
 
-[8 <./figures/exponent_check.pdf>]) (./main.bbl (./main.brf)
+[8 <./figures/exponent_check.pdf>]) (./sections/scaling.tex
+
+[9]
+
+LaTeX Font Warning: Font shape `T1/lmr/m/scit' undefined
+(Font)              using `T1/lmr/m/scsl' instead on input line 95.
+
+) (./main.bbl (./main.brf)
 \tf@brf=\write5
 \openout5 = `main.brf'.
 
 )
 
-[9] (./apps/appendix.tex
+[10] (./apps/appendix.tex
 LaTeX Font Info:    External font `lmex10' loaded for size
 (Font)              <12> on input line 1.
 
@@ -1434,16 +1441,16 @@ LaTeX Font Warning: Font shape `T1/lmr/m/scit' undefined
 
 
 
-[10]
+[11]
 
 LaTeX Font Warning: Font shape `T1/lmr/m/scit' undefined
 (Font)              using `T1/lmr/m/scsl' instead on input line 139.
 
 
 
-[11])
+[12])
 
-[12] (./main.aux)
+[13] (./main.aux)
  ***********
 LaTeX2e <2024-11-01> patch level 2
 L3 programming layer <2025-01-18>
@@ -1455,14 +1462,14 @@ LaTeX Font Warning: Some font shapes were not available, defaults substituted.
 Package rerunfilecheck Info: File `main.out' has not changed.
 (rerunfilecheck)             Checksum: D41D8CD98F00B204E9800998ECF8427E;0.
 Package rerunfilecheck Info: File `main.brf' has not changed.
-(rerunfilecheck)             Checksum: E855A38BABE119091FCF7EE00FAFDD04;314.
+(rerunfilecheck)             Checksum: 117C37F1C565CEB16EC76481C503CD8C;314.
  ) 
 Here is how much of TeX's memory you used:
- 33842 strings out of 473190
- 644700 string characters out of 5715801
- 1054448 words of memory out of 5000000
- 56051 multiletter control sequences out of 15000+600000
- 675892 words of font info for 258 fonts, out of 8000000 for 9000
+ 33903 strings out of 473190
+ 645538 string characters out of 5715801
+ 1057448 words of memory out of 5000000
+ 56076 multiletter control sequences out of 15000+600000
+ 680927 words of font info for 266 fonts, out of 8000000 for 9000
  1141 hyphenation exceptions out of 8191
  113i,12n,115p,1001b,656s stack positions out of 10000i,1000n,20000p,200000b,200000s
 
@@ -1474,29 +1481,30 @@ pdfTeX warning (dest): name{Hfootnote.1} has been referenced but does not exist
 sr/local/texlive/2025/texmf-dist/fonts/type1/public/amsfonts/cm/cmmib10.pfb></u
 sr/local/texlive/2025/texmf-dist/fonts/type1/public/amsfonts/cmextra/cmmib7.pfb
 ></usr/local/texlive/2025/texmf-dist/fonts/type1/public/lm/lmbx10.pfb></usr/loc
-al/texlive/2025/texmf-dist/fonts/type1/public/lm/lmcsc10.pfb></usr/local/texliv
-e/2025/texmf-dist/fonts/type1/public/lm/lmcsco10.pfb></usr/local/texlive/2025/t
-exmf-dist/fonts/type1/public/lm/lmex10.pfb></usr/local/texlive/2025/texmf-dist/
-fonts/type1/public/lm/lmmi10.pfb></usr/local/texlive/2025/texmf-dist/fonts/type
-1/public/lm/lmmi12.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/l
-m/lmmi5.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/lm/lmmi7.pfb
-></usr/local/texlive/2025/texmf-dist/fonts/type1/public/lm/lmr10.pfb></usr/loca
-l/texlive/2025/texmf-dist/fonts/type1/public/lm/lmr5.pfb></usr/local/texlive/20
-25/texmf-dist/fonts/type1/public/lm/lmr7.pfb></usr/local/texlive/2025/texmf-dis
-t/fonts/type1/public/lm/lmr8.pfb></usr/local/texlive/2025/texmf-dist/fonts/type
-1/public/lm/lmri10.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/l
-m/lmssbx10.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/lm/lmsy10
-.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/lm/lmsy5.pfb></usr/
-local/texlive/2025/texmf-dist/fonts/type1/public/lm/lmsy6.pfb></usr/local/texli
-ve/2025/texmf-dist/fonts/type1/public/lm/lmsy7.pfb></usr/local/texlive/2025/tex
-mf-dist/fonts/type1/public/lm/lmtt10.pfb></usr/local/texlive/2025/texmf-dist/fo
-nts/type1/public/amsfonts/symbols/msam10.pfb></usr/local/texlive/2025/texmf-dis
-t/fonts/type1/public/amsfonts/symbols/msbm10.pfb></usr/local/texlive/2025/texmf
--dist/fonts/type1/public/amsfonts/symbols/msbm7.pfb>
-Output written on main.pdf (12 pages, 476896 bytes).
+al/texlive/2025/texmf-dist/fonts/type1/public/lm/lmbxi10.pfb></usr/local/texliv
+e/2025/texmf-dist/fonts/type1/public/lm/lmcsc10.pfb></usr/local/texlive/2025/te
+xmf-dist/fonts/type1/public/lm/lmcsco10.pfb></usr/local/texlive/2025/texmf-dist
+/fonts/type1/public/lm/lmex10.pfb></usr/local/texlive/2025/texmf-dist/fonts/typ
+e1/public/lm/lmmi10.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/
+lm/lmmi12.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/lm/lmmi5.p
+fb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/lm/lmmi7.pfb></usr/lo
+cal/texlive/2025/texmf-dist/fonts/type1/public/lm/lmr10.pfb></usr/local/texlive
+/2025/texmf-dist/fonts/type1/public/lm/lmr5.pfb></usr/local/texlive/2025/texmf-
+dist/fonts/type1/public/lm/lmr7.pfb></usr/local/texlive/2025/texmf-dist/fonts/t
+ype1/public/lm/lmr8.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/
+lm/lmri10.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/lm/lmssbx1
+0.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/lm/lmsy10.pfb></us
+r/local/texlive/2025/texmf-dist/fonts/type1/public/lm/lmsy5.pfb></usr/local/tex
+live/2025/texmf-dist/fonts/type1/public/lm/lmsy6.pfb></usr/local/texlive/2025/t
+exmf-dist/fonts/type1/public/lm/lmsy7.pfb></usr/local/texlive/2025/texmf-dist/f
+onts/type1/public/lm/lmtt10.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1
+/public/amsfonts/symbols/msam10.pfb></usr/local/texlive/2025/texmf-dist/fonts/t
+ype1/public/amsfonts/symbols/msbm10.pfb></usr/local/texlive/2025/texmf-dist/fon
+ts/type1/public/amsfonts/symbols/msbm7.pfb>
+Output written on main.pdf (13 pages, 505629 bytes).
 PDF statistics:
- 488 PDF objects out of 1000 (max. 8388607)
- 359 compressed objects within 4 object streams
- 92 named destinations out of 1000 (max. 500000)
- 65042 words of extra memory for PDF output out of 74296 (max. 10000000)
+ 542 PDF objects out of 1000 (max. 8388607)
+ 409 compressed objects within 5 object streams
+ 110 named destinations out of 1000 (max. 500000)
+ 67090 words of extra memory for PDF output out of 74296 (max. 10000000)
 

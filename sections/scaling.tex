@@ -1,0 +1,153 @@
+\section{Toward a maximal-update condition for \sigreg}
+\label{sec:scaling}
+
+We now propagate the $\mP$-ensemble results through the sandwich
+\eqref{eq:finallayer} to obtain the spectral norm of the \sigreg{} update at the
+final layer, and read off the learning-rate (equivalently $\lambda$) scaling that
+the maximal-update principle prescribes. Throughout this section
+$n \coloneqq n_{L-1}$ denotes the fan-in of the embedding layer.
+
+\subsection{Assumptions and the gradient-norm law}
+
+\begin{assumption}[Generic \muP{}-compliant state]
+\label{ass:generic}
+At the current training step:
+\begin{enumerate}[(i)]
+    \item \emph{Weights:} $\norm{\mW_L}_* = \Theta(\sqrt{d/n})$ with
+    $\srank(\mW_L) = \Theta(\min(d, n))$, so $\norm{\mW_L}_F^2 = \Theta(d^2/n)$
+    for $n \ge d$.
+    \item \emph{Batch:} the Gram matrix satisfies
+    $\trace(\mLambda_{L-1}^2) = \Theta\big(B n (n + B)\big)$ (the generic value for
+    $B$ features of norm $\Theta(\sqrt n)$ with $\Theta(1)$ mutual coherence).
+    \item \emph{Genericity of the sandwich:} $\mW_L$ is generic relative to
+    $\mLambda_{L-1}$, i.e.\
+    $\trace(\mW_L \mLambda_{L-1}^2 \mW_L^\top)
+    = \Theta\big( \tfrac{\norm{\mW_L}_F^2}{n}\, \trace(\mLambda_{L-1}^2) \big)$.
+    \item \emph{Trace-matched active regime:} $\trace\mG \approx 0$ with
+    per-direction anisotropy
+    $\check g \coloneqq \norm{\mG_\tf}_F / \sqrt d = \Theta(1)$.
+\end{enumerate}
+\end{assumption}
+
+\begin{proposition}[Final-layer \sigreg{} gradient norm]
+\label{prop:gradnorm}
+Under \cref{ass:generic}, for $M \ll d$,
+\begin{equation}
+\label{eq:gradnorm}
+    \norm{\nabla_{\mW_L} \Lsig}_*
+    = \tilde\Theta\!\left(
+        \frac{\max_m |\beta_m|}{M}\, \sqrt{\frac{d\,(n+B)}{n B}}
+    \right)
+    = \tilde\Theta\!\left(
+        \frac{\check g}{M}\, \sqrt{\frac{n+B}{n B}}
+    \right),
+\end{equation}
+where $\tilde\Theta$ hides logarithmic factors in $M$ and $d$. In particular, for
+$B \le n$ the law simplifies to
+$\norm{\nabla_{\mW_L}\Lsig}_* = \tilde\Theta\big( \check g / (M \sqrt B) \big)$
+--- \emph{independent of the embedding dimension}: the $\sqrt d$ growth of the
+propagation factor is exactly cancelled by the $1/\sqrt d$ decay of the
+per-direction sensitivities $\beta_m$.
+\end{proposition}
+
+\begin{proof}[Derivation]
+By \eqref{eq:finallayer},
+$\nabla_{\mW_L}\Lsig = \tfrac{2}{BM} \sum_m \beta_m\, \va_m \vv_m^\top$ with
+$\vv_m \coloneqq \mLambda_{L-1} \mW_L^\top \va_m$. The left factors are
+near-orthonormal for $M \ll d$, so as in \eqref{eq:srank} the operator norm is
+set by the largest term,
+$\norm{\nabla_{\mW_L}\Lsig}_* = (1+o(1))\, \tfrac{2}{BM}\max_m |\beta_m|
+\norm{\vv_m}_2$. For a uniform direction $\va$,
+$\E{\va}{\norm{\mLambda \mW_L^\top \va}_2^2} = \norm{\mLambda \mW_L^\top}_F^2/d
+= \trace(\mW_L \mLambda^2 \mW_L^\top)/d$, and \cref{ass:generic}(i)--(iii) give
+$\trace(\mW_L \mLambda^2 \mW_L^\top)
+= \Theta\big( \tfrac{d^2/n}{n} \cdot Bn(n+B) \big) = \Theta\big( d^2 B (n+B)/n \big)$,
+so $\norm{\vv_m}_2 = \Theta\big( d \sqrt{B(n+B)/n} / \sqrt d \big)
+= \Theta\big( \sqrt{d B (n+B)/n} \big)$. Multiplying by $\tfrac{2}{BM}\max|\beta|$
+yields the first expression; inserting the trace-matched extreme-value estimate
+$\max_m|\beta_m| = \tilde\Theta(\check g/\sqrt d)$ (\cref{rem:tworegimes}(ii))
+yields the second.
+\end{proof}
+
+The near-orthonormality and extreme-value steps carry the same $(1+o(1))$ status
+as \eqref{eq:srank} (cf.\ \cref{rem:heuristic}); we therefore verified
+\eqref{eq:gradnorm} numerically. Direct simulation of the final layer
+($\mW_L$ i.i.d.\ at \muP{} scale, generic Gaussian batch, $\hSig$ trace-matched
+by construction; script archived with the source) confirms: the max-term law
+holds with ratio $\norm{\nabla}_*/\big(\tfrac{2}{BM}\max_m|\beta_m|\norm{\vv_m}\big)
+\in [1.0, 1.3]$, converging to $1.02$ at $d = 512$; the measured norm matches the
+prediction \eqref{eq:gradnorm} \emph{including constants} to within a few percent
+(e.g.\ $4.6 \times 10^{-2}$ measured vs.\ $4.8\times 10^{-2}$ predicted at
+$d = 512$, $n = B = 2d$, $M = 16$); and the fitted exponents in $d$, $B$, $M$
+agree with \eqref{eq:gradnorm} up to the expected logarithmic and finite-size
+corrections.
+
+\subsection{The stability ceiling and the \texorpdfstring{$\lambda$}{lambda}-transfer prescription}
+
+The spectral condition \eqref{eq:cond-scaling} requires the \emph{total} update
+to satisfy $\norm{\DW_L}_* = \Theta(\sqrt{d/n})$. Since the \sigreg{} update's
+operator norm is dominated by the incoherent spike (\cref{rem:slack,rem:bulkspike}),
+this acts as a \emph{stability ceiling} on the effective \sigreg{} step size:
+
+\begin{corollary}[Maximal-update prescription for \sigreg]
+\label{cor:ceiling}
+Under \cref{ass:generic} with $B \le n$, the largest $\etasig$ for which the
+\sigreg{} update respects \eqref{eq:cond-scaling} at the final layer is
+\begin{equation}
+\label{eq:ceiling}
+    \etasig^{*}
+    = \frac{\Theta(\sqrt{d/n})}{\norm{\nabla_{\mW_L}\Lsig}_*}
+    = \tilde\Theta\!\left( \frac{M \sqrt{B}}{\check g}\, \sqrt{\frac{d}{n}} \right),
+\end{equation}
+and since the coherent (gap-reducing) effect is monotone in $\etasig$ below the
+ceiling, $\etasig^*$ is also the prescribed operating point. Two corollaries of
+the $d$-dependence:
+\begin{enumerate}[(i)]
+    \item \emph{Proportional scaling} ($n = \gamma d$, embedding tied to
+    backbone width): $\etasig^* = \tilde\Theta(M\sqrt B/\check g)$ ---
+    \textbf{width-invariant}. The trade-off coefficient $\lambda$ transfers
+    across model scale.
+    \item \emph{Fixed backbone, growing embedding} ($n$ fixed, $d$ varying):
+    $\etasig^* = \tilde\Theta(\sqrt d)$ --- the coefficient must grow with the
+    embedding dimension.
+\end{enumerate}
+\end{corollary}
+
+\begin{remark}[What $\lambda$-transfer does \emph{not} mean]
+\label{rem:budget}
+Width-invariance of $\etasig^*$ under proportional scaling does not make training
+scale-free: at the ceiling, only a fraction
+$\mathrm{SNR} = \Theta(\sqrt M/d)$ of each update is coherent isotropization
+\eqref{eq:snr}, so the isotropization horizon stretches with scale (the covering
+heuristic gives $MT \sim d^2$ steps; a rigorous version requires tracking the
+closed-loop dynamics of $\mG$ under the noisy updates and is open). The crux
+experiment of the program is thereby sharpened: if the empirically optimal
+$\lambda^*$ is \emph{flat} across a $d$-ladder at proportional width, the optimum
+is ceiling-limited and \eqref{eq:ceiling} explains it; if $\lambda^*$
+\emph{drifts}, the optimum is utility-limited and the budget, not the ceiling, is
+binding.
+\end{remark}
+
+\begin{remark}[State dependence: an emergent warmup]
+\label{rem:warmupLR}
+The ceiling \eqref{eq:ceiling} is state-dependent through
+$\max_m|\beta_m|$. In the collapse regime (\cref{rem:tworegimes}(i)),
+$\max_m|\beta_m| = \Theta(1)$ rather than $\tilde\Theta(\check g/\sqrt d)$, so the
+gradient norm is larger by $\tilde\Theta(\sqrt d/\check g)$ and the ceiling
+correspondingly \emph{lower}: early training (near collapse, or at
+initialization with a trace-mismatched $\hSig$) tolerates a smaller
+$\etasig$ than the trace-matched regime by a factor growing with $\sqrt d$. A
+learning-rate warmup for the \sigreg{} term is thus not a tuning heuristic but a
+consequence of the regime structure --- and normalizing the embedding scale
+(keeping $\trace\hSig \approx d\sigma^2$; cf.\ \cref{sec:simulation}(iv)) moves
+training into the higher-ceiling regime from the start.
+\end{remark}
+
+\begin{remark}[Optimizer caveat]
+\label{rem:adam}
+All of the above is for SGD. Adam normalizes per-coordinate second moments, and a
+random rank-$M$ update has a very different coordinate profile from an aligned
+rank-one one; whether Adam's preconditioning cancels or reshapes the
+$d$-suppression (and hence modifies \eqref{eq:ceiling}) is open and possibly
+decisive for practice.
+\end{remark}

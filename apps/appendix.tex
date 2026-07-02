@@ -66,53 +66,78 @@ a critical point --- but the population force pushes the projected variance back
 toward $\sigma^2$, so collapse is unstable for the flow, consistent with
 \lejepa{} training stably without stop-gradient or EMA.
 
-\section{Simulation details}
-\label{app:simcode}
+\section{Deferred proofs}
+\label{app:proofs}
 
-The reference implementation below reproduces every quantity reported in
-\cref{sec:simulation}. Statistics are averaged over $N$ independent draws of the
-sketch directions; $\E{}{\mP}$ is evaluated in closed form via
-\eqref{eq:sphmoments} rather than by Monte Carlo. The full script (including the
-sweep grids and the figure generation) is provided with the source.
+This appendix collects the deferred proofs from \cref{sec:derivation}
+(\cref{prop:rankM,lem:sandwich,lem:frob}) and the derivation of the
+gradient-norm law of \cref{sec:scaling} (\cref{prop:gradnorm}), in order of
+appearance.
 
-\begin{verbatim}
-import numpy as np
-rng = np.random.default_rng(123)
-kappa, sig2 = 1.0, 1.0
+\begin{proof}[Proof of \cref{prop:rankM}]
+Backpropagation telescopes to
+$\vg_i^{(\ell)} = \mW_{\ell+1}^\top \vg_i^{(\ell+1)} = \mJ_\ell^\top \vg_i^{(L)}$,
+so by \cref{lem:sliced}
+$\vg_i^{(\ell)} = \tfrac1M \sum_m t_{m,i}\, \va_m^{(\ell)}$. The outer-product
+skeleton \eqref{eq:DW} gives
+$\nabla_{\mW_\ell} \Lsig = \sum_i \vg_i^{(\ell)} (\vh_{\ell-1}^{(i)})^\top
+= \tfrac1M \sum_m \va_m^{(\ell)} \big( \sum_i t_{m,i}\, \vh_{\ell-1}^{(i)} \big)^{\!\top}
+= \tfrac1M \sum_m \va_m^{(\ell)} (\mH_{\ell-1} \vt_m)^\top$,
+and $\DW_\ell^{\mathrm{SIG}} = -\etasig \nabla_{\mW_\ell}\Lsig$. The rank bound is
+immediate from the $M$-term sum with factors in $\R^{n_\ell}$ and $\R^{n_{\ell-1}}$.
+\end{proof}
 
-def make_G(d, r, kind, delta=1.0):
-    # diagonal of the anisotropy gap G
-    g = np.zeros(d)
-    if kind == "traceless":            # trace-matched shape perturbation
-        g[:r] = delta
-        g -= delta * r / d
-    else:                              # collapse: zero variance in r dims
-        g[:r] = -sig2
-    return g
+\begin{proof}[Proof of \cref{lem:sandwich}]
+With $T_m \approx \kappa(q_m - \sigma^2)^2$ and
+$q_m = \tfrac1B \sum_j s_{m,j}^2$, we have $\partial q_m/\partial s_{m,i} =
+\tfrac2B s_{m,i}$, hence
+$t_{m,i} = 2\kappa(q_m - \sigma^2)\cdot \tfrac2B s_{m,i} = \tfrac2B \beta_m s_{m,i}$,
+which is \eqref{eq:beta}. Collect the projections into $\vs_m = \mZ^\top \va_m$, so
+$\vt_m = \tfrac2B \beta_m \vs_m$ and
+$\vu_m^{(\ell)} = \mH_{\ell-1}\vt_m = \tfrac2B \beta_m \mH_{\ell-1}\mZ^\top \va_m$.
+Now $\mZ = \mJ_{\ell-1}\mH_{\ell-1}$ by \eqref{eq:forward}--\eqref{eq:jacobian},
+so $\mH_{\ell-1}\mZ^\top = \mH_{\ell-1}\mH_{\ell-1}^\top \mJ_{\ell-1}^\top
+= \mLambda_{\ell-1}\mJ_{\ell-1}^\top$. Substituting into \eqref{eq:rankM} and using
+$\va_m^{(\ell)} = \mJ_\ell^\top \va_m$, $\mJ_{\ell-1} = \mJ_\ell \mW_\ell$, and the
+symmetry of $\mLambda_{\ell-1}$,
+\[
+    \DW_\ell^{\mathrm{SIG}}
+    = -\frac{2\etasig}{BM} \sum_m \beta_m\,
+        (\mJ_\ell^\top \va_m)(\va_m^\top \mJ_\ell)\, \mW_\ell\, \mLambda_{\ell-1}
+    = -\frac{2\etasig}{B}\,
+        \Big( \mJ_\ell^\top \mP\, \mJ_\ell \Big)\, \mW_\ell\, \mLambda_{\ell-1}.
+    \qedhere
+\]
+\end{proof}
 
-def EP_diag(d, gdiag):
-    # exact E[P] via the spherical fourth-moment identity
-    Sig = sig2 + gdiag
-    return 2*kappa*((2*Sig + Sig.sum())/(d*(d+2)) - sig2/d)
+\begin{proof}[Proof of \cref{lem:frob}]
+$\norm{\mP}_F^2 = \tfrac1{M^2}\sum_{m,m'} \beta_m\beta_{m'} (\va_m^\top\va_{m'})^2$
+since $\langle \va_m\va_m^\top, \va_{m'}\va_{m'}^\top\rangle_F = (\va_m^\top\va_{m'})^2$.
+The $m=m'$ terms contribute $\tfrac1{M^2}\sum_m \beta_m^2 = \langle\beta^2\rangle/M$
+(as $\norm{\va_m}=1$); taking expectations over the $M(M-1)$ off-diagonal terms
+with $\E{}{(\va_m^\top\va_{m'})^2}=1/d$ gives $(1-\tfrac1M)\langle\beta\rangle^2/d$.
+For $M \ll d$ the diagonal term dominates.
+\end{proof}
 
-def stats(d, M, gdiag, N=60):
-    EPd = EP_diag(d, gdiag)
-    EP_tf = EPd - EPd.mean()
-    sr, fl, inner = [], [], []
-    G_tf = gdiag - gdiag.mean()
-    for _ in range(N):
-        A = rng.standard_normal((d, M))
-        A /= np.linalg.norm(A, axis=0, keepdims=True)   # a_m ~ Unif(S^{d-1})
-        q = np.einsum('dm,dm->m', A, gdiag[:, None]*A)  # a^T G a
-        beta = 2*kappa*q
-        P = (A*beta) @ A.T / M
-        sr.append((np.linalg.norm(P,'fro')/np.linalg.norm(P,2))**2)
-        fl.append(np.linalg.norm(P - np.diag(EPd), 'fro'))
-        inner.append(np.sum(np.diag(P) * G_tf))         # <P, G_tf>_F
-    snr = np.linalg.norm(EP_tf) / np.mean(fl)
-    relstd = np.std(inner) / abs(np.mean(inner))
-    return np.mean(sr), snr, relstd
-\end{verbatim}
+\begin{proof}[Derivation of \cref{prop:gradnorm}]
+By \eqref{eq:finallayer},
+$\nabla_{\mW_L}\Lsig = \tfrac{2}{BM} \sum_m \beta_m\, \va_m \vv_m^\top$ with
+$\vv_m \coloneqq \mLambda_{L-1} \mW_L^\top \va_m$. The left factors are
+near-orthonormal for $M \ll d$, so as in \eqref{eq:srank} the operator norm is
+set by the largest term,
+$\norm{\nabla_{\mW_L}\Lsig}_* = (1+o(1))\, \tfrac{2}{BM}\max_m |\beta_m|
+\norm{\vv_m}_2$. For a uniform direction $\va$,
+$\E{\va}{\norm{\mLambda \mW_L^\top \va}_2^2} = \norm{\mLambda \mW_L^\top}_F^2/d
+= \trace(\mW_L \mLambda^2 \mW_L^\top)/d$, and \cref{ass:generic}(i)--(iii) give
+$\trace(\mW_L \mLambda^2 \mW_L^\top)
+= \Theta\big( \tfrac{d^2/n}{n} \cdot Bn(n+B) \big) = \Theta\big( d^2 B (n+B)/n \big)$,
+so $\norm{\vv_m}_2 = \Theta\big( d \sqrt{B(n+B)/n} / \sqrt d \big)
+= \Theta\big( \sqrt{d B (n+B)/n} \big)$. Multiplying by $\tfrac{2}{BM}\max|\beta|$
+yields the first expression in \eqref{eq:gradnorm}; inserting the trace-matched
+extreme-value estimate
+$\max_m|\beta_m| = \tilde\Theta(\check g/\sqrt d)$ (\cref{rem:tworegimes}(ii))
+yields the second.
+\end{proof}
 
 \section{First steps toward the concentration bound}
 \label{app:concentration}
@@ -211,3 +236,51 @@ $\norm{\mP - \E{}{\mP}}_*$ (which would also justify the eigenvalue-perturbation
 step behind \eqref{eq:srank}), and a version of the variance parameter $v$ sharp
 enough to expose the $\trace\mG$ dependence of \cref{rem:tworegimes}.
 \end{remark}
+
+\section{Simulation details}
+\label{app:simcode}
+
+The reference implementation below reproduces every quantity reported in
+\cref{sec:simulation}. Statistics are averaged over $N$ independent draws of the
+sketch directions; $\E{}{\mP}$ is evaluated in closed form via
+\eqref{eq:sphmoments} rather than by Monte Carlo. The full script (including the
+sweep grids and the figure generation) is provided with the source.
+
+\begin{verbatim}
+import numpy as np
+rng = np.random.default_rng(123)
+kappa, sig2 = 1.0, 1.0
+
+def make_G(d, r, kind, delta=1.0):
+    # diagonal of the anisotropy gap G
+    g = np.zeros(d)
+    if kind == "traceless":            # trace-matched shape perturbation
+        g[:r] = delta
+        g -= delta * r / d
+    else:                              # collapse: zero variance in r dims
+        g[:r] = -sig2
+    return g
+
+def EP_diag(d, gdiag):
+    # exact E[P] via the spherical fourth-moment identity
+    Sig = sig2 + gdiag
+    return 2*kappa*((2*Sig + Sig.sum())/(d*(d+2)) - sig2/d)
+
+def stats(d, M, gdiag, N=60):
+    EPd = EP_diag(d, gdiag)
+    EP_tf = EPd - EPd.mean()
+    sr, fl, inner = [], [], []
+    G_tf = gdiag - gdiag.mean()
+    for _ in range(N):
+        A = rng.standard_normal((d, M))
+        A /= np.linalg.norm(A, axis=0, keepdims=True)   # a_m ~ Unif(S^{d-1})
+        q = np.einsum('dm,dm->m', A, gdiag[:, None]*A)  # a^T G a
+        beta = 2*kappa*q
+        P = (A*beta) @ A.T / M
+        sr.append((np.linalg.norm(P,'fro')/np.linalg.norm(P,2))**2)
+        fl.append(np.linalg.norm(P - np.diag(EPd), 'fro'))
+        inner.append(np.sum(np.diag(P) * G_tf))         # <P, G_tf>_F
+    snr = np.linalg.norm(EP_tf) / np.mean(fl)
+    relstd = np.std(inner) / abs(np.mean(inner))
+    return np.mean(sr), snr, relstd
+\end{verbatim}

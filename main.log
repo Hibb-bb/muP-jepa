@@ -1,4 +1,4 @@
-This is pdfTeX, Version 3.141592653-2.6-1.40.27 (TeX Live 2025) (preloaded format=pdflatex 2025.3.8)  2 JUL 2026 14:57
+This is pdfTeX, Version 3.141592653-2.6-1.40.27 (TeX Live 2025) (preloaded format=pdflatex 2025.3.8)  2 JUL 2026 18:25
 entering extended mode
  restricted \write18 enabled.
  %&-line parsing enabled.
@@ -1329,101 +1329,99 @@ File: ts1lmr.fd 2015/05/01 v1.6.1 Font defs for Latin Modern
 al/texlive/2025/texmf-dist/fonts/enc/dvips/lm/lm-ec.enc}{/usr/local/texlive/202
 5/texmf-dist/fonts/enc/dvips/lm/lm-mathsy.enc}{/usr/local/texlive/2025/texmf-di
 st/fonts/enc/dvips/lm/lm-mathit.enc}{/usr/local/texlive/2025/texmf-dist/fonts/e
-nc/dvips/lm/lm-ts1.enc}{/usr/local/texlive/2025/texmf-dist/fonts/enc/dvips/lm/l
-m-rm.enc}]) (./sections/warmup.tex
+nc/dvips/lm/lm-rm.enc}{/usr/local/texlive/2025/texmf-dist/fonts/enc/dvips/lm/lm
+-mathex.enc}{/usr/local/texlive/2025/texmf-dist/fonts/enc/dvips/lm/lm-ts1.enc}]
+) (./sections/warmup.tex
 Package microtype Info: Character `029' is missing
 (microtype)             in font `T1/lmr/m/sc/10'.
 (microtype)             Ignoring protrusion settings for this character.
 
 
 LaTeX Font Warning: Font shape `T1/lmss/bx/sc' undefined
-(Font)              using `T1/lmss/bx/n' instead on input line 53.
+(Font)              using `T1/lmss/bx/n' instead on input line 55.
 
+
+
+[2]
 
 LaTeX Font Warning: Font shape `T1/lmr/m/scit' undefined
-(Font)              using `T1/lmr/m/scsl' instead on input line 84.
+(Font)              using `T1/lmr/m/scsl' instead on input line 86.
 
 
 
-[2{/usr/local/texlive/2025/texmf-dist/fonts/enc/dvips/lm/lm-mathex.enc}])
-(./sections/derivation.tex
+[3]) (./sections/derivation.tex
+pdfTeX warning (ext4): destination with the same identifier (name{equation.9}) 
+has been already used, duplicate ignored
+<to be read again> 
+                   \relax 
+l.24 \begin{equation}
+                     
+pdfTeX warning (ext4): destination with the same identifier (name{equation.9}) 
+has been already used, duplicate ignored
+<to be read again> 
+                   \relax 
+l.24 \begin{equation}
+                     
+pdfTeX warning (ext4): destination with the same identifier (name{equation.9}) 
+has been already used, duplicate ignored
+<to be read again> 
+                   \relax 
+l.24 \begin{equation}
+                     
+pdfTeX warning (ext4): destination with the same identifier (name{equation.9}) 
+has been already used, duplicate ignored
+<to be read again> 
+                   \relax 
+l.24 \begin{equation}
+                     
 
-[3
+LaTeX Font Warning: Font shape `T1/lmr/m/scit' undefined
+(Font)              using `T1/lmr/m/scsl' instead on input line 60.
+
+
+
+[4
 pdfTeX warning (ext4): destination with the same identifier (name{equation.9}) 
 has been already used, duplicate ignored
 <argument> ...shipout:D \box_use:N \l_shipout_box 
                                                   \__shipout_drop_firstpage_...
-l.11 \subsection
-                {The sliced gradient}
+l.71 \end{equation}
+                   
 pdfTeX warning (ext4): destination with the same identifier (name{equation.9}) 
 has been already used, duplicate ignored
 <argument> ...shipout:D \box_use:N \l_shipout_box 
                                                   \__shipout_drop_firstpage_...
-l.11 \subsection
-                {The sliced gradient}]
-pdfTeX warning (ext4): destination with the same identifier (name{equation.9}) 
-has been already used, duplicate ignored
-<to be read again> 
-                   \relax 
-l.21 \begin{equation}
-                     
-pdfTeX warning (ext4): destination with the same identifier (name{equation.9}) 
-has been already used, duplicate ignored
-<to be read again> 
-                   \relax 
-l.21 \begin{equation}
-                     
-pdfTeX warning (ext4): destination with the same identifier (name{equation.9}) 
-has been already used, duplicate ignored
-<to be read again> 
-                   \relax 
-l.21 \begin{equation}
-                     
-pdfTeX warning (ext4): destination with the same identifier (name{equation.9}) 
-has been already used, duplicate ignored
-<to be read again> 
-                   \relax 
-l.21 \begin{equation}
-                     
-
-LaTeX Font Warning: Font shape `T1/lmr/m/scit' undefined
-(Font)              using `T1/lmr/m/scsl' instead on input line 53.
-
-
-
-[4]
+l.71 \end{equation}
+                   ]
 
 [5]
 
 [6]
 
 LaTeX Font Warning: Font shape `T1/lmr/m/scit' undefined
-(Font)              using `T1/lmr/m/scsl' instead on input line 333.
+(Font)              using `T1/lmr/m/scsl' instead on input line 304.
 
 
-Overfull \hbox (3.23192pt too wide) in paragraph at lines 400--411
+Overfull \hbox (3.23192pt too wide) in paragraph at lines 371--382
  [] 
  []
 
-) (./sections/simulation.tex
 
-[7]
-<figures/exponent_check.pdf, id=214, 650.43pt x 505.89pt>
+
+[7]) (./sections/simulation.tex
+<figures/exponent_check.pdf, id=242, 650.43pt x 505.89pt>
 File: figures/exponent_check.pdf Graphic file (type pdf)
 <use figures/exponent_check.pdf>
 Package pdftex.def Info: figures/exponent_check.pdf  used on input line 25.
 (pdftex.def)             Requested size: 469.75499pt x 365.37524pt.
+) (./sections/scaling.tex
 
-Underfull \vbox (badness 10000) has occurred while \output is active []
+[8]
 
-
-
-[8 <./figures/exponent_check.pdf>]) (./sections/scaling.tex
-
-[9]
+[9 <./figures/exponent_check.pdf>]
 
 LaTeX Font Warning: Font shape `T1/lmr/m/scit' undefined
-(Font)              using `T1/lmr/m/scsl' instead on input line 95.
+(Font)              using `T1/lmr/m/scsl' instead on input line 85.
 
 ) (./main.bbl (./main.brf)
 \tf@brf=\write5
@@ -1444,13 +1442,15 @@ LaTeX Font Warning: Font shape `T1/lmr/m/scit' undefined
 [11]
 
 LaTeX Font Warning: Font shape `T1/lmr/m/scit' undefined
-(Font)              using `T1/lmr/m/scsl' instead on input line 139.
+(Font)              using `T1/lmr/m/scsl' instead on input line 164.
 
 
 
-[12])
+[12]
 
-[13] (./main.aux)
+[13])
+
+[14] (./main.aux)
  ***********
 LaTeX2e <2024-11-01> patch level 2
 L3 programming layer <2025-01-18>
@@ -1462,16 +1462,16 @@ LaTeX Font Warning: Some font shapes were not available, defaults substituted.
 Package rerunfilecheck Info: File `main.out' has not changed.
 (rerunfilecheck)             Checksum: D41D8CD98F00B204E9800998ECF8427E;0.
 Package rerunfilecheck Info: File `main.brf' has not changed.
-(rerunfilecheck)             Checksum: 117C37F1C565CEB16EC76481C503CD8C;314.
+(rerunfilecheck)             Checksum: CF9CDF7110DBCADA3C3AEB29C0BFA0FB;573.
  ) 
 Here is how much of TeX's memory you used:
- 33903 strings out of 473190
- 645538 string characters out of 5715801
- 1057448 words of memory out of 5000000
- 56076 multiletter control sequences out of 15000+600000
- 680927 words of font info for 266 fonts, out of 8000000 for 9000
+ 33970 strings out of 473190
+ 647133 string characters out of 5715801
+ 1059448 words of memory out of 5000000
+ 56138 multiletter control sequences out of 15000+600000
+ 683894 words of font info for 267 fonts, out of 8000000 for 9000
  1141 hyphenation exceptions out of 8191
- 113i,12n,115p,1001b,656s stack positions out of 10000i,1000n,20000p,200000b,200000s
+ 113i,14n,115p,1001b,720s stack positions out of 10000i,1000n,20000p,200000b,200000s
 
 pdfTeX warning (dest): name{Hfootnote.1} has been referenced but does not exist
 , replaced by a fixed one
@@ -1480,31 +1480,36 @@ pdfTeX warning (dest): name{Hfootnote.1} has been referenced but does not exist
 /usr/local/texlive/2025/texmf-dist/fonts/type1/public/amsfonts/cm/cmbx7.pfb></u
 sr/local/texlive/2025/texmf-dist/fonts/type1/public/amsfonts/cm/cmmib10.pfb></u
 sr/local/texlive/2025/texmf-dist/fonts/type1/public/amsfonts/cmextra/cmmib7.pfb
-></usr/local/texlive/2025/texmf-dist/fonts/type1/public/lm/lmbx10.pfb></usr/loc
-al/texlive/2025/texmf-dist/fonts/type1/public/lm/lmbxi10.pfb></usr/local/texliv
-e/2025/texmf-dist/fonts/type1/public/lm/lmcsc10.pfb></usr/local/texlive/2025/te
-xmf-dist/fonts/type1/public/lm/lmcsco10.pfb></usr/local/texlive/2025/texmf-dist
-/fonts/type1/public/lm/lmex10.pfb></usr/local/texlive/2025/texmf-dist/fonts/typ
-e1/public/lm/lmmi10.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/
-lm/lmmi12.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/lm/lmmi5.p
-fb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/lm/lmmi7.pfb></usr/lo
-cal/texlive/2025/texmf-dist/fonts/type1/public/lm/lmr10.pfb></usr/local/texlive
-/2025/texmf-dist/fonts/type1/public/lm/lmr5.pfb></usr/local/texlive/2025/texmf-
-dist/fonts/type1/public/lm/lmr7.pfb></usr/local/texlive/2025/texmf-dist/fonts/t
-ype1/public/lm/lmr8.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/
-lm/lmri10.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/lm/lmssbx1
-0.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/lm/lmsy10.pfb></us
-r/local/texlive/2025/texmf-dist/fonts/type1/public/lm/lmsy5.pfb></usr/local/tex
-live/2025/texmf-dist/fonts/type1/public/lm/lmsy6.pfb></usr/local/texlive/2025/t
-exmf-dist/fonts/type1/public/lm/lmsy7.pfb></usr/local/texlive/2025/texmf-dist/f
-onts/type1/public/lm/lmtt10.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1
-/public/amsfonts/symbols/msam10.pfb></usr/local/texlive/2025/texmf-dist/fonts/t
-ype1/public/amsfonts/symbols/msbm10.pfb></usr/local/texlive/2025/texmf-dist/fon
-ts/type1/public/amsfonts/symbols/msbm7.pfb>
-Output written on main.pdf (13 pages, 505629 bytes).
+></usr/local/texlive/2025/texmf-dist/fonts/type1/public/amsfonts/cmextra/cmmib8
+.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/lm/lmbx10.pfb></usr
+/local/texlive/2025/texmf-dist/fonts/type1/public/lm/lmbxi10.pfb></usr/local/te
+xlive/2025/texmf-dist/fonts/type1/public/lm/lmcsc10.pfb></usr/local/texlive/202
+5/texmf-dist/fonts/type1/public/lm/lmcsco10.pfb></usr/local/texlive/2025/texmf-
+dist/fonts/type1/public/lm/lmex10.pfb></usr/local/texlive/2025/texmf-dist/fonts
+/type1/public/lm/lmmi10.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/pub
+lic/lm/lmmi12.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/lm/lmm
+i5.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/lm/lmmi6.pfb></us
+r/local/texlive/2025/texmf-dist/fonts/type1/public/lm/lmmi7.pfb></usr/local/tex
+live/2025/texmf-dist/fonts/type1/public/lm/lmmi8.pfb></usr/local/texlive/2025/t
+exmf-dist/fonts/type1/public/lm/lmr10.pfb></usr/local/texlive/2025/texmf-dist/f
+onts/type1/public/lm/lmr5.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/p
+ublic/lm/lmr6.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/lm/lmr
+7.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/lm/lmr8.pfb></usr/
+local/texlive/2025/texmf-dist/fonts/type1/public/lm/lmri10.pfb></usr/local/texl
+ive/2025/texmf-dist/fonts/type1/public/lm/lmssbx10.pfb></usr/local/texlive/2025
+/texmf-dist/fonts/type1/public/lm/lmsy10.pfb></usr/local/texlive/2025/texmf-dis
+t/fonts/type1/public/lm/lmsy5.pfb></usr/local/texlive/2025/texmf-dist/fonts/typ
+e1/public/lm/lmsy6.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/l
+m/lmsy7.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/lm/lmsy8.pfb
+></usr/local/texlive/2025/texmf-dist/fonts/type1/public/lm/lmtt10.pfb></usr/loc
+al/texlive/2025/texmf-dist/fonts/type1/public/amsfonts/symbols/msam10.pfb></usr
+/local/texlive/2025/texmf-dist/fonts/type1/public/amsfonts/symbols/msbm10.pfb><
+/usr/local/texlive/2025/texmf-dist/fonts/type1/public/amsfonts/symbols/msbm7.pf
+b>
+Output written on main.pdf (14 pages, 552189 bytes).
 PDF statistics:
- 542 PDF objects out of 1000 (max. 8388607)
- 409 compressed objects within 5 object streams
- 110 named destinations out of 1000 (max. 500000)
- 67090 words of extra memory for PDF output out of 74296 (max. 10000000)
+ 616 PDF objects out of 1000 (max. 8388607)
+ 471 compressed objects within 5 object streams
+ 114 named destinations out of 1000 (max. 500000)
+ 69138 words of extra memory for PDF output out of 74296 (max. 10000000)
 

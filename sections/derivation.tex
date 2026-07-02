@@ -7,8 +7,9 @@ spectral condition: the same backpropagation operator $\mJ_\ell^\top$ and the sa
 outer-product skeleton \eqref{eq:DW}. Only the \emph{output signal} changes ---
 from a single target-aligned vector to a random rank-$M$ combination of the sketch
 directions --- and every divergence from \muP{} is localized in that one object.
-\dennis{Here we first decompose the gradient of SIGREG, and analyze the spectral condition to control the step size of $\mW_{\ell}$, for $\ell=1,\cdots, L$.
-}
+Proofs of \cref{prop:rankM,lem:sandwich,lem:frob} are deferred to
+\cref{app:proofs}; the two short proofs that carry the section's intuition
+(\cref{lem:sliced,lem:drift}) are given inline.
 
 \subsection{The sliced gradient}
 \label{sec:sliced}
@@ -48,7 +49,11 @@ assumptions (B) and (C) of \cref{sec:spectralcond} both fail here.
 \label{sec:layerupdate}
 
 Backpropagating \cref{lem:sliced} through \eqref{eq:jacobian} gives the update at
-every layer, for \emph{any} statistic $T$.
+every layer, for \emph{any} statistic $T$: a sum of $M$ rank-one terms whose left
+factors are the backpropagated random sketches and whose right factors are input
+activations weighted by the per-example sensitivities --- in contrast to the
+single aligned term of \eqref{eq:DW}. The rank is now the \emph{design choice}
+$M$, not a small data-set quantity.
 
 \begin{proposition}[Rank-$M$ update]
 \label{prop:rankM}
@@ -68,24 +73,11 @@ with $\vt_m \coloneqq (t_{m,1}, \dots, t_{m,B})^\top$. Hence
 $\rank\big(\DW_\ell^{\mathrm{SIG}}\big) \le \min(M, B, n_\ell, n_{\ell-1})$.
 \end{proposition}
 
-\begin{proof}
-Backpropagation telescopes to
-$\vg_i^{(\ell)} = \mW_{\ell+1}^\top \vg_i^{(\ell+1)} = \mJ_\ell^\top \vg_i^{(L)}$,
-so by \cref{lem:sliced}
-$\vg_i^{(\ell)} = \tfrac1M \sum_m t_{m,i}\, \va_m^{(\ell)}$. The outer-product
-skeleton \eqref{eq:DW} gives
-$\nabla_{\mW_\ell} \Lsig = \sum_i \vg_i^{(\ell)} (\vh_{\ell-1}^{(i)})^\top
-= \tfrac1M \sum_m \va_m^{(\ell)} \big( \sum_i t_{m,i}\, \vh_{\ell-1}^{(i)} \big)^{\!\top}
-= \tfrac1M \sum_m \va_m^{(\ell)} (\mH_{\ell-1} \vt_m)^\top$,
-and $\DW_\ell^{\mathrm{SIG}} = -\etasig \nabla_{\mW_\ell}\Lsig$. The rank bound is
-immediate from the $M$-term sum with factors in $\R^{n_\ell}$ and $\R^{n_{\ell-1}}$.
+\begin{proof}[Proof sketch]
+Backpropagation telescopes to $\vg_i^{(\ell)} = \mJ_\ell^\top \vg_i^{(L)}$;
+inserting \cref{lem:sliced} into the outer-product skeleton \eqref{eq:DW} and
+collecting the $M$ sketch terms gives \eqref{eq:rankM} (\cref{app:proofs}).
 \end{proof}
-
-\dennis{The following is just explanation.}
-The left factors $\va_m^{(\ell)}$ are backpropagated random sketches; the right
-factors are input activations weighted by the per-example sensitivities $\vt_m$.
-Contrast \eqref{eq:DW}: a single aligned rank-one term becomes a sum of $M$ random
-ones. The rank is now the \emph{design choice} $M$, not a small data-set quantity.
 
 \begin{remark}[The load-bearing equality degrades to an inequality]
 \label{rem:slack}
@@ -114,18 +106,13 @@ $\vu_m^{(\ell)}$, i.e.\ by the random sketch draw, and no $\vh_{\ell-1}^{(i)}$
 is in general a maximizing direction of \eqref{eq:submult}. Only the inequality
 survives. Consequently $\norm{\DW_\ell^{\mathrm{SIG}}}_*$ still \emph{upper}-bounds
 the feature update, but no longer \emph{lower}-bounds it: a norm condition alone
-cannot certify that the update does anything useful. Moreover, the quantity the
-regularizer is supposed to reduce is not the motion of any individual feature but
-the anisotropy gap $\norm{\mG_\tf}_F$, so the supervised alignment constant of one
-must be replaced by a quantitative comparison between the update's total size and
-its $\mG$-reducing component. That comparison occupies the remainder of this
-section: \cref{lem:frob} controls the size of the gap-sketch $\mP$
-(\cref{sec:stablerank}), \cref{lem:drift} its coherent component
-$\E{}{\mP}_\tf \propto \mG_\tf$ (\cref{sec:drift}), and their ratio --- the
-signal-to-noise ratio \eqref{eq:snr} --- is the defined object that replaces the
-supervised constant. This single degradation, equality to inequality, is the
-entire departure from the supervised theory; everything that follows is its
-quantification.
+cannot certify that the update does anything useful. The supervised alignment
+constant of one must therefore be replaced by a quantitative comparison between
+the update's total size (\cref{sec:stablerank}) and its gap-reducing component
+(\cref{sec:drift}); their ratio, the signal-to-noise ratio \eqref{eq:snr}, is the
+defined object that replaces the supervised constant. This single degradation,
+equality to inequality, is the entire departure from the supervised theory;
+everything that follows is its quantification.
 \end{remark}
 
 \subsection{Variance-channel surrogate}
@@ -158,7 +145,7 @@ Under \cref{ass:surrogate}, writing $q_m \coloneqq \va_m^\top \hSig \va_m$ for t
 projected variance and
 \begin{equation}
 \label{eq:beta}
-    \beta_m \coloneqq 2\kappa\big( \va_m^\top \hSig \va_m - \sigma^2 \big),
+    \beta_m \coloneqq 2\kappa\big( q_m - \sigma^2 \big),
     \qquad\text{so that}\qquad
     t_{m,i} = \frac{2}{B}\, \beta_m\, s_{m,i},
 \end{equation}
@@ -176,27 +163,11 @@ the layer-$\ell$ update \eqref{eq:rankM} becomes the sandwiched form
 \end{equation}
 \end{lemma}
 
-\begin{proof}
-With $T_m \approx \kappa(q_m - \sigma^2)^2$ and
-$q_m = \tfrac1B \sum_j s_{m,j}^2$, we have $\partial q_m/\partial s_{m,i} =
-\tfrac2B s_{m,i}$, hence
-$t_{m,i} = 2\kappa(q_m - \sigma^2)\cdot \tfrac2B s_{m,i} = \tfrac2B \beta_m s_{m,i}$,
-which is \eqref{eq:beta}. Collect the projections into $\vs_m = \mZ^\top \va_m$, so
-$\vt_m = \tfrac2B \beta_m \vs_m$ and
-$\vu_m^{(\ell)} = \mH_{\ell-1}\vt_m = \tfrac2B \beta_m \mH_{\ell-1}\mZ^\top \va_m$.
-Now $\mZ = \mJ_{\ell-1}\mH_{\ell-1}$ by \eqref{eq:forward}--\eqref{eq:jacobian},
-so $\mH_{\ell-1}\mZ^\top = \mH_{\ell-1}\mH_{\ell-1}^\top \mJ_{\ell-1}^\top
-= \mLambda_{\ell-1}\mJ_{\ell-1}^\top$. Substituting into \eqref{eq:rankM} and using
-$\va_m^{(\ell)} = \mJ_\ell^\top \va_m$, $\mJ_{\ell-1} = \mJ_\ell \mW_\ell$, and the
-symmetry of $\mLambda_{\ell-1}$,
-\[
-    \DW_\ell^{\mathrm{SIG}}
-    = -\frac{2\etasig}{BM} \sum_m \beta_m\,
-        (\mJ_\ell^\top \va_m)(\va_m^\top \mJ_\ell)\, \mW_\ell\, \mLambda_{\ell-1}
-    = -\frac{2\etasig}{B}\,
-        \Big( \mJ_\ell^\top \mP\, \mJ_\ell \Big)\, \mW_\ell\, \mLambda_{\ell-1}.
-    \qedhere
-\]
+\begin{proof}[Proof sketch]
+Under the quadratic surrogate the sensitivities become linear in the
+projections, $t_{m,i} = \tfrac2B \beta_m s_{m,i}$; substituting into
+\eqref{eq:rankM} and eliminating $\mZ = \mJ_{\ell-1}\mH_{\ell-1}$ collapses the
+sum into the sandwiched form (\cref{app:proofs}).
 \end{proof}
 
 The update is \emph{sandwiched}: the rank-$M$ random gap-sketch $\mP$, pulled back
@@ -240,13 +211,9 @@ Writing $\langle \beta^k \rangle \coloneqq \tfrac1M \sum_m \beta_m^k$,
 \end{equation}
 \end{lemma}
 
-\begin{proof}
-$\norm{\mP}_F^2 = \tfrac1{M^2}\sum_{m,m'} \beta_m\beta_{m'} (\va_m^\top\va_{m'})^2$
-since $\langle \va_m\va_m^\top, \va_{m'}\va_{m'}^\top\rangle_F = (\va_m^\top\va_{m'})^2$.
-The $m=m'$ terms contribute $\tfrac1{M^2}\sum_m \beta_m^2 = \langle\beta^2\rangle/M$
-(as $\norm{\va_m}=1$); taking expectations over the $M(M-1)$ off-diagonal terms
-with $\E{}{(\va_m^\top\va_{m'})^2}=1/d$ gives $(1-\tfrac1M)\langle\beta\rangle^2/d$.
-For $M \ll d$ the diagonal term dominates.
+\begin{proof}[Proof sketch]
+Expand $\norm{\mP}_F^2$ over the pairwise overlaps $(\va_m^\top\va_{m'})^2$ and
+use the near-orthogonality identity above (\cref{app:proofs}).
 \end{proof}
 
 For $M \ll d$ the directions $\va_m$ are near-orthonormal, so the nonzero
@@ -280,12 +247,13 @@ directions, and splits into two regimes:
         \srank(\mP) = \Theta\!\left( \frac{M}{\log M} \right).
     \]
 \end{enumerate}
-An earlier version of this derivation claimed $\srank(\mP) = \Theta(M)$
-unconditionally, via the estimate $\norm{\mP}_* = \Theta(\langle|\beta|\rangle/M)$;
-that step silently replaces the maximum of the $|\beta_m|$ by their mean, which is
-valid only in regime (i). The simulations of \cref{sec:simulation}
+The simulations of \cref{sec:simulation}
 (\cref{fig:exponents}a) confirm both regimes quantitatively, including the
-$M/(2\ln M)$ constant in regime (ii). In either regime the update's stable rank is
+$M/(2\ln M)$ constant in regime (ii).\footnote{The estimate
+$\norm{\mP}_* = \Theta(\langle|\beta|\rangle/M)$, which would give
+$\srank(\mP) = \Theta(M)$ unconditionally, silently replaces the maximum of the
+$|\beta_m|$ by their mean and is valid only in regime (i).} In either regime the
+update's stable rank is
 controlled by the design choice $M$ (up to the logarithm), and there remains a
 low-rank-to-full-rank transition at $M \sim d$, where the update becomes a
 full-rank isotropization step and the spectral description ceases to apply.

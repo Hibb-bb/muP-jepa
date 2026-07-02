@@ -38,41 +38,36 @@ over $30$--$60$ independent draws.
 \paragraph{Findings.}
 \begin{enumerate}[(i)]
     \item \emph{The SNR law holds with its constant.} Measured SNR matches
-    $\sqrt{2M}/d$ to within a few percent across two decades in $M$
-    (\cref{fig:exponents}b) and over $d \in [32, 512]$ with fitted $d$-exponent
-    $-0.99$ (\cref{fig:exponents}c). The anisotropy magnitude
-    $\norm{\mG_\tf}_F$ cancels as predicted.
+    $\sqrt{2M}/d$ to within a few percent across two decades in $M$ and over
+    $d \in [32, 512]$ (fitted $d$-exponent $-0.99$), with
+    $\norm{\mG_\tf}_F$ cancelling as predicted (\cref{fig:exponents}b--c).
 
     \item \emph{The alignment is $r$-independent.} Sweeping
     $r \in \{2, \dots, 128\}$ at fixed $(d, M)$ leaves the SNR unchanged
-    (\cref{fig:exponents}d), refuting the $\sqrt{M/r}$ heuristic and confirming
-    that the embedding dimension $d$ is the sole scaling variable
+    (\cref{fig:exponents}d), refuting the $\sqrt{M/r}$ heuristic: the embedding
+    dimension, not the gap rank, is the sole scaling variable
     (\cref{sec:alignment}).
 
     \item \emph{The stable rank shows both regimes of \cref{rem:tworegimes}.}
-    At $d = 1024$ the trace-matched ensemble gives
-    $\srank(\mP) = 24.5$ at $M = 256$ against the extreme-value prediction
-    $M/(2\ln M) = 23.1$, while the collapse-type ensemble gives $64.8$,
-    consistent with $\Theta(M)$ after the Marchenko--Pastur edge correction
-    $(1 + \sqrt{M/d})^{-4}$ ($\approx 63$ at these values)
-    (\cref{fig:exponents}a).
+    At $d = 1024$, $M = 256$: the trace-matched ensemble gives
+    $\srank(\mP) = 24.5$ vs.\ the extreme-value prediction $M/(2\ln M) = 23.1$,
+    while the collapse-type ensemble gives $64.8$, consistent with $\Theta(M)$
+    after the Marchenko--Pastur edge correction $(1 + \sqrt{M/d})^{-4}$
+    ($\approx 63$ at these values) (\cref{fig:exponents}a).
 
     \item \emph{Trace mismatch poisons the shape signal.} For collapse-type gaps
-    the fluctuation grows as $\norm{\mP - \E{}{\mP}}_F \sim (r/d)/\sqrt M$
-    (fitted $r$-exponent $+0.94$ at $d = 256$): the isotropic component of the
-    gap inflates the noise floor through the common offset in $\beta$ without
-    contributing any shape information, and the measured SNR collapses from
-    $1.6 \times 10^{-2}$ at $r = 2$ to $10^{-4}$ at $r = 255$. Practically, this
-    suggests that keeping $\trace\hSig$ matched to $d\sigma^2$ --- e.g.\ by
-    normalizing the embedding scale --- is load-bearing for \sigreg's
-    sample-efficiency, not a cosmetic choice.
+    the common offset in $\beta$ inflates the noise floor as
+    $\norm{\mP - \E{}{\mP}}_F \sim (r/d)/\sqrt M$ (fitted $r$-exponent $+0.94$
+    at $d = 256$) without adding shape information: the SNR collapses from
+    $1.6 \times 10^{-2}$ at $r = 2$ to $10^{-4}$ at $r = 255$. Keeping
+    $\trace\hSig$ matched to $d\sigma^2$
+    --- e.g.\ by normalizing the embedding scale --- is therefore load-bearing
+    for \sigreg's sample-efficiency, not a cosmetic choice.
 \end{enumerate}
 
-Also confirmed (not shown): the fluctuation exponents
-$\norm{\mP - \E{}{\mP}}_F \sim M^{-1/2}$ (fitted $-0.47$) and the relative
-standard deviation of the useful component $\langle\mP, \mG_\tf\rangle_F$
-following the $\sqrt{2/M}$ law of \cref{prop:scalar} (measured $0.34$ vs.\
-predicted $0.35$ at $M = 16$). The measured operator-norm exponent in $M$ sits
-between the pure spike ($-1$) and bulk ($-1/2$) regimes ($-0.65$ to $-0.74$ over
-accessible ranges), consistent with the two-term structure of
-\cref{prop:bernstein}.
+Also confirmed (not shown): the Frobenius fluctuation exponent $M^{-1/2}$
+(fitted $-0.47$); the $\sqrt{2/M}$ relative-deviation law of \cref{prop:scalar}
+($0.34$ measured vs.\ $0.35$ predicted at $M = 16$); and operator-norm
+$M$-exponents between the pure spike ($-1$) and bulk ($-1/2$) regimes
+(fitted $-0.65$ to $-0.74$ over accessible ranges), consistent with the
+two-term structure of \cref{prop:bernstein}.

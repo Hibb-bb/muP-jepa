@@ -1,6 +1,34 @@
 \section{Introduction}
 \label{sec:intro}
 
+We aim to derive the spectral condition for feature learning \citep{yang2023spectral} under the LeJEPA framework.
+Specifically, as the central goal of feature learning is for both the \textit{features} and their \textit{updates} upon a step of gradient descent must be the proper size.
+In \citep{yang2023spectral}, the spectral condition is derived to achieve the following desideratum:
+\begin{tcolorbox}[colback=white, colframe=black, boxrule=1pt, arc=0pt]
+  \begin{desired}[Feature learning] \label{des:scaling} Let $\vh_\ell(\vx) \in\R^{\width_\ell}$ denote the features of input $\vx$ at layer $\ell$ of a neural network, and let $\Delta \vh_\ell(\vx)\in\R^{\width_\ell}$ denote their change after a gradient step. We desire that:
+    \begin{align*}
+        \norm{\vh_\ell}_2 = \Theta (\sqrt{\width_\ell})
+        \quad \text{and} \quad
+        \norm{\Delta \vh_\ell}_2 = \Theta (\sqrt{\width_\ell}),
+     \quad \text{ at layers } \ell=1,...,L\!-\!1.
+    \end{align*}
+\end{desired}
+\end{tcolorbox}
+\citet{yang2023spectral} shows that \cref{des:scaling} is ensured by the following spectral condition:
+\begin{tcolorbox}[colback=white, colframe=black, boxrule=1pt, arc=0pt]
+  \begin{condition}[Spectral scaling] \label{cond:scaling} 
+    Consider applying a gradient update $\DW_\ell \in \R^{\width_\ell\times \width_{\ell-1}}$ to the $\ell$th weight matrix $\mW_\ell\in\R^{\width_\ell \times \width_{\ell-1}}$.
+    The spectral norms of these matrices should satisfy:
+    \begin{align*}
+        \norm{\mW_\ell}_* = \Theta \left( \sqrt{\frac{\width_\ell}{\width_{\ell-1}}} \right)
+        \ \ \ \text{and} \ \ \
+        \norm{\DW_\ell}_* = \Theta \left( \sqrt{\frac{\width_\ell}{\width_{\ell-1}}} \right),
+     \quad \text{ at layers } \ell=1,...,L.
+    \end{align*}
+\end{condition}
+\end{tcolorbox}
+
+
 % Your introduction goes here. Cite references with \citep{key} or \citet{key},
 % and cross-reference with \cref{sec:intro}.
 

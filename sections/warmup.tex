@@ -1,8 +1,10 @@
-\section{The spectral scaling conditions of LeJEPA}
+\subsection{LeJEPA framework}
+We describe our model and loss function of LeJEPA \cite{balestriero2025lejepa}.
+Next, we briefly discuss the difference between the sepctral condition between LeJEPA and standard supervised learning studied in \cite{yang2023spectral}.
 
 \subsection{Encoder}
 
-We study a deep linear encoder of depth $L$ with widths
+We first study a deep linear encoder of depth $L$ with widths
 $n_0, n_1, \dots, n_L$, and write $d \coloneqq n_L$ for the \emph{embedding
 dimension}. Given an input $\vx \in \R^{n_0}$ with
 $\norm{\vx}_2 = \Theta(\sqrt{n_0})$, the hidden representations follow the
@@ -103,10 +105,11 @@ rank,
     \qquad
     r \coloneqq \rank(\mG),
 \end{equation}
-which vanishes exactly at the target ($\hSig = \sigma^2 \mI_d \iff \mG = 0$). The
-gap rank $r$ --- equivalently the shape deficiency $d - \reff(\hSig)$ --- is the
+which vanishes exactly at the target ($\hSig = \sigma^2 \mI_d \iff \mG = 0$). 
+The gap rank $r$, equivalently the shape deficiency $d - \reff(\hSig)$, is the
 \emph{order parameter} of the analysis: it counts the embedding directions not yet
-matched to the target. Note $\mG_{\tf} = \hSig_{\tf}$, since $\mG$ and $\hSig$
+matched to the target. 
+Note $\mG_{\tf} = \hSig_{\tf}$, since $\mG$ and $\hSig$
 differ only by a multiple of the identity. Finally, at each layer we write
 \begin{equation}
 \label{eq:inputgram}

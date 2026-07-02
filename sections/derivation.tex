@@ -7,6 +7,8 @@ spectral condition: the same backpropagation operator $\mJ_\ell^\top$ and the sa
 outer-product skeleton \eqref{eq:DW}. Only the \emph{output signal} changes ---
 from a single target-aligned vector to a random rank-$M$ combination of the sketch
 directions --- and every divergence from \muP{} is localized in that one object.
+\dennis{Here we first decompose the gradient of SIGREG, and analyze the spectral condition to control the step size of $\mW_{\ell}$, for $\ell=1,\cdots, L$.
+}
 
 \subsection{The sliced gradient}
 \label{sec:sliced}
@@ -79,6 +81,7 @@ and $\DW_\ell^{\mathrm{SIG}} = -\etasig \nabla_{\mW_\ell}\Lsig$. The rank bound 
 immediate from the $M$-term sum with factors in $\R^{n_\ell}$ and $\R^{n_{\ell-1}}$.
 \end{proof}
 
+\dennis{The following is just explanation.}
 The left factors $\va_m^{(\ell)}$ are backpropagated random sketches; the right
 factors are input activations weighted by the per-example sensitivities $\vt_m$.
 Contrast \eqref{eq:DW}: a single aligned rank-one term becomes a sum of $M$ random

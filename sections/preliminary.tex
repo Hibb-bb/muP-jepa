@@ -2,10 +2,28 @@
 \label{sec:prelim}
 
 We use the notation of the spectral condition for feature learning
-\citep{yang2023spectral} wherever possible, so that the correspondence with the
-supervised theory is transparent (\cref{sec:derivation}).
+\citep{yang2023spectral} wherever possible, so that the correspondence with the supervised theory is transparent (\cref{sec:derivation}).
 
 \subsection{Notation}
+
+\textbf{Scaling notation.}
+We will use the usual big-$O$ notation and variants to make statements about how various quantities scale with network width. Intuitively speaking:
+\begin{itemize}
+    \item $f(\width) = O(g(\width))$ means that $f(\width)$ ``scales no faster than'' $g(\width)$,
+    \item $f(\width) = \Theta(g(\width))$ means that $f(\width)$ ``scales like'' or ``is order'' $g(\width)$,
+    \item $f(\width) = \Omega(g(\width))$ means that $f(\width)$ ``scales at least as fast as'' $g(\width)$.
+\end{itemize}
+Formally, $f(\width) = \Theta(g(\width))$ is equivalent to the statement that there exist constants $c, C > 0$ such that $c \cdot g(\width) \le f(\width) \le C \cdot g(\width)$ for all sufficiently large $d$.
+The weaker statements $f(\width) = O(g(\width))$ and $f(\width) = \Omega(g(\width))$ entail only the upper and lower bounds, respectively.
+% \greg{We should say that all dependences on things (e.g., training time, depth) other than width are hidden by the big-O notation.}
+
+We will \textit{only} be concerned with scaling with respect to layer widths in this paper.
+Big-$O$ notation will hide any dependence on other factors --- such as depth, dataset size, learning rate schedule, a global learning rate prefactor --- and our statements purely concern how quantities will or should scale with model width.
+
+\textbf{Vector and matrix norms.}
+We will use the standard $\ell^2$-norm $\norm{\cdot}_2$ to assess the size of a vector.
+For matrices, we will principally use the \textit{spectral norm} $\norm{\cdot}_*$ (a.k.a.~\textit{operator norm}) defined as follows:
+
 
 \begin{definition}[Spectral norm]
 \label{def:specnorm}
@@ -30,178 +48,18 @@ $\mS_{\tf} \coloneqq \mS - \tfrac{\trace \mS}{d}\,\mI$ for its \emph{traceless}
 the layer widths $n_\ell$, the embedding dimension $d$, the batch size $B$, and
 the number of sketch directions $M$.
 
-\subsection{Encoder}
 
-We study a deep linear encoder of depth $L$ with widths
-$n_0, n_1, \dots, n_L$, and write $d \coloneqq n_L$ for the \emph{embedding
-dimension}. Given an input $\vx \in \R^{n_0}$ with
-$\norm{\vx}_2 = \Theta(\sqrt{n_0})$, the hidden representations follow the
-recursion
-\begin{equation}
-\label{eq:forward}
-    \vh_0(\vx) = \vx,
-    \qquad
-    \vh_{\ell}(\vx) = \mW_{\ell}\, \vh_{\ell-1}(\vx),
-    \quad \ell = 1, \dots, L,
-    \qquad
-    \mW_\ell \in \R^{n_\ell \times n_{\ell-1}},
-\end{equation}
-and the \emph{embedding} is the output $\vz(\vx) \coloneqq \vh_L(\vx) \in \R^{d}$.
-We train on batches of $B$ inputs $\vx_1, \dots, \vx_B$ and collect the
-per-layer activations into matrices
-\[
-\mX = [\vx_1, \dots, \vx_B] \in \R^{n_0 \times B},
-\qquad
-\mH_\ell = [\vh_\ell^{(1)}, \dots, \vh_\ell^{(B)}] \in \R^{n_\ell \times B},
-\qquad
-\mZ = \mH_L \in \R^{d \times B},
-\]
-writing $\vh_\ell^{(i)} \coloneqq \vh_\ell(\vx_i)$ and $\vz_i \coloneqq \vz(\vx_i)$.
+\textbf{Properties of the spectral norm.}
+Let $\mA, \mB \in \R^{m \times n}$ be arbitrary matrices and $\vv \in \R^n$ be an arbitrary vector. As with all norms, the spectral norm is \textit{subadditive}, meaning that it obeys the \textit{triangle inequality} $\norm{\mA + \mB}_* \leq \norm{\mA}_* + \norm{\mB}_*$.
+The spectral norm is also \textit{submultiplicative} in the sense that $\norm{\mA \vv}_* \le \norm{\mA}_* \cdot \norm{\vv}_2$ and $\norm{\mA \mB}_* \le \norm{\mA}_* \cdot \norm{\mB}_*$.
+% $\Big| \norm{\mA + \mB}_* - \norm{\mB}_* \Big| \le \norm{\mB}_*$.
+% \begin{equation}
+% \Big| \norm{\mA + \mB}_* - \norm{\mB}_* \Big| \le \norm{\mB}_*.
+% \end{equation}
+% The Frobenius norm bounds the spectral norm: $\norm{\mA}_* \le \norm{\mA}_F$.
+If we interpret a vector $\vv \in \R^n$ as a $1\times n$ matrix, then the $\ell^2$, spectral and Frobenius norms are equivalent: $\norm{\vv}_2 = \norm{\vv}_* = \norm{\vv}_F$.
 
-\paragraph{Upper Jacobian.}
-The map from an intermediate representation to the embedding is linear; we denote
-its matrix by
-\begin{equation}
-\label{eq:jacobian}
-    \mJ_\ell \coloneqq \mW_L \mW_{L-1} \cdots \mW_{\ell+1} \in \R^{d \times n_\ell},
-    \qquad
-    \mJ_L = \mI_d,
-    \qquad
-    \mJ_{\ell-1} = \mJ_\ell \mW_\ell,
-\end{equation}
-so that $\vz = \mJ_\ell\, \vh_\ell$ in the forward pass and backpropagation to
-layer $\ell$ multiplies the output gradient by $\mJ_\ell^\top$.
+\textbf{Special cases of the spectral norm.}
+For a \textit{rank-one} matrix $\mA$, which can be written as an outer-product $\mA = \vu \vv\T$, it holds that $\norm{\mA}_* = \norm{\mA}_F = \norm{\vu}_2 \cdot \norm{\vv}_2$. A matrix $\mB \in \R^{m \times n}$ is \textit{semi-orthogonal} if either $\mB\T \mB = \mI_n$ or $\mB \mB\T = \mI_m$.
+A semi-orthogonal matrix has unit spectral norm: $\norm{\mB}_* = 1$.
 
-\begin{remark}[Role of the linear model]
-\label{rem:linear}
-The deep linear encoder makes the layer-to-layer propagation explicit. All results
-stated at the \emph{final} layer $\ell = L$ (\cref{cor:finallayer,lem:drift}) are
-unaffected by elementwise nonlinearities, since $\mJ_L = \mI_d$ regardless of the
-activations; this is also the layer at which \sigreg{} attaches.
-\end{remark}
-
-\subsection{The \lejepa{} objective and \sigreg{}}
-\label{sec:sigreg}
-
-\lejepa{} \citep{balestriero2025lejepa} proves that the embedding distribution
-minimizing downstream prediction risk is the \emph{isotropic Gaussian}, and
-enforces it with \sigreg{} (Sketched Isotropic Gaussian Regularization). At each
-step one draws $M$ directions
-$\va_m \sim \Unif(\sphere^{d-1})$ (resampled every step), projects the embeddings
-onto each direction,
-\begin{equation}
-\label{eq:projection}
-    s_{m,i} \coloneqq \va_m^\top \vz_i \in \R,
-    \qquad m = 1, \dots, M,\ i = 1, \dots, B,
-\end{equation}
-and scores each one-dimensional projected sample against $\normal(0, \sigma^2)$
-with a univariate statistic $T$ (a characteristic-function / Epps--Pulley
-distance; see \cref{app:ep}). The \lejepa{} objective is
-\begin{equation}
-\label{eq:objective}
-    \L = \Lpred + \lambda\, \Lsig,
-    \qquad
-    \Lsig = \frac{1}{M} \sum_{m=1}^{M}
-        T\!\left( \{ \va_m^\top \vz_i \}_{i=1}^{B} \right),
-\end{equation}
-where $\Lpred$ aligns the embeddings of paired views. \lejepa{} removes the EMA
-teacher, stop-gradient, and schedulers, leaving $\lambda$ as the single trade-off
-hyperparameter. We write
-\begin{equation}
-\label{eq:etasig}
-    \etasig \coloneqq \eta\,\lambda
-\end{equation}
-for the \emph{effective \sigreg{} step size}, since the base learning rate $\eta$
-and $\lambda$ enter the \sigreg{} update only through their product. The new
-scalar hyperparameters, none of which has a supervised analogue, are
-$\lambda$ (trade-off), $M$ (number of sketch directions), $\sigma$ (target
-scale), and $\rho$ (kernel bandwidth inside $T$, if present).
-
-\subsection{Embedding-space order parameters}
-\label{sec:orderparams}
-
-The isotropy target is a statement about the empirical embedding covariance
-\begin{equation}
-\label{eq:covariance}
-    \hSig \coloneqq \frac{1}{B}\, \mZ \mZ^\top \in \R^{d \times d}.
-\end{equation}
-We track its deviation from isotropy through the \emph{anisotropy gap} and its
-rank,
-\begin{equation}
-\label{eq:gap}
-    \mG \coloneqq \hSig - \sigma^2 \mI_d,
-    \qquad
-    r \coloneqq \rank(\mG),
-\end{equation}
-which vanishes exactly at the target ($\hSig = \sigma^2 \mI_d \iff \mG = 0$). The
-gap rank $r$ --- equivalently the shape deficiency $d - \reff(\hSig)$ --- is the
-\emph{order parameter} of the analysis: it counts the embedding directions not yet
-matched to the target. Note $\mG_{\tf} = \hSig_{\tf}$, since $\mG$ and $\hSig$
-differ only by a multiple of the identity. Finally, at each layer we write
-\begin{equation}
-\label{eq:inputgram}
-    \mLambda_{\ell-1} \coloneqq \mH_{\ell-1} \mH_{\ell-1}^\top \in \R^{n_{\ell-1} \times n_{\ell-1}}
-\end{equation}
-for the (unnormalized) input second-moment matrix seen by layer $\ell$.
-
-\subsection{The spectral condition and its hidden assumptions}
-\label{sec:spectralcond}
-
-The spectral condition \citep{yang2023spectral} derives \muP{} by requiring, for
-every weight matrix, that both the weight and its update have spectral norm on the
-scale of the square root of the fan-out/fan-in ratio,
-\begin{align}
-    \norm{\mW_\ell}_* &= \Theta\!\left( \sqrt{n_\ell / n_{\ell-1}} \right),
-    \label{eq:cond-scaling} \tag{cond:scaling}\\
-    \norm{\DW_\ell}_* &= \Theta\!\left( \sqrt{n_\ell / n_{\ell-1}} \right),
-    \nonumber
-\end{align}
-which is exactly what keeps the features and their updates at the maximal
-non-blowup scale
-\begin{equation}
-    \norm{\vh_\ell}_2 = \Theta(\sqrt{n_\ell}),
-    \qquad
-    \norm{\Delta \vh_\ell}_2 = \Theta(\sqrt{n_\ell}).
-    \label{eq:des-scaling} \tag{des:scaling}
-\end{equation}
-
-\paragraph{Why the condition is tight (supervised).}
-For a per-example loss, a weight enters the forward pass once, so backpropagation
-forces its gradient to be an outer product,
-\begin{equation}
-\label{eq:DW} \tag{eqn:DW}
-    \frac{\partial \L}{\partial \mW_\ell} = \vg_\ell\, \vh_{\ell-1}^\top,
-    \qquad
-    \vg_\ell \coloneqq \frac{\partial \L}{\partial \vh_\ell}.
-\end{equation}
-At batch size one this is \emph{rank one}, and its right singular vector is
-\emph{exactly} $\vh_{\ell-1}$, so the submultiplicative bound holds with equality:
-\begin{equation}
-\label{eq:update} \tag{claim:update}
-    \norm{\DW_\ell\, \vh_{\ell-1}}_2
-    = \norm{\DW_\ell}_* \, \norm{\vh_{\ell-1}}_2
-    \qquad (\alignment = 1).
-\end{equation}
-This equality is load-bearing: a \emph{data-independent} quantity
-$\norm{\DW_\ell}_*$ tightly controls the \emph{data-dependent} feature update
-$\norm{\Delta \vh_\ell}_2$ with no slack, which is what lets the whole theory be
-phrased in terms of weight-matrix norms alone.
-
-\paragraph{Three hidden assumptions.}
-The clean result relies on all three of the following properties, of which the
-supervised derivation only ever names the first:
-\begin{center}
-\begin{tabular}{cll}
-\toprule
- & property & why it holds (supervised) \\
-\midrule
-(A) & the update is an outer-product skeleton & true for \emph{any} loss \\
-(B) & its rank is \emph{set by the data} ($\le B$, small) & output dimension (classes) small; $B \ll n$ \\
-(C) & the update directions are \emph{target-aligned} & $\vg$ is the error signal, right sing.\ vec.\ $=\vh_{\ell-1}$ \\
-\bottomrule
-\end{tabular}
-\end{center}
-As we show next, \sigreg{} keeps (A) but breaks (B) and (C): its output gradient
-lives in a \emph{random}, design-dimensional sketch subspace rather than a small,
-target-aligned one. That single break propagates into every quantity the spectral
-condition controls.

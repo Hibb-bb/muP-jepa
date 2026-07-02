@@ -1,4 +1,4 @@
-This is pdfTeX, Version 3.141592653-2.6-1.40.27 (TeX Live 2025) (preloaded format=pdflatex 2025.3.8)  2 JUL 2026 14:30
+This is pdfTeX, Version 3.141592653-2.6-1.40.27 (TeX Live 2025) (preloaded format=pdflatex 2025.3.8)  2 JUL 2026 14:45
 entering extended mode
  restricted \write18 enabled.
  %&-line parsing enabled.
@@ -1316,15 +1316,12 @@ LaTeX Font Info:    External font `lmex10' loaded for size
 
 (./sections/abstract.tex) (./sections/introduction.tex)
 (./sections/preliminary.tex
-Package microtype Info: Character `029' is missing
-(microtype)             in font `T1/lmr/m/sc/10'.
-(microtype)             Ignoring protrusion settings for this character.
+LaTeX Font Info:    Trying to load font information for TS1+lmr on input line 1
+2.
 
-
-LaTeX Font Warning: Font shape `T1/lmss/bx/sc' undefined
-(Font)              using `T1/lmss/bx/n' instead on input line 83.
-
-
+(/usr/local/texlive/2025/texmf-dist/tex/latex/lm/ts1lmr.fd
+File: ts1lmr.fd 2015/05/01 v1.6.1 Font defs for Latin Modern
+)
 
 [1
 
@@ -1332,15 +1329,38 @@ LaTeX Font Warning: Font shape `T1/lmss/bx/sc' undefined
 al/texlive/2025/texmf-dist/fonts/enc/dvips/lm/lm-ec.enc}{/usr/local/texlive/202
 5/texmf-dist/fonts/enc/dvips/lm/lm-mathsy.enc}{/usr/local/texlive/2025/texmf-di
 st/fonts/enc/dvips/lm/lm-mathit.enc}{/usr/local/texlive/2025/texmf-dist/fonts/e
-nc/dvips/lm/lm-rm.enc}]
+nc/dvips/lm/lm-ts1.enc}{/usr/local/texlive/2025/texmf-dist/fonts/enc/dvips/lm/l
+m-rm.enc}]) (./sections/warmup.tex
+Package microtype Info: Character `029' is missing
+(microtype)             in font `T1/lmr/m/sc/10'.
+(microtype)             Ignoring protrusion settings for this character.
+
+
+LaTeX Font Warning: Font shape `T1/lmss/bx/sc' undefined
+(Font)              using `T1/lmss/bx/n' instead on input line 53.
+
 
 LaTeX Font Warning: Font shape `T1/lmr/m/scit' undefined
-(Font)              using `T1/lmr/m/scsl' instead on input line 114.
+(Font)              using `T1/lmr/m/scsl' instead on input line 84.
 
 
 
 [2{/usr/local/texlive/2025/texmf-dist/fonts/enc/dvips/lm/lm-mathex.enc}])
 (./sections/derivation.tex
+
+[3
+pdfTeX warning (ext4): destination with the same identifier (name{equation.9}) 
+has been already used, duplicate ignored
+<argument> ...shipout:D \box_use:N \l_shipout_box 
+                                                  \__shipout_drop_firstpage_...
+l.11 \subsection
+                {The sliced gradient}
+pdfTeX warning (ext4): destination with the same identifier (name{equation.9}) 
+has been already used, duplicate ignored
+<argument> ...shipout:D \box_use:N \l_shipout_box 
+                                                  \__shipout_drop_firstpage_...
+l.11 \subsection
+                {The sliced gradient}]
 pdfTeX warning (ext4): destination with the same identifier (name{equation.9}) 
 has been already used, duplicate ignored
 <to be read again> 
@@ -1371,49 +1391,38 @@ LaTeX Font Warning: Font shape `T1/lmr/m/scit' undefined
 
 
 
-[3
-pdfTeX warning (ext4): destination with the same identifier (name{equation.9}) 
-has been already used, duplicate ignored
-<argument> ...shipout:D \box_use:N \l_shipout_box 
-                                                  \__shipout_drop_firstpage_...
-l.67 \end{proposition}
-                      
-pdfTeX warning (ext4): destination with the same identifier (name{equation.9}) 
-has been already used, duplicate ignored
-<argument> ...shipout:D \box_use:N \l_shipout_box 
-                                                  \__shipout_drop_firstpage_...
-l.67 \end{proposition}
-                      ]
-
 [4]
 
 [5]
+
+[6]
 
 LaTeX Font Warning: Font shape `T1/lmr/m/scit' undefined
 (Font)              using `T1/lmr/m/scsl' instead on input line 333.
 
 
-
-[6]
 Overfull \hbox (3.23192pt too wide) in paragraph at lines 400--411
  [] 
  []
 
 ) (./sections/simulation.tex
-<figures/exponent_check.pdf, id=203, 650.43pt x 505.89pt>
+
+[7]
+<figures/exponent_check.pdf, id=214, 650.43pt x 505.89pt>
 File: figures/exponent_check.pdf Graphic file (type pdf)
 <use figures/exponent_check.pdf>
 Package pdftex.def Info: figures/exponent_check.pdf  used on input line 25.
 (pdftex.def)             Requested size: 469.75499pt x 365.37524pt.
 
+Underfull \vbox (badness 10000) has occurred while \output is active []
 
-[7]) (./main.bbl (./main.brf)
+
+
+[8 <./figures/exponent_check.pdf>]) (./main.bbl (./main.brf)
 \tf@brf=\write5
 \openout5 = `main.brf'.
 
-
-
-[8 <./figures/exponent_check.pdf>])
+)
 
 [9] (./apps/appendix.tex
 LaTeX Font Info:    External font `lmex10' loaded for size
@@ -1446,14 +1455,14 @@ LaTeX Font Warning: Some font shapes were not available, defaults substituted.
 Package rerunfilecheck Info: File `main.out' has not changed.
 (rerunfilecheck)             Checksum: D41D8CD98F00B204E9800998ECF8427E;0.
 Package rerunfilecheck Info: File `main.brf' has not changed.
-(rerunfilecheck)             Checksum: 713B1A4627A8CAE1384F9ABF8ABBE66A;314.
+(rerunfilecheck)             Checksum: E855A38BABE119091FCF7EE00FAFDD04;314.
  ) 
 Here is how much of TeX's memory you used:
- 33774 strings out of 473190
- 643264 string characters out of 5715801
- 1056460 words of memory out of 5000000
- 56012 multiletter control sequences out of 15000+600000
- 674576 words of font info for 247 fonts, out of 8000000 for 9000
+ 33842 strings out of 473190
+ 644700 string characters out of 5715801
+ 1054448 words of memory out of 5000000
+ 56051 multiletter control sequences out of 15000+600000
+ 675892 words of font info for 258 fonts, out of 8000000 for 9000
  1141 hyphenation exceptions out of 8191
  113i,12n,115p,1001b,656s stack positions out of 10000i,1000n,20000p,200000b,200000s
 
@@ -1484,10 +1493,10 @@ mf-dist/fonts/type1/public/lm/lmtt10.pfb></usr/local/texlive/2025/texmf-dist/fo
 nts/type1/public/amsfonts/symbols/msam10.pfb></usr/local/texlive/2025/texmf-dis
 t/fonts/type1/public/amsfonts/symbols/msbm10.pfb></usr/local/texlive/2025/texmf
 -dist/fonts/type1/public/amsfonts/symbols/msbm7.pfb>
-Output written on main.pdf (12 pages, 470818 bytes).
+Output written on main.pdf (12 pages, 476896 bytes).
 PDF statistics:
- 483 PDF objects out of 1000 (max. 8388607)
- 355 compressed objects within 4 object streams
- 91 named destinations out of 1000 (max. 500000)
- 62994 words of extra memory for PDF output out of 74296 (max. 10000000)
+ 488 PDF objects out of 1000 (max. 8388607)
+ 359 compressed objects within 4 object streams
+ 92 named destinations out of 1000 (max. 500000)
+ 65042 words of extra memory for PDF output out of 74296 (max. 10000000)
 

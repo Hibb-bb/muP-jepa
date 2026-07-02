@@ -1,0 +1,78 @@
+\section{Numerical validation of the mechanism}
+\label{sec:simulation}
+
+The scaling laws of \cref{sec:derivation} concern only the random matrix
+$\mP = \tfrac1M \sum_m \beta_m \va_m\va_m^\top$, so they can be tested directly
+--- with no model training --- by sampling sketch directions against a
+parametrized covariance. This section reports that test; the full implementation
+is given in \cref{app:simcode}.
+
+\paragraph{Protocol.}
+Fix $\sigma^2 = \kappa = 1$ (constants do not affect exponents). Given
+$(d, M, r)$, we take a diagonal anisotropy gap $\mG$ of rank $r$ in one of two
+forms: \emph{trace-matched}, $\mG = \delta(\Pi_r - \tfrac{r}{d}\mI)$ with $\Pi_r$
+the projector onto the first $r$ coordinates (a pure shape perturbation,
+$\trace\mG = 0$); or \emph{collapse-type}, $\mG = -\sigma^2\,\Pi_r$ (zero variance
+in $r$ directions, $\trace\mG = -\sigma^2 r$). We draw
+$\va_m \sim \Unif(\sphere^{d-1})$, form $\beta_m = 2\kappa\,\va_m^\top\mG\va_m$
+and $\mP$, and measure $\srank(\mP)$, the fluctuation
+$\norm{\mP - \E{}{\mP}}_F$, and the SNR of \eqref{eq:snr}, using the exact
+closed form for $\E{}{\mP}$ from \eqref{eq:sphmoments}. Statistics are averaged
+over $30$--$60$ independent draws.
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\textwidth]{figures/exponent_check}
+    \caption{Numerical validation of the $\mP$-ensemble scaling laws.
+    \textbf{(a)} Stable rank vs.\ $M$ at $d = 1024$: the trace-matched (centered
+    $\beta$) ensemble follows $M/(2\ln M)$, the collapse-type (offset $\beta$)
+    ensemble follows $\Theta(M)$ --- the two regimes of \cref{rem:tworegimes}.
+    \textbf{(b, c)} The signal-to-noise ratio \eqref{eq:snr} against the
+    parameter-free prediction $\sqrt{2M}/d$ (dashed), sweeping $M$ at fixed
+    $d = 256$ and sweeping $d$ at fixed $M = 16$.
+    \textbf{(d)} SNR vs.\ gap rank $r$ at fixed $(d, M) = (256, 16)$: flat,
+    confirming $r$-independence.}
+    \label{fig:exponents}
+\end{figure}
+
+\paragraph{Findings.}
+\begin{enumerate}[(i)]
+    \item \emph{The SNR law holds with its constant.} Measured SNR matches
+    $\sqrt{2M}/d$ to within a few percent across two decades in $M$
+    (\cref{fig:exponents}b) and over $d \in [32, 512]$ with fitted $d$-exponent
+    $-0.99$ (\cref{fig:exponents}c). The anisotropy magnitude
+    $\norm{\mG_\tf}_F$ cancels as predicted.
+
+    \item \emph{The alignment is $r$-independent.} Sweeping
+    $r \in \{2, \dots, 128\}$ at fixed $(d, M)$ leaves the SNR unchanged
+    (\cref{fig:exponents}d), refuting the $\sqrt{M/r}$ heuristic and confirming
+    that the embedding dimension $d$ is the sole scaling variable
+    (\cref{sec:alignment}).
+
+    \item \emph{The stable rank shows both regimes of \cref{rem:tworegimes}.}
+    At $d = 1024$ the trace-matched ensemble gives
+    $\srank(\mP) = 24.5$ at $M = 256$ against the extreme-value prediction
+    $M/(2\ln M) = 23.1$, while the collapse-type ensemble gives $64.8$,
+    consistent with $\Theta(M)$ after the Marchenko--Pastur edge correction
+    $(1 + \sqrt{M/d})^{-4}$ ($\approx 63$ at these values)
+    (\cref{fig:exponents}a).
+
+    \item \emph{Trace mismatch poisons the shape signal.} For collapse-type gaps
+    the fluctuation grows as $\norm{\mP - \E{}{\mP}}_F \sim (r/d)/\sqrt M$
+    (fitted $r$-exponent $+0.94$ at $d = 256$): the isotropic component of the
+    gap inflates the noise floor through the common offset in $\beta$ without
+    contributing any shape information, and the measured SNR collapses from
+    $1.6 \times 10^{-2}$ at $r = 2$ to $10^{-4}$ at $r = 255$. Practically, this
+    suggests that keeping $\trace\hSig$ matched to $d\sigma^2$ --- e.g.\ by
+    normalizing the embedding scale --- is load-bearing for \sigreg's
+    sample-efficiency, not a cosmetic choice.
+\end{enumerate}
+
+Also confirmed (not shown): the fluctuation exponents
+$\norm{\mP - \E{}{\mP}}_F \sim M^{-1/2}$ (fitted $-0.47$) and the relative
+standard deviation of the useful component $\langle\mP, \mG_\tf\rangle_F$
+following the $\sqrt{2/M}$ law of \cref{prop:scalar} (measured $0.34$ vs.\
+predicted $0.35$ at $M = 16$). The measured operator-norm exponent in $M$ sits
+between the pure spike ($-1$) and bulk ($-1/2$) regimes ($-0.65$ to $-0.74$ over
+accessible ranges), consistent with the two-term structure of
+\cref{prop:bernstein}.

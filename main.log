@@ -1,4 +1,4 @@
-This is pdfTeX, Version 3.141592653-2.6-1.40.27 (TeX Live 2025) (preloaded format=pdflatex 2025.3.8)  1 JUL 2026 15:45
+This is pdfTeX, Version 3.141592653-2.6-1.40.27 (TeX Live 2025) (preloaded format=pdflatex 2025.3.8)  2 JUL 2026 14:30
 entering extended mode
  restricted \write18 enabled.
  %&-line parsing enabled.
@@ -1390,19 +1390,51 @@ l.67 \end{proposition}
 [5]
 
 LaTeX Font Warning: Font shape `T1/lmr/m/scit' undefined
-(Font)              using `T1/lmr/m/scsl' instead on input line 304.
+(Font)              using `T1/lmr/m/scsl' instead on input line 333.
 
-) (./main.bbl (./main.brf)
+
+
+[6]
+Overfull \hbox (3.23192pt too wide) in paragraph at lines 400--411
+ [] 
+ []
+
+) (./sections/simulation.tex
+<figures/exponent_check.pdf, id=203, 650.43pt x 505.89pt>
+File: figures/exponent_check.pdf Graphic file (type pdf)
+<use figures/exponent_check.pdf>
+Package pdftex.def Info: figures/exponent_check.pdf  used on input line 25.
+(pdftex.def)             Requested size: 469.75499pt x 365.37524pt.
+
+
+[7]) (./main.bbl (./main.brf)
 \tf@brf=\write5
 \openout5 = `main.brf'.
 
 
 
-[6])
+[8 <./figures/exponent_check.pdf>])
 
-[7] (./apps/appendix.tex)
+[9] (./apps/appendix.tex
+LaTeX Font Info:    External font `lmex10' loaded for size
+(Font)              <12> on input line 1.
 
-[8] (./main.aux)
+
+LaTeX Font Warning: Font shape `T1/lmr/m/scit' undefined
+(Font)              using `T1/lmr/m/scsl' instead on input line 33.
+
+
+
+[10]
+
+LaTeX Font Warning: Font shape `T1/lmr/m/scit' undefined
+(Font)              using `T1/lmr/m/scsl' instead on input line 139.
+
+
+
+[11])
+
+[12] (./main.aux)
  ***********
 LaTeX2e <2024-11-01> patch level 2
 L3 programming layer <2025-01-18>
@@ -1414,16 +1446,16 @@ LaTeX Font Warning: Some font shapes were not available, defaults substituted.
 Package rerunfilecheck Info: File `main.out' has not changed.
 (rerunfilecheck)             Checksum: D41D8CD98F00B204E9800998ECF8427E;0.
 Package rerunfilecheck Info: File `main.brf' has not changed.
-(rerunfilecheck)             Checksum: B6AB667FF45A00878690B3211A3A5C19;268.
+(rerunfilecheck)             Checksum: 713B1A4627A8CAE1384F9ABF8ABBE66A;314.
  ) 
 Here is how much of TeX's memory you used:
- 33591 strings out of 473190
- 640440 string characters out of 5715801
+ 33774 strings out of 473190
+ 643264 string characters out of 5715801
  1056460 words of memory out of 5000000
- 55930 multiletter control sequences out of 15000+600000
- 660121 words of font info for 200 fonts, out of 8000000 for 9000
+ 56012 multiletter control sequences out of 15000+600000
+ 674576 words of font info for 247 fonts, out of 8000000 for 9000
  1141 hyphenation exceptions out of 8191
- 113i,12n,115p,1001b,579s stack positions out of 10000i,1000n,20000p,200000b,200000s
+ 113i,12n,115p,1001b,656s stack positions out of 10000i,1000n,20000p,200000b,200000s
 
 pdfTeX warning (dest): name{Hfootnote.1} has been referenced but does not exist
 , replaced by a fixed one
@@ -1437,23 +1469,25 @@ al/texlive/2025/texmf-dist/fonts/type1/public/lm/lmcsc10.pfb></usr/local/texliv
 e/2025/texmf-dist/fonts/type1/public/lm/lmcsco10.pfb></usr/local/texlive/2025/t
 exmf-dist/fonts/type1/public/lm/lmex10.pfb></usr/local/texlive/2025/texmf-dist/
 fonts/type1/public/lm/lmmi10.pfb></usr/local/texlive/2025/texmf-dist/fonts/type
-1/public/lm/lmmi5.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/lm
-/lmmi7.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/lm/lmr10.pfb>
-</usr/local/texlive/2025/texmf-dist/fonts/type1/public/lm/lmr5.pfb></usr/local/
-texlive/2025/texmf-dist/fonts/type1/public/lm/lmr7.pfb></usr/local/texlive/2025
-/texmf-dist/fonts/type1/public/lm/lmr8.pfb></usr/local/texlive/2025/texmf-dist/
-fonts/type1/public/lm/lmri10.pfb></usr/local/texlive/2025/texmf-dist/fonts/type
-1/public/lm/lmssbx10.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public
-/lm/lmsy10.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/lm/lmsy5.
-pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/lm/lmsy6.pfb></usr/l
-ocal/texlive/2025/texmf-dist/fonts/type1/public/lm/lmsy7.pfb></usr/local/texliv
-e/2025/texmf-dist/fonts/type1/public/lm/lmtt10.pfb></usr/local/texlive/2025/tex
-mf-dist/fonts/type1/public/amsfonts/symbols/msbm10.pfb></usr/local/texlive/2025
-/texmf-dist/fonts/type1/public/amsfonts/symbols/msbm7.pfb>
-Output written on main.pdf (8 pages, 391669 bytes).
+1/public/lm/lmmi12.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/l
+m/lmmi5.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/lm/lmmi7.pfb
+></usr/local/texlive/2025/texmf-dist/fonts/type1/public/lm/lmr10.pfb></usr/loca
+l/texlive/2025/texmf-dist/fonts/type1/public/lm/lmr5.pfb></usr/local/texlive/20
+25/texmf-dist/fonts/type1/public/lm/lmr7.pfb></usr/local/texlive/2025/texmf-dis
+t/fonts/type1/public/lm/lmr8.pfb></usr/local/texlive/2025/texmf-dist/fonts/type
+1/public/lm/lmri10.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/l
+m/lmssbx10.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/lm/lmsy10
+.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/lm/lmsy5.pfb></usr/
+local/texlive/2025/texmf-dist/fonts/type1/public/lm/lmsy6.pfb></usr/local/texli
+ve/2025/texmf-dist/fonts/type1/public/lm/lmsy7.pfb></usr/local/texlive/2025/tex
+mf-dist/fonts/type1/public/lm/lmtt10.pfb></usr/local/texlive/2025/texmf-dist/fo
+nts/type1/public/amsfonts/symbols/msam10.pfb></usr/local/texlive/2025/texmf-dis
+t/fonts/type1/public/amsfonts/symbols/msbm10.pfb></usr/local/texlive/2025/texmf
+-dist/fonts/type1/public/amsfonts/symbols/msbm7.pfb>
+Output written on main.pdf (12 pages, 470818 bytes).
 PDF statistics:
- 319 PDF objects out of 1000 (max. 8388607)
- 257 compressed objects within 3 object streams
- 68 named destinations out of 1000 (max. 500000)
- 56333 words of extra memory for PDF output out of 61914 (max. 10000000)
+ 483 PDF objects out of 1000 (max. 8388607)
+ 355 compressed objects within 4 object streams
+ 91 named destinations out of 1000 (max. 500000)
+ 62994 words of extra memory for PDF output out of 74296 (max. 10000000)
 

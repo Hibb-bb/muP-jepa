@@ -146,7 +146,8 @@ projected variance $q$ near $\sigma^2$,
 
 For the Epps--Pulley statistic actually used by \sigreg{}, $\kappa$ has the
 closed form $\tfrac{3\sqrt\pi}{16}(\sigma^2 + \tfrac{1}{2\rho^2})^{-5/2}$, which
-depends on $\sigma, \rho$ but \emph{not} on $d, B, M$; see \cref{app:appendix}.
+depends on $\sigma, \rho$ but \emph{not} on $d, B, M$; see \cref{app:ep}
+(\cref{lem:kappa}).
 
 \begin{lemma}[Sandwiched update]
 \label{lem:sandwich}
@@ -245,19 +246,47 @@ with $\E{}{(\va_m^\top\va_{m'})^2}=1/d$ gives $(1-\tfrac1M)\langle\beta\rangle^2
 For $M \ll d$ the diagonal term dominates.
 \end{proof}
 
-Pairing \cref{lem:frob} with the operator-norm estimate
-$\norm{\mP}_* = \Theta(\langle|\beta|\rangle / M)$ up to logarithmic factors ---
-established rigorously by the concentration bound of \cref{sec:derivation} is left
-to future work (\cref{rem:heuristic}) --- yields
+For $M \ll d$ the directions $\va_m$ are near-orthonormal, so the nonzero
+spectrum of $\mP$ is a small perturbation of $\{\beta_m/M\}_{m=1}^M$: the operator
+norm is set by the \emph{largest} sensitivity,
+$\norm{\mP}_* = (1+o(1))\, \max_m |\beta_m| / M$, and pairing this with
+\cref{lem:frob} gives
 \begin{equation}
 \label{eq:srank}
     \srank(\mP) = \frac{\norm{\mP}_F^2}{\norm{\mP}_*^2}
-    = \Theta(M)
-    \qquad (M \ll d),
+    = (1+o(1))\, \frac{M\, \langle \beta^2 \rangle}{\max_m \beta_m^2}
+    \qquad (M \ll d).
 \end{equation}
-so the update's stable rank \emph{is} the hyperparameter $M$. There is a
+
+\begin{remark}[Two regimes for the stable rank]
+\label{rem:tworegimes}
+How \eqref{eq:srank} scales with $M$ depends on the \emph{distribution} of the
+sensitivities $\beta_m = 2\kappa\, \va_m^\top \mG\, \va_m$ across sketch
+directions, and splits into two regimes:
+\begin{enumerate}[(i)]
+    \item \emph{Offset-dominated} ($|\langle\beta\rangle| \gtrsim
+    \operatorname{std}(\beta)$; e.g.\ a collapse-type gap, where $\trace \mG$ is
+    large and every projection sees the same $\Theta(1)$ variance deficit): the
+    $|\beta_m|$ are homogeneous, $\max_m \beta_m^2 \approx \langle\beta^2\rangle$,
+    and $\srank(\mP) = \Theta(M)$.
+    \item \emph{Centered} (trace-matched gap, $\trace\mG = 0$, so
+    $\langle\beta\rangle \approx 0$): the $\beta_m$ are approximately centered
+    Gaussian for large $d$, so extreme-value theory gives
+    $\max_m \beta_m^2 \approx 2\,\sigma_\beta^2 \ln M$ and
+    \[
+        \srank(\mP) = \Theta\!\left( \frac{M}{\log M} \right).
+    \]
+\end{enumerate}
+An earlier version of this derivation claimed $\srank(\mP) = \Theta(M)$
+unconditionally, via the estimate $\norm{\mP}_* = \Theta(\langle|\beta|\rangle/M)$;
+that step silently replaces the maximum of the $|\beta_m|$ by their mean, which is
+valid only in regime (i). The simulations of \cref{sec:simulation}
+(\cref{fig:exponents}a) confirm both regimes quantitatively, including the
+$M/(2\ln M)$ constant in regime (ii). In either regime the update's stable rank is
+controlled by the design choice $M$ (up to the logarithm), and there remains a
 low-rank-to-full-rank transition at $M \sim d$, where the update becomes a
 full-rank isotropization step and the spectral description ceases to apply.
+\end{remark}
 
 \subsection{Coherent drift toward isotropy}
 \label{sec:drift}
@@ -311,7 +340,7 @@ $d$-suppression.
 
 Combining the coherent drift (\cref{lem:drift}) with the fluctuation scale implied
 by \cref{lem:frob} gives the per-step signal-to-noise ratio of the isotropization
-update. Along the traceless channel, $\beta$ has fluctuation
+update. In the trace-matched setting ($\trace\mG = 0$), $\beta$ has fluctuation
 $\Theta(\norm{\mG_{\tf}}_F/d)$ across sketch draws, so the noise floor is
 $\norm{\mP - \E{}{\mP}}_F = \Theta(\norm{\mG_{\tf}}_F / (d\sqrt M))$, while
 $\norm{\E{}{\mP}_{\tf}}_F = \Theta(\norm{\mG_{\tf}}_F / d^2)$. The anisotropy
@@ -320,23 +349,43 @@ magnitude $\norm{\mG_{\tf}}_F$ cancels, leaving
 \label{eq:snr}
     \mathrm{SNR}
     \coloneqq \frac{\norm{\E{}{\mP}_{\tf}}_F}{\norm{\mP - \E{}{\mP}}_F}
-    = \Theta\!\left( \frac{\sqrt M}{d} \right).
+    = \frac{\sqrt{2M}}{d}\,\big(1 + o(1)\big);
 \end{equation}
-Equivalently, $M$ random slices resolve $M$ of the $r = \rank(\mG)$ deficient
-directions, so the supervised alignment constant of \emph{one} in
-\eqref{eq:update} is replaced by an earned alignment $\sim \sqrt{M/r}$.
+the constant follows from the large-$d$ Gaussian approximation to
+$\va^\top\mG\va$ (\cref{app:concentration}) and is confirmed numerically to
+within a few percent (\cref{sec:simulation}, \cref{fig:exponents}b--c).
+
+Two features of \eqref{eq:snr} deserve emphasis. First, \emph{the gap rank $r$
+cancels along with $\norm{\mG_\tf}_F$}: both the coherent signal and the noise
+floor are proportional to the anisotropy magnitude, so the alignment is
+independent of how many directions carry the gap. This corrects the natural
+heuristic that $M$ random slices resolve $M$ of $r$ deficient directions
+(suggesting an alignment $\sim\!\sqrt{M/r}$): the simulations of
+\cref{sec:simulation} (\cref{fig:exponents}d) show the SNR is flat in $r$ at
+fixed $(d, M)$. The embedding dimension $d$, not the gap rank, is the sole
+scaling variable. Second, the supervised alignment constant of \emph{one} in
+\eqref{eq:update} is replaced by $\Theta(\sqrt M/d)$ --- the quantitative content
+of the equality-to-inequality degradation of \cref{rem:slack}.
 
 \begin{remark}[Status: what is proven and what is not]
 \label{rem:heuristic}
 The rank structure (\cref{lem:sliced,prop:rankM}), the sandwiched surrogate
 (\cref{lem:sandwich,cor:finallayer}), the Frobenius identity (\cref{lem:frob}),
-and the drift identity (\cref{lem:drift}) are exact. The operator-norm estimate
-underlying \eqref{eq:srank} and the signal-to-noise / alignment law
-\eqref{eq:snr} rest on a matrix-Bernstein concentration bound on $\norm{\mP}_*$ as
-a function of $(M, d, r)$, which we have not yet established; everything downstream
-of \eqref{eq:snr} --- the covering budget $MT \sim d^2$ and the loss-weight
-scaling $\lambda \sim \lambda(d)$ --- inherits from it. Making this rigorous is the
-keystone open problem.
+and the drift identity (\cref{lem:drift}) are exact.
+\cref{app:concentration} provides two first rigorous steps toward the rest: a
+matrix-Bernstein \emph{upper} bound on $\norm{\mP - \E{}{\mP}}_*$
+(\cref{prop:bernstein}), whose two terms reproduce the bulk/spike regimes seen
+numerically, and the concentration of the useful scalar component
+$\langle\mP, \mG_\tf\rangle_F$ (\cref{prop:scalar}). Still open are: the matching
+\emph{lower} bound on $\norm{\mP - \E{}{\mP}}_*$ (needed for the two-sided
+operator-norm control and for the eigenvalue-perturbation step
+$\norm{\mP}_* = (1+o(1))\max_m|\beta_m|/M$ behind \eqref{eq:srank}); a
+non-asymptotic version of the Gaussian approximation behind the $\sqrt{2M}/d$
+constant in \eqref{eq:snr}; and the propagation of these bounds through
+$\mW_\ell \mLambda_{\ell-1}$. Everything downstream --- the covering budget
+$MT \sim d^2$ and the loss-weight scaling $\lambda \sim \lambda(d)$ --- inherits
+from these. All scaling laws in this section are, however, confirmed numerically
+in \cref{sec:simulation}.
 \end{remark}
 
 \subsection{Correspondence with the spectral condition}
@@ -354,7 +403,7 @@ element & spectral condition (supervised) & \lejepa{} / \sigreg{} \\
 \midrule
 output signal & single vector $\vg_L$, target-aligned & $\vg_i^{(L)} = \tfrac1M\sum_m t_{m,i}\va_m$, random rank-$M$ \\
 update \eqref{eq:DW} & rank-one $-\eta\,\vg_\ell\vh_{\ell-1}^\top$ & rank-$M$ \eqref{eq:rankM} \\
-tightness \eqref{eq:update} & equality, $\alignment = 1$ & inequality, $\alignment \sim \sqrt{M/r}$ \\
+tightness \eqref{eq:update} & equality, $\alignment = 1$ & inequality, $\mathrm{SNR} = \Theta(\sqrt M/d)$, $r$-independent \\
 per-step drift & maximal, $\Theta(1)$ & $\Theta(1/d^2)\,\mG_{\tf}$ \\
 update rank & set by data, $\le B$ & set by design, $= M$ \\
 \bottomrule

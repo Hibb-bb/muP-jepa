@@ -3,44 +3,44 @@ Capacity: max_strings=200000, hash_size=200000, hash_prime=170003
 The top-level auxiliary file: main.aux
 The style file: tmlr/tmlr.bst
 Database file #1: refs.bib
-You've used 2 entries,
+You've used 3 entries,
             2773 wiz_defined-function locations,
-            603 strings with 5141 characters,
-and the built_in function-call counts, 809 in all, are:
-= -- 66
-> -- 51
-< -- 1
-+ -- 17
-- -- 15
-* -- 60
-:= -- 135
-add.period$ -- 6
-call.type$ -- 2
-change.case$ -- 11
-chr.to.int$ -- 2
-cite$ -- 4
-duplicate$ -- 39
-empty$ -- 62
-format.name$ -- 19
-if$ -- 161
+            611 strings with 5273 characters,
+and the built_in function-call counts, 1182 in all, are:
+= -- 102
+> -- 61
+< -- 2
++ -- 21
+- -- 18
+* -- 87
+:= -- 192
+add.period$ -- 9
+call.type$ -- 3
+change.case$ -- 15
+chr.to.int$ -- 3
+cite$ -- 6
+duplicate$ -- 59
+empty$ -- 100
+format.name$ -- 23
+if$ -- 239
 int.to.chr$ -- 1
 int.to.str$ -- 1
-missing$ -- 2
-newline$ -- 18
-num.names$ -- 8
-pop$ -- 21
+missing$ -- 3
+newline$ -- 23
+num.names$ -- 12
+pop$ -- 28
 preamble$ -- 1
-purify$ -- 9
+purify$ -- 12
 quote$ -- 0
-skip$ -- 32
+skip$ -- 45
 stack$ -- 0
-substring$ -- 4
-swap$ -- 2
+substring$ -- 25
+swap$ -- 3
 text.length$ -- 0
 text.prefix$ -- 0
 top$ -- 0
-type$ -- 22
+type$ -- 33
 warning$ -- 0
-while$ -- 6
+while$ -- 11
 width$ -- 0
-write$ -- 31
+write$ -- 44

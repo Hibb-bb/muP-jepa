@@ -1,4 +1,213 @@
-\section{Appendix}
-\label{app:appendix}
+\section{The Epps--Pulley statistic and the curvature $\kappa$}
+\label{app:ep}
 
-% Appendix content goes here.
+\sigreg{} scores each projected sample against $\normal(0,\sigma^2)$ with an
+Epps--Pulley-type statistic: the $L^2$ distance between empirical and target
+characteristic functions under a Gaussian weight $w(t) = e^{-t^2/(2\rho^2)}$,
+with bandwidth parameter $\rho > 0$. At the population level, for a projected
+law $\normal(0, q)$ (variance $q$), a Gaussian integral evaluates the statistic
+in closed form:
+\begin{equation}
+\label{eq:epclosed}
+    T(q)
+    = \rho\sqrt{2\pi}\, \big( 1 + 2 q \rho^2 \big)^{-1/2}
+    - 2\sqrt{2\pi}\, \big( v + q \big)^{-1/2}
+    + C_w,
+    \qquad v \coloneqq \sigma^2 + \rho^{-2},
+\end{equation}
+where the first (repulsive, pairwise) and second (attractive, sample-to-target)
+terms exhibit $T$ as a squared MMD with an RBF kernel of bandwidth $1/\rho$, and
+the constant $C_w$ is fixed by $T(\sigma^2) = 0$. The empirical statistic on $B$
+samples equals \eqref{eq:epclosed} up to $O(B^{-1})$ corrections, and its
+per-sample gradient is uniformly bounded, $|t_j| = O(1/B)$ (\sigreg's
+bounded-gradient property).
+
+\begin{lemma}[Curvature at the target]
+\label{lem:kappa}
+The statistic \eqref{eq:epclosed} satisfies $T(\sigma^2) = T'(\sigma^2) = 0$ and
+\[
+    \kappa \coloneqq \tfrac12 T''(\sigma^2)
+    = \frac{3\sqrt{\pi}}{16} \left( \sigma^2 + \frac{1}{2\rho^2} \right)^{-5/2},
+\]
+which depends only on $(\sigma, \rho)$ --- not on $d$, $B$, or $M$. Hence
+\cref{ass:surrogate} holds for the actual \sigreg{} statistic with
+$\kappa = \Theta_{d,B,M}(1)$.
+\end{lemma}
+
+\begin{proof}
+Write $u \coloneqq \sigma^2 + \tfrac{1}{2\rho^2}$, so that
+$1 + 2\sigma^2\rho^2 = 2\rho^2 u$ and $v + \sigma^2 = 2u$. Differentiating
+\eqref{eq:epclosed},
+\[
+    T'(q) = -\sqrt{2\pi}\,\rho^3 (1 + 2q\rho^2)^{-3/2}
+            + \sqrt{2\pi}\,(v + q)^{-3/2},
+\]
+and at $q = \sigma^2$ both terms equal $\mp\tfrac{\sqrt\pi}{2} u^{-3/2}$, so
+$T'(\sigma^2) = 0$. Differentiating again,
+\[
+    T''(q) = 3\sqrt{2\pi}\,\rho^5 (1 + 2q\rho^2)^{-5/2}
+             - \tfrac{3}{2}\sqrt{2\pi}\,(v + q)^{-5/2},
+\]
+and at $q = \sigma^2$: the first term is
+$3\sqrt{2\pi}\,\rho^5 (2\rho^2 u)^{-5/2} = \tfrac{3\sqrt\pi}{4} u^{-5/2}$ and the
+second is $-\tfrac32 \sqrt{2\pi}\,(2u)^{-5/2} = -\tfrac{3\sqrt\pi}{8} u^{-5/2}$,
+so $T''(\sigma^2) = \tfrac{3\sqrt\pi}{8} u^{-5/2}$ and
+$\kappa = \tfrac{3\sqrt\pi}{16} u^{-5/2}$.
+\end{proof}
+
+Consequently $\beta_m = 2\kappa(\va_m^\top \hSig\, \va_m - \sigma^2) = \Theta(1)$
+exactly when the projected variance is an $\Theta(1)$ distance from $\sigma^2$,
+vanishing smoothly at isotropy. Two remarks. \emph{Bandwidth caveat:} if $\rho$
+is chosen $d$-dependent (e.g.\ to keep the kernel resolving structure as $d$
+grows), $\kappa$ inherits that $d$-dependence and every downstream exponent
+shifts; the scaling set is then $(\lambda, M, d, \rho)$. \emph{Collapse is a
+repeller:} at exact collapse ($s_j \equiv 0$) the per-sample gradient vanishes,
+a critical point --- but the population force pushes the projected variance back
+toward $\sigma^2$, so collapse is unstable for the flow, consistent with
+\lejepa{} training stably without stop-gradient or EMA.
+
+\section{Simulation details}
+\label{app:simcode}
+
+The reference implementation below reproduces every quantity reported in
+\cref{sec:simulation}. Statistics are averaged over $N$ independent draws of the
+sketch directions; $\E{}{\mP}$ is evaluated in closed form via
+\eqref{eq:sphmoments} rather than by Monte Carlo. The full script (including the
+sweep grids and the figure generation) is provided with the source.
+
+\begin{verbatim}
+import numpy as np
+rng = np.random.default_rng(123)
+kappa, sig2 = 1.0, 1.0
+
+def make_G(d, r, kind, delta=1.0):
+    # diagonal of the anisotropy gap G
+    g = np.zeros(d)
+    if kind == "traceless":            # trace-matched shape perturbation
+        g[:r] = delta
+        g -= delta * r / d
+    else:                              # collapse: zero variance in r dims
+        g[:r] = -sig2
+    return g
+
+def EP_diag(d, gdiag):
+    # exact E[P] via the spherical fourth-moment identity
+    Sig = sig2 + gdiag
+    return 2*kappa*((2*Sig + Sig.sum())/(d*(d+2)) - sig2/d)
+
+def stats(d, M, gdiag, N=60):
+    EPd = EP_diag(d, gdiag)
+    EP_tf = EPd - EPd.mean()
+    sr, fl, inner = [], [], []
+    G_tf = gdiag - gdiag.mean()
+    for _ in range(N):
+        A = rng.standard_normal((d, M))
+        A /= np.linalg.norm(A, axis=0, keepdims=True)   # a_m ~ Unif(S^{d-1})
+        q = np.einsum('dm,dm->m', A, gdiag[:, None]*A)  # a^T G a
+        beta = 2*kappa*q
+        P = (A*beta) @ A.T / M
+        sr.append((np.linalg.norm(P,'fro')/np.linalg.norm(P,2))**2)
+        fl.append(np.linalg.norm(P - np.diag(EPd), 'fro'))
+        inner.append(np.sum(np.diag(P) * G_tf))         # <P, G_tf>_F
+    snr = np.linalg.norm(EP_tf) / np.mean(fl)
+    relstd = np.std(inner) / abs(np.mean(inner))
+    return np.mean(sr), snr, relstd
+\end{verbatim}
+
+\section{First steps toward the concentration bound}
+\label{app:concentration}
+
+This appendix records the two pieces of the concentration program
+(\cref{rem:heuristic}) that are already rigorous, or rigorous modulo a standard
+Gaussian approximation: the concentration of the \emph{useful scalar component}
+of $\mP$, and a matrix-Bernstein \emph{upper} bound on the fluctuation
+$\norm{\mP - \E{}{\mP}}_*$. Throughout, $\mG$ is fixed (the bounds are
+conditional on the current training state) and the randomness is over the sketch
+directions $\va_m \overset{\text{iid}}{\sim} \Unif(\sphere^{d-1})$.
+
+\begin{proposition}[Concentration of the useful component; trace-matched case]
+\label{prop:scalar}
+Let $\trace\mG = 0$, so $\mG_\tf = \mG$, and write
+$q_m \coloneqq \va_m^\top \mG\, \va_m$, so that
+$\langle \mP, \mG_\tf \rangle_F = \tfrac{2\kappa}{M} \sum_{m=1}^M q_m^2$.
+Then, exactly,
+\[
+    \E{}{\langle \mP, \mG_\tf \rangle_F}
+    = \frac{4\kappa\, \norm{\mG}_F^2}{d(d+2)},
+\]
+and under the large-$d$ Gaussian approximation
+$q \approx \normal(0, \tau^2)$ with $\tau^2 = 2\norm{\mG}_F^2/d^2$,
+\[
+    \frac{\operatorname{std}\big( \langle \mP, \mG_\tf \rangle_F \big)}
+         {\E{}{\langle \mP, \mG_\tf \rangle_F}}
+    = \sqrt{\frac{2}{M}}\, \big(1 + o(1)\big).
+\]
+\end{proposition}
+
+\begin{proof}
+The mean is \cref{lem:drift} paired with the exact spherical moment
+$\E{}{q^2} = \big( 2\norm{\mG}_F^2 + (\trace\mG)^2 \big)/(d(d+2))
+= 2\norm{\mG}_F^2/(d(d+2))$. For the fluctuation: the $q_m^2$ are i.i.d., so
+$\Var{}{\langle\mP,\mG_\tf\rangle_F} = \tfrac{4\kappa^2}{M}\Var{}{q^2}$. Under
+the Gaussian approximation, $\E{}{q^4} = 3\tau^4$, hence
+$\Var{}{q^2} = 2\tau^4 = 2\,\E{}{q^2}^2 (1+o(1))$, and the ratio is
+$\sqrt{2/M}\,(1+o(1))$.
+\end{proof}
+
+The prediction $\sqrt{2/M}$ is confirmed numerically ($0.34$ measured vs.\
+$0.35$ predicted at $M = 16$; \cref{sec:simulation}). Replacing the Gaussian
+approximation by a non-asymptotic bound (e.g.\ via the exact spherical
+eighth moment, or Hanson--Wright for $\va^\top\mG\va$) is routine but deferred.
+
+\begin{proposition}[Fluctuation upper bound via matrix Bernstein]
+\label{prop:bernstein}
+Let $b_G \coloneqq 2\kappa \norm{\mG}_*$, so that $|\beta_m| \le b_G$ almost
+surely. Then for any $\delta \in (0,1)$, with probability at least $1 - \delta$,
+\[
+    \norm{\mP - \E{}{\mP}}_*
+    \;\le\;
+    b_G \left[
+        \sqrt{\frac{2 \ln(2d/\delta)}{M d}}
+        \;+\;
+        \frac{4 \ln(2d/\delta)}{3M}
+    \right].
+\]
+\end{proposition}
+
+\begin{proof}
+Write $\mP - \E{}{\mP} = \sum_{m=1}^M \mX_m$ with
+$\mX_m \coloneqq \tfrac1M \big( \beta_m \va_m\va_m^\top -
+\E{}{\beta\, \va\va^\top} \big)$, i.i.d.\ and zero-mean. Each summand is bounded:
+$\norm{\beta_m \va_m\va_m^\top}_* = |\beta_m| \le b_G$ and
+$\norm{\E{}{\beta\,\va\va^\top}}_* \le \E{}{|\beta|} \le b_G$, so
+$\norm{\mX_m}_* \le 2 b_G / M \eqqcolon R$. For the variance parameter, using
+$\E{}{(\mY - \E{}{\mY})^2} \preceq \E{}{\mY^2}$ with
+$\mY = \tfrac1M \beta\,\va\va^\top$ and $(\va\va^\top)^2 = \va\va^\top$:
+\[
+    \E{}{\mX_m^2}
+    \preceq \frac{1}{M^2}\, \E{}{\beta^2 \va\va^\top}
+    \preceq \frac{b_G^2}{M^2}\, \E{}{\va\va^\top}
+    = \frac{b_G^2}{M^2 d}\, \mI,
+\]
+so $v \coloneqq \norm{\sum_m \E{}{\mX_m^2}}_* \le b_G^2/(Md)$. Matrix Bernstein
+\citep[Thm.~6.1.1]{tropp2015} gives, for all $t \ge 0$,
+$\Pr\big( \norm{\sum_m \mX_m}_* \ge t \big) \le
+2d \exp\big( -\tfrac{t^2/2}{v + Rt/3} \big)$, and inverting the tail at level
+$\delta$ yields $t \le \sqrt{2 v \ln(2d/\delta)} + \tfrac{2R}{3}\ln(2d/\delta)$,
+which is the claim.
+\end{proof}
+
+\begin{remark}[Reading the two terms]
+\label{rem:bulkspike}
+The bound has the bulk/spike structure seen numerically
+(\cref{sec:simulation}): a Gaussian-type term $\sim b_G\sqrt{\ln d/(Md)}$ and a
+single-direction spike term $\sim b_G \ln d/M$, with crossover at
+$M \asymp d \ln d$. For $M \lesssim d\ln d$ the spike dominates --- the
+per-step operator norm is set by the largest single sensitivity, which is the
+rigorous (upper-bound) half of the claim that raising $\etasig$ amplifies the
+noise spike rather than the coherent signal. What is still missing for a
+two-sided theorem is the matching \emph{lower} bound on
+$\norm{\mP - \E{}{\mP}}_*$ (which would also justify the eigenvalue-perturbation
+step behind \eqref{eq:srank}), and a version of the variance parameter $v$ sharp
+enough to expose the $\trace\mG$ dependence of \cref{rem:tworegimes}.
+\end{remark}

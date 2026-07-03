@@ -165,9 +165,20 @@ def linear_probe(feats_tr, y_tr, feats_te, y_te, device, num_classes, steps=500)
 def run_config(d, lam, seed, n, Xtr, Ytr, Xte, Yte, args, device, num_classes):
     torch.manual_seed(seed * 7919 + d * 13 + n)
     model = MLP(3 * 28 * 28, n, d, args.depth, args.parametrization).to(device)
-    opt = torch.optim.SGD(model.param_groups(args.lr), momentum=0.9)
     N = args.n_ssl
     Xs = torch.from_numpy(Xtr[:N]).to(device)
+    if args.calibrate_scale:
+        # trace-match the embedding at init: one forward batch, rescale the
+        # output layer by a scalar so tr(Sigma-hat) = d * sigma^2. Removes the
+        # low-ceiling warmup phase (rem:warmupLR); muP lr scalings untouched.
+        with torch.no_grad():
+            z0 = model(center_view(Xs[:512]))
+            z0 = z0 - z0.mean(0, keepdim=True)
+            tr0 = (z0 ** 2).mean(0).sum().item()
+            last = [m for m in model.f if isinstance(m, nn.Linear)][-1]
+            last.weight.mul_(np.sqrt(d / max(tr0, 1e-30)))
+    opt = torch.optim.SGD(model.param_groups(args.lr), momentum=0.9)
+    pred = sig = torch.tensor(float("nan"))
     for step in range(args.steps):
         idx = torch.randint(0, N, (args.batch,), device=device)
         v1, v2 = two_views(Xs[idx])
@@ -193,7 +204,8 @@ def run_config(d, lam, seed, n, Xtr, Ytr, Xte, Yte, args, device, num_classes):
     acc = linear_probe(f_tr, y_tr, f_te, y_te, device, num_classes)
     return dict(d=d, lam=lam, seed=seed, n=n, batch=args.batch,
                 dataset=args.dataset, depth=args.depth,
-                param=args.parametrization, lr=args.lr, steps=args.steps,
+                param=args.parametrization, calib=args.calibrate_scale,
+                lr=args.lr, steps=args.steps,
                 acc=acc, r_eff=r_eff, trace=tr, pred=pred.item(),
                 sig=sig.item(), collapsed=collapsed)
 
@@ -208,6 +220,9 @@ def main():
                    help="fixed backbone width (overrides gamma; theory: lambda* ~ sqrt(d))")
     p.add_argument("--depth", type=int, default=4, help="number of Linear layers")
     p.add_argument("--parametrization", choices=["mup", "standard"], default="mup")
+    p.add_argument("--calibrate-scale", action="store_true",
+                   help="rescale output layer at init so tr(Sigma) = d*sigma^2 "
+                        "(removes the init-scale warmup phase under muP init)")
     p.add_argument("--dataset", choices=["cifar10", "cifar100"], default="cifar10")
     p.add_argument("--steps", type=int, default=2500)
     p.add_argument("--batch", type=int, default=256)
@@ -234,7 +249,7 @@ def main():
     def key(r):
         return (r["d"], r["lam"], r["seed"], r.get("n", -1), r.get("batch", 256),
                 r.get("dataset", "cifar10"), r.get("depth", 3),
-                r.get("param", "standard"))
+                r.get("param", "standard"), r.get("calib", False))
     done = {key(r) for r in results}
 
     for seed in range(args.seeds):
@@ -243,7 +258,8 @@ def main():
             for lam in args.lambdas:
                 cfg = dict(d=d, lam=lam, seed=seed, n=n, batch=args.batch,
                            dataset=args.dataset, depth=args.depth,
-                           param=args.parametrization)
+                           param=args.parametrization,
+                           calib=args.calibrate_scale)
                 if key(cfg) in done:
                     continue
                 t0 = time.time()

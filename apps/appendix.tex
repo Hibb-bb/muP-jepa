@@ -139,6 +139,80 @@ $\max_m|\beta_m| = \tilde\Theta(\check g/\sqrt d)$ (\cref{rem:tworegimes}(ii))
 yields the second.
 \end{proof}
 
+\begin{proof}[Proof sketch of \cref{lem:pathgeneric}]
+\emph{Upper bound.} Submultiplicativity telescopes:
+$\norm{\mJ_\ell}_* \le \prod_{k > \ell} \norm{\mW_k}_*
+= \prod_{k>\ell} \Theta(\sqrt{n_k/n_{k-1}}) = \Theta(\sqrt{d/n_\ell})$, with
+constants compounding as $C^{L-\ell} = \Theta(1)$ at fixed depth.
+
+\emph{Lower bound.} By \eqref{eq:des-scaling}, realized features satisfy
+$\norm{\vh_\ell}_2 = \Theta(\sqrt{n_\ell})$ and
+$\norm{\vz}_2 = \norm{\mJ_\ell \vh_\ell}_2 = \Theta(\sqrt d)$, so
+$\norm{\mJ_\ell}_* \ge \norm{\mJ_\ell \vh_\ell}_2/\norm{\vh_\ell}_2
+= \Theta(\sqrt{d/n_\ell})$: the top scale is attained on the feature subspace.
+
+\emph{Stable rank.} Since $\mZ = \mJ_\ell \mH_\ell$, the embedding covariance is
+$\hSig = \mJ_\ell \big( \tfrac1B \mLambda_\ell \big) \mJ_\ell^\top$. Under (b)
+and the generic-batch assumption, $\tfrac1B \mLambda_\ell$ acts as
+$\Theta(1)\cdot$(feature scale) on the explored subspace, so
+$\hSig \asymp \mJ_\ell \mJ_\ell^\top$ up to $\Theta(1)$ conditioning factors.
+At the fixed point (c), $\hSig = \Theta(\sigma^2)\mI_d$ forces
+$\mJ_\ell\mJ_\ell^\top$ to have $\Theta(d)$ comparable eigenvalues, i.e.\
+$\srank(\mJ_\ell) = \Theta(d)$. Under the weaker hypothesis
+$\reff(\hSig) = \Theta(d)$ only, the elementary inequalities
+$\srank(\mJ) \le \reff(\mJ\mJ^\top) \le \srank(\mJ)^2$ give
+$\srank(\mJ_\ell) = \Omega(\sqrt d)$.
+
+\emph{Initialization.} At \muP{} init, $\mJ_\ell$ is a product of $L - \ell$
+independent random matrices at spectral scale $\Theta(\sqrt{n_k/n_{k-1}})$. The
+stable rank of such a product is $\Theta(d)$ with high probability at fixed
+depth: each factor's squared-Frobenius mass is spread over $\Theta(\min(n_k,
+n_{k-1}))$ directions, and stable rank is controlled by the bulk of the
+spectrum, not the smallest singular values, so it survives the product with a
+depth-dependent constant (confirmed numerically: $\srank(\mJ_\ell)/d \in
+[0.18, 0.36]$, flat over $d \in [64, 1024]$; \cref{sec:layerwise}).
+\end{proof}
+
+\begin{proof}[Derivation of \cref{prop:gradnormL}]
+By \eqref{eq:sandwich},
+$\nabla_{\mW_\ell}\Lsig = \tfrac{2}{BM} \sum_m \beta_m\,
+\va_m^{(\ell)} \big(\vv_m^{(\ell)}\big)^\top$ with
+$\va_m^{(\ell)} = \mJ_\ell^\top \va_m$ and
+$\vv_m^{(\ell)} = \mLambda_{\ell-1} \mJ_{\ell-1}^\top \va_m$ (using
+$\mJ_{\ell-1} = \mJ_\ell \mW_\ell$). By \cref{lem:pathgeneric},
+$\E{\va}{\norm{\mJ_\ell^\top\va}_2^2} = \norm{\mJ_\ell}_F^2/d =
+\Theta(d/n_\ell)$, and the normalized pulled-back sketches remain
+near-orthogonal (pairwise overlaps $O(1/\sqrt d)$, since
+$\srank(\mJ_\ell) = \Theta(d)$), so the max-term law of \eqref{eq:srank}
+applies:
+$\norm{\nabla_{\mW_\ell}\Lsig}_* = (1+o(1))\, \tfrac{2}{BM}
+\max_m |\beta_m|\, \norm{\va_m^{(\ell)}}_2 \norm{\vv_m^{(\ell)}}_2$.
+For the right factors, exactly as in the final-layer derivation but with
+$\mJ_{\ell-1}$ in place of $\mW_L$,
+\[
+    \E{\va}{\norm{\mLambda_{\ell-1} \mJ_{\ell-1}^\top \va}_2^2}
+    = \frac{\trace(\mJ_{\ell-1} \mLambda_{\ell-1}^2 \mJ_{\ell-1}^\top)}{d}
+    = \Theta\!\left( \frac{\norm{\mJ_{\ell-1}}_F^2}{n_{\ell-1}} \cdot
+        \frac{\trace(\mLambda_{\ell-1}^2)}{d} \right)
+    = \Theta\!\left( \frac{d B (n_{\ell-1}+B)}{n_{\ell-1}} \right),
+\]
+using layer-wise genericity (\cref{ass:generic}(ii)--(iii)) and
+$\norm{\mJ_{\ell-1}}_F^2 = \Theta(d^2/n_{\ell-1})$. Multiplying the three
+factors and inserting $\max_m|\beta_m| = \tilde\Theta(\check g/\sqrt d)$
+(trace-matched regime) gives
+\[
+    \norm{\nabla_{\mW_\ell}\Lsig}_*
+    = \tilde\Theta\!\left( \frac{1}{BM} \cdot \frac{\check g}{\sqrt d} \cdot
+        \sqrt{\frac{d}{n_\ell}} \cdot
+        \sqrt{\frac{d B (n_{\ell-1}+B)}{n_{\ell-1}}} \right)
+    = \tilde\Theta\!\left( \frac{\check g}{M}
+        \sqrt{\frac{d\,(n_{\ell-1}+B)}{n_\ell\, n_{\ell-1}\, B}} \right),
+\]
+which is \eqref{eq:gradnormL}. (The same $\va_m$ enters both factors through
+nested maps; the induced correlation affects constants only, not the scale.)
+At $\ell = L$: $n_L = d$ and $\mJ_L = \mI$ recover \eqref{eq:gradnorm}.
+\end{proof}
+
 \section{First steps toward the concentration bound}
 \label{app:concentration}
 

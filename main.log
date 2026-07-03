@@ -1,4 +1,4 @@
-This is pdfTeX, Version 3.141592653-2.6-1.40.27 (TeX Live 2025) (preloaded format=pdflatex 2025.3.8)  2 JUL 2026 18:25
+This is pdfTeX, Version 3.141592653-2.6-1.40.27 (TeX Live 2025) (preloaded format=pdflatex 2025.3.8)  2 JUL 2026 21:16
 entering extended mode
  restricted \write18 enabled.
  %&-line parsing enabled.
@@ -1423,13 +1423,28 @@ Package pdftex.def Info: figures/exponent_check.pdf  used on input line 25.
 LaTeX Font Warning: Font shape `T1/lmr/m/scit' undefined
 (Font)              using `T1/lmr/m/scsl' instead on input line 85.
 
+
+LaTeX Font Warning: Font shape `T1/lmr/m/scit' undefined
+(Font)              using `T1/lmr/m/scsl' instead on input line 140.
+
+
+
+[10]
+
+LaTeX Font Warning: Font shape `T1/lmr/m/scit' undefined
+(Font)              using `T1/lmr/m/scsl' instead on input line 205.
+
+
+LaTeX Font Warning: Font shape `T1/lmr/m/scit' undefined
+(Font)              using `T1/lmr/m/scsl' instead on input line 207.
+
 ) (./main.bbl (./main.brf)
 \tf@brf=\write5
 \openout5 = `main.brf'.
 
 )
 
-[10] (./apps/appendix.tex
+[11] (./apps/appendix.tex
 LaTeX Font Info:    External font `lmex10' loaded for size
 (Font)              <12> on input line 1.
 
@@ -1439,18 +1454,24 @@ LaTeX Font Warning: Font shape `T1/lmr/m/scit' undefined
 
 
 
-[11]
+[12]
+Underfull \hbox (badness 1460) in paragraph at lines 143--147
+[]\T1/lmr/m/it/10 (+20) Upper bound. \T1/lmr/m/n/10 (+20) Sub-mul-ti-plica-tiv-
+ity tele-scopes: $[][] \OMS/lmsy/m/n/10 ^^T [][] [][] \OT1/lmr/m/n/10 (+20) =
+ []
+
+
+
+[13]
 
 LaTeX Font Warning: Font shape `T1/lmr/m/scit' undefined
-(Font)              using `T1/lmr/m/scsl' instead on input line 164.
+(Font)              using `T1/lmr/m/scsl' instead on input line 238.
 
 
 
-[12]
+[14])
 
-[13])
-
-[14] (./main.aux)
+[15] (./main.aux)
  ***********
 LaTeX2e <2024-11-01> patch level 2
 L3 programming layer <2025-01-18>
@@ -1462,14 +1483,14 @@ LaTeX Font Warning: Some font shapes were not available, defaults substituted.
 Package rerunfilecheck Info: File `main.out' has not changed.
 (rerunfilecheck)             Checksum: D41D8CD98F00B204E9800998ECF8427E;0.
 Package rerunfilecheck Info: File `main.brf' has not changed.
-(rerunfilecheck)             Checksum: CF9CDF7110DBCADA3C3AEB29C0BFA0FB;573.
+(rerunfilecheck)             Checksum: 3ACBFA7FF6EE3EE3A91A90D75789EC91;573.
  ) 
 Here is how much of TeX's memory you used:
- 33970 strings out of 473190
- 647133 string characters out of 5715801
- 1059448 words of memory out of 5000000
- 56138 multiletter control sequences out of 15000+600000
- 683894 words of font info for 267 fonts, out of 8000000 for 9000
+ 34018 strings out of 473190
+ 647764 string characters out of 5715801
+ 1066818 words of memory out of 5000000
+ 56152 multiletter control sequences out of 15000+600000
+ 685331 words of font info for 280 fonts, out of 8000000 for 9000
  1141 hyphenation exceptions out of 8191
  113i,14n,115p,1001b,720s stack positions out of 10000i,1000n,20000p,200000b,200000s
 
@@ -1506,10 +1527,10 @@ al/texlive/2025/texmf-dist/fonts/type1/public/amsfonts/symbols/msam10.pfb></usr
 /local/texlive/2025/texmf-dist/fonts/type1/public/amsfonts/symbols/msbm10.pfb><
 /usr/local/texlive/2025/texmf-dist/fonts/type1/public/amsfonts/symbols/msbm7.pf
 b>
-Output written on main.pdf (14 pages, 552189 bytes).
+Output written on main.pdf (15 pages, 567371 bytes).
 PDF statistics:
- 616 PDF objects out of 1000 (max. 8388607)
- 471 compressed objects within 5 object streams
- 114 named destinations out of 1000 (max. 500000)
+ 654 PDF objects out of 1000 (max. 8388607)
+ 507 compressed objects within 6 object streams
+ 122 named destinations out of 1000 (max. 500000)
  69138 words of extra memory for PDF output out of 74296 (max. 10000000)
 

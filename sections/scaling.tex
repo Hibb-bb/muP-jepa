@@ -123,6 +123,103 @@ $\trace\hSig \approx d\sigma^2$; cf.\ \cref{sec:simulation}(iv)) moves training
 into the higher-ceiling regime from the start.
 \end{remark}
 
+\subsection{Beyond the final layer: where \sigreg{} binds}
+\label{sec:layerwise}
+
+The sandwich \eqref{eq:sandwich} localizes all layer dependence in the
+pulled-back sketch $\mP_\ell = \mJ_\ell^\top \mP\, \mJ_\ell$, so extending the
+gradient-norm law to $\ell < L$ requires control of the upper path $\mJ_\ell$.
+Crucially, this control is \emph{not} an independent assumption of the same
+standing as \cref{ass:generic}: it is supplied by \muP{} itself together with
+\sigreg's own fixed point.
+
+\begin{lemma}[Path genericity is self-supplied]
+\label{lem:pathgeneric}
+Fix the depth $L = O(1)$ and suppose that (a) \eqref{eq:cond-scaling} holds at
+every layer, (b) the features satisfy \eqref{eq:des-scaling}, and (c) the
+embedding is at the \sigreg{} fixed point, $\hSig = \Theta(\sigma^2)\,\mI_d$
+(non-collapsed and well-conditioned). Then, for every $\ell$,
+\[
+    \norm{\mJ_\ell}_* = \Theta\big(\sqrt{d/n_\ell}\big),
+    \qquad
+    \srank(\mJ_\ell) = \Theta(d).
+\]
+Both properties also hold at \muP{} initialization with high probability. If (c)
+is weakened to $\reff(\hSig) = \Theta(d)$, the stable-rank conclusion weakens to
+$\srank(\mJ_\ell) = \Omega(\sqrt d)$.
+\end{lemma}
+
+\begin{proof}[Proof sketch]
+The upper bound telescopes by submultiplicativity; the lower bound is forced by
+(b), since $\vz = \mJ_\ell \vh_\ell$ realizes the ratio $\sqrt{d/n_\ell}$ on
+actual features; and (c) forces $\mJ_\ell$ to carry $\Theta(d)$ comparable
+directions since $\hSig = \mJ_\ell \big(\tfrac1B \mLambda_\ell\big)
+\mJ_\ell^\top$. Details and the initialization statement are in
+\cref{app:proofs}.
+\end{proof}
+
+\begin{remark}[A bootstrap, not an assumption]
+\label{rem:bootstrap}
+The hypotheses of \cref{lem:pathgeneric} are precisely what \muP{} training is
+designed to maintain --- (a), (b) --- and what \sigreg{} itself enforces --- (c).
+\sigreg{} thus \emph{manufactures the genericity that its own scaling analysis
+requires}: the regularizer working implies the path is generic, which implies
+the ceiling \eqref{eq:ceiling} and the layer-wise laws below are valid, which
+keeps the regularizer working. The loop fails exactly where it should: near
+collapse, (c) fails, $\srank(\mJ_\ell)$ drops, the pulled-back sketches
+concentrate --- and one is in the low-ceiling warmup regime of
+\cref{rem:warmupLR}. Making this bootstrap a theorem (an invariance argument
+over the training trajectory) is the natural closure of the program, together
+with the weight-norm self-consistency question of \cref{rem:heuristic}.
+\end{remark}
+
+\begin{proposition}[Layer-$\ell$ gradient norm]
+\label{prop:gradnormL}
+Under \cref{ass:generic} (items (ii)--(iv) applied to layer $\ell$'s
+quantities), \cref{lem:pathgeneric}, and $M \ll d$,
+\begin{equation}
+\label{eq:gradnormL}
+    \norm{\nabla_{\mW_\ell} \Lsig}_*
+    = \tilde\Theta\!\left(
+        \frac{\check g}{M}\, \sqrt{\frac{d\,(n_{\ell-1}+B)}{n_\ell\, n_{\ell-1}\, B}}
+    \right)
+    \;\overset{B \le n_{\ell-1}}{=}\;
+    \tilde\Theta\!\left( \frac{\check g}{M}\, \sqrt{\frac{d}{B\, n_\ell}} \right),
+\end{equation}
+with constants depending on the (fixed) depth. At $\ell = L$ ($n_L = d$) this
+recovers \cref{prop:gradnorm}.
+\end{proposition}
+
+\begin{corollary}[Per-layer ceilings: the embedding layer binds]
+\label{cor:layerceil}
+The layer-$\ell$ stability ceiling is
+\begin{equation}
+\label{eq:layerceil}
+    \etasig^{*,\ell}
+    = \frac{\Theta(\sqrt{n_\ell/n_{\ell-1}})}{\norm{\nabla_{\mW_\ell}\Lsig}_*}
+    = \tilde\Theta\!\left( \frac{M\sqrt B}{\check g}\,
+        \frac{n_\ell}{\sqrt{d\, n_{\ell-1}}} \right).
+\end{equation}
+At uniform hidden width $n$, hidden-layer ceilings exceed the final-layer
+ceiling \eqref{eq:ceiling} by the factor $n/d$. Consequently, with the single
+global $\lambda$ that \lejepa{} prescribes, \emph{the embedding layer saturates
+first}: hidden layers operate a factor $d/n$ below their own ceilings, and
+\sigreg's spectral stress concentrates entirely at the final layer ---
+justifying a posteriori the final-layer focus of \cref{cor:ceiling}. A
+per-layer schedule $\lambda_\ell \propto n_\ell / \sqrt{d\, n_{\ell-1}}$ would
+equalize the layers, in direct analogy with \muP's per-layer learning rates.
+\end{corollary}
+
+We verified the layer-wise law on a depth-$4$ deep linear stack ($n = 2d$,
+$B = 2d$, $M = 16$; script archived with the source): the max-term law holds
+under pullback (ratio $1.06$--$1.16$, tightening with $d$); the genericity
+trace identity holds with ratio $1.00$; $\srank(\mJ_\ell)/d$ is flat in $d$ at
+depth-dependent constants ($0.18$--$0.36$) and
+$\norm{\mJ_1}_F^2\, n/d^2 = 2.00$ across $d \in [64, 1024]$;
+$\norm{\nabla_{\mW_1}\Lsig}_* \sqrt d$ is constant for $d \ge 256$ (the
+predicted $d^{-1/2}$ law, with a small-$d$ transient); and the measured
+hidden-to-final ceiling ratio is $2.14$ against the predicted $n/d = 2$.
+
 \begin{remark}[Optimizer caveat]
 \label{rem:adam}
 All of the above is for SGD. Adam normalizes per-coordinate second moments, and a

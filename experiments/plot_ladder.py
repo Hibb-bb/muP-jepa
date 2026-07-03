@@ -85,9 +85,20 @@ def main():
     p.add_argument("--results", default="lambda_ladder_results.json")
     p.add_argument("--out", default="ladder_fig")
     p.add_argument("--sigma2", type=float, default=1.0)
+    p.add_argument("--where", nargs="*", default=[],
+                   help="filter rows by config, e.g. --where dataset=cifar100 "
+                        "param=mup depth=4 batch=256 n=1024")
     args = p.parse_args()
 
     results = json.load(open(args.results))
+    for cond in args.where:
+        k, v = cond.split("=", 1)
+        try:
+            v = float(v) if "." in v else int(v)
+        except ValueError:
+            pass
+        results = [r for r in results if r.get(k) == v]
+        print(f"filter {k}={v}: {len(results)} rows remain")
     print(f"{len(results)} runs, dims: {sorted({r['d'] for r in results})}, "
           f"seeds: {sorted({r['seed'] for r in results})}, "
           f"unstable rows: {sum(is_unstable(r) for r in results)}")

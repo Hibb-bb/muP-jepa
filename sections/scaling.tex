@@ -211,14 +211,30 @@ equalize the layers, in direct analogy with \muP's per-layer learning rates.
 \end{corollary}
 
 We verified the layer-wise law on a depth-$4$ deep linear stack ($n = 2d$,
-$B = 2d$, $M = 16$; script archived with the source): the max-term law holds
-under pullback (ratio $1.06$--$1.16$, tightening with $d$); the genericity
-trace identity holds with ratio $1.00$; $\srank(\mJ_\ell)/d$ is flat in $d$ at
-depth-dependent constants ($0.18$--$0.36$) and
-$\norm{\mJ_1}_F^2\, n/d^2 = 2.00$ across $d \in [64, 1024]$;
-$\norm{\nabla_{\mW_1}\Lsig}_* \sqrt d$ is constant for $d \ge 256$ (the
-predicted $d^{-1/2}$ law, with a small-$d$ transient); and the measured
-hidden-to-final ceiling ratio is $2.14$ against the predicted $n/d = 2$.
+$B = 2d$, $M = 16$; \cref{fig:layerwise}, script archived with the source):
+$\srank(\mJ_\ell)/d$ is flat over $d \in [64, 1024]$ at depth-dependent
+constants ($0.17$--$0.36$), confirming path genericity at initialization; the
+gradient norms follow the predicted $d^{-1/2}$ law at large $d$ (with a
+small-$d$ transient); the genericity trace identity holds with ratio $1.00$;
+the max-term law holds under pullback with ratio converging to $1.01$ at
+$d = 1024$; and the hidden-to-final ceiling ratio is flat at $2.15$--$2.20$
+against the predicted $n/d = 2$.
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\textwidth]{figures/layerwise_check}
+    \caption{Layer-wise verification on a depth-$4$ deep linear stack
+    ($n = B = 2d$, $M = 16$).
+    \textbf{(a)} $\srank(\mJ_\ell)/d$ at \muP{} initialization is flat in $d$
+    for all path lengths (\cref{lem:pathgeneric}).
+    \textbf{(b)} Hidden- and final-layer gradient norms against the predicted
+    $d^{-1/2}$ law \eqref{eq:gradnormL}.
+    \textbf{(c)} The hidden-to-final stability-ceiling ratio is flat at the
+    predicted $n/d = 2$: the embedding layer binds (\cref{cor:layerceil}).
+    \textbf{(d)} The max-term law survives the pullback, with ratio
+    converging to one.}
+    \label{fig:layerwise}
+\end{figure}
 
 \begin{remark}[Optimizer caveat]
 \label{rem:adam}

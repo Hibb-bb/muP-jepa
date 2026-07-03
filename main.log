@@ -1,4 +1,4 @@
-This is pdfTeX, Version 3.141592653-2.6-1.40.27 (TeX Live 2025) (preloaded format=pdflatex 2025.3.8)  3 JUL 2026 13:08
+This is pdfTeX, Version 3.141592653-2.6-1.40.27 (TeX Live 2025) (preloaded format=pdflatex 2025.3.8)  3 JUL 2026 14:11
 entering extended mode
  restricted \write18 enabled.
  %&-line parsing enabled.
@@ -1443,23 +1443,40 @@ File: figures/layerwise_check.pdf Graphic file (type pdf)
 <use figures/layerwise_check.pdf>
 Package pdftex.def Info: figures/layerwise_check.pdf  used on input line 225.
 (pdftex.def)             Requested size: 469.75499pt x 365.37524pt.
-) (./main.bbl (./main.brf)
+) (./sections/experiment.tex
+LaTeX Font Info:    External font `lmex10' loaded for size
+(Font)              <12> on input line 1.
+<figures/ladder_fig.pdf, id=401, 722.7pt x 578.16pt>
+File: figures/ladder_fig.pdf Graphic file (type pdf)
+<use figures/ladder_fig.pdf>
+Package pdftex.def Info: figures/ladder_fig.pdf  used on input line 24.
+(pdftex.def)             Requested size: 469.75499pt x 375.80836pt.
+
+
+[11]
+Underfull \vbox (badness 10000) has occurred while \output is active []
+
+
+
+[12 <./figures/layerwise_check.pdf>]) (./main.bbl (./main.brf)
 \tf@brf=\write5
 \openout5 = `main.brf'.
 
-)
 
-[11] (./apps/appendix.tex
-LaTeX Font Info:    External font `lmex10' loaded for size
-(Font)              <12> on input line 1.
+Underfull \vbox (badness 10000) has occurred while \output is active []
 
+
+
+[13 <./figures/ladder_fig.pdf>])
+
+[14] (./apps/appendix.tex
 
 LaTeX Font Warning: Font shape `T1/lmr/m/scit' undefined
 (Font)              using `T1/lmr/m/scsl' instead on input line 33.
 
 
 
-[12 <./figures/layerwise_check.pdf>]
+[15]
 Underfull \hbox (badness 1460) in paragraph at lines 143--147
 []\T1/lmr/m/it/10 (+20) Upper bound. \T1/lmr/m/n/10 (+20) Sub-mul-ti-plica-tiv-
 ity tele-scopes: $[][] \OMS/lmsy/m/n/10 ^^T [][] [][] \OT1/lmr/m/n/10 (+20) =
@@ -1467,18 +1484,16 @@ ity tele-scopes: $[][] \OMS/lmsy/m/n/10 ^^T [][] [][] \OT1/lmr/m/n/10 (+20) =
 
 
 
-[13]
+[16]
 
 LaTeX Font Warning: Font shape `T1/lmr/m/scit' undefined
 (Font)              using `T1/lmr/m/scsl' instead on input line 238.
 
 
 
-[14]
+[17])
 
-[15])
-
-[16] (./main.aux)
+[18] (./main.aux)
  ***********
 LaTeX2e <2024-11-01> patch level 2
 L3 programming layer <2025-01-18>
@@ -1490,14 +1505,14 @@ LaTeX Font Warning: Some font shapes were not available, defaults substituted.
 Package rerunfilecheck Info: File `main.out' has not changed.
 (rerunfilecheck)             Checksum: D41D8CD98F00B204E9800998ECF8427E;0.
 Package rerunfilecheck Info: File `main.brf' has not changed.
-(rerunfilecheck)             Checksum: ADF74D14BEA4A30CF2EB760CC93DB1B3;573.
+(rerunfilecheck)             Checksum: BABFF13DAF959FFF857B350FD57F4244;631.
  ) 
 Here is how much of TeX's memory you used:
- 34039 strings out of 473190
- 648234 string characters out of 5715801
- 1062376 words of memory out of 5000000
- 56163 multiletter control sequences out of 15000+600000
- 685696 words of font info for 284 fonts, out of 8000000 for 9000
+ 34082 strings out of 473190
+ 649015 string characters out of 5715801
+ 1068093 words of memory out of 5000000
+ 56181 multiletter control sequences out of 15000+600000
+ 686234 words of font info for 290 fonts, out of 8000000 for 9000
  1141 hyphenation exceptions out of 8191
  113i,14n,115p,1001b,720s stack positions out of 10000i,1000n,20000p,200000b,200000s
 
@@ -1534,10 +1549,10 @@ al/texlive/2025/texmf-dist/fonts/type1/public/amsfonts/symbols/msam10.pfb></usr
 /local/texlive/2025/texmf-dist/fonts/type1/public/amsfonts/symbols/msbm10.pfb><
 /usr/local/texlive/2025/texmf-dist/fonts/type1/public/amsfonts/symbols/msbm7.pf
 b>
-Output written on main.pdf (16 pages, 595532 bytes).
+Output written on main.pdf (18 pages, 632549 bytes).
 PDF statistics:
- 748 PDF objects out of 1000 (max. 8388607)
- 528 compressed objects within 6 object streams
- 124 named destinations out of 1000 (max. 500000)
- 69143 words of extra memory for PDF output out of 74296 (max. 10000000)
+ 857 PDF objects out of 1000 (max. 8388607)
+ 571 compressed objects within 6 object streams
+ 134 named destinations out of 1000 (max. 500000)
+ 69148 words of extra memory for PDF output out of 74296 (max. 10000000)
 

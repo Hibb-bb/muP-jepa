@@ -1,0 +1,82 @@
+\section{The crux experiment: $\lambda^*$ across an embedding-dimension ladder}
+\label{sec:experiment}
+
+The ceiling prescription \eqref{eq:ceiling} makes a falsifiable prediction:
+under proportional scaling ($n = \gamma d$) with SGD, the optimal trade-off
+coefficient $\lambda^*$ is \emph{width-invariant}, while a utility-limited
+optimum would drift (e.g.\ as $\sqrt d$ if set by per-step useful progress;
+\cref{rem:budget}). We test this directly.
+
+\paragraph{Setup.}
+Encoder: 3-layer ReLU MLP with hidden widths $n = 4d$ and embedding dimension
+$d \in \{32, 64, 128, 256\}$, \muP-style fan-in initialization, trained with
+SGD (momentum $0.9$, base learning rate $0.03$) on CIFAR-10 with the \lejepa{}
+objective: a view-prediction loss between two augmentations plus
+$\lambda \Lsig$ with the Epps--Pulley statistic ($M = 16$ fresh directions per
+step, $\sigma^2 = 1$, $\rho = 1$), $2{,}500$ steps at batch size $256$. For each
+$(d, \lambda)$ with $\lambda \in \{0.25, 1, 4, 16, 64\}$ we train $5$ seeds and
+evaluate a linear probe on frozen features, alongside the covariance
+diagnostics $\reff(\hSig)$ and $\trace\hSig$. Scripts and raw results are
+archived with the source.
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\textwidth]{figures/ladder_fig}
+    \caption{The $\lambda^*$-vs-$d$ ladder at proportional width ($n = 4d$,
+    CIFAR-10, 5 seeds).
+    \textbf{(a)} Tuning curves for all $d$ nearly coincide; $\times$ marks
+    cells with unstable seeds.
+    \textbf{(b)} $\lambda^* = 4$ at every $d$ (black), on the flat
+    ceiling-limited prediction (green) and far from the $\sqrt d$
+    budget-limited alternative (red); dots are per-seed argmaxes.
+    \textbf{(c)} Effective rank of the embedding covariance: collapse at small
+    $\lambda$; even at the optimum, $\reff \approx 10 \ll d$.
+    \textbf{(d)} Trace-matching diagnostic: the optimum ($\star$) sits at
+    $\trace\hSig \approx d\sigma^2$ for every $d$.}
+    \label{fig:ladder}
+\end{figure}
+
+\paragraph{Findings.}
+\begin{enumerate}[(i)]
+    \item \emph{$\lambda^*$ is flat: the optimum is ceiling-limited.}
+    The argmax of mean probe accuracy is $\lambda^* = 4$ at every $d$ in the
+    ladder ($18/20$ per-seed argmaxes equal $4$; \cref{fig:ladder}b), over an
+    $8\times$ range of $d$ ($24\times$ in parameters). Indeed the entire
+    tuning curve, not just its argmax, is nearly width-invariant
+    (\cref{fig:ladder}a) --- the transfer behavior that \eqref{eq:ceiling}
+    predicts at proportional width, and direct evidence against the
+    $\sqrt d$ drift of a per-step utility-matched optimum. This offers a
+    mechanistic explanation for \lejepa's reported robustness to its single
+    hyperparameter across scales \citep{balestriero2025lejepa}.
+
+    \item \emph{The instability boundary is $d$-independent.} No run with
+    $\lambda \le 16$ is unstable at any $d$; at $\lambda = 64$ the unstable
+    fraction is $0.4$--$0.8$ at \emph{every} $d$ (divergence, or absorption at
+    total collapse --- reachable by discrete overshoot even though collapse is
+    a repeller of the population flow, \cref{app:ep}, since the
+    \sigreg{} gradient vanishes identically there). A $d$-independent onset is
+    a second, independent signature of the flat ceiling: the same $\lambda$
+    exceeds it at every width.
+
+    \item \emph{Trace-matching coincides with optimality.} At every $d$, the
+    optimum sits where the embedding scale matches the target,
+    $\trace\hSig/(d\sigma^2) = 1.02$--$1.11$ (\cref{fig:ladder}d): the best
+    $\lambda$ is the smallest one that pushes training into the trace-matched,
+    high-ceiling regime of \cref{rem:warmupLR}. Practically, this suggests a
+    probe-free tuning rule --- \emph{choose $\lambda$ by trace matching} ---
+    worth validating at scale.
+
+    \item \emph{The optimum is far from the regularizer's fixed point.} At
+    $\lambda^*$, $\reff(\hSig) \approx 10$ for every $d$ --- roughly the number
+    of classes, and a vanishing fraction of $d$ as $d$ grows
+    (\cref{fig:ladder}c). Downstream-optimal training therefore operates
+    nowhere near full isotropy at these budgets, consistent with the
+    $MT \sim d^2$ covering budget ($T = 2{,}500 < d^2/M$ already at
+    $d = 256$), though we caution that the task's intrinsic rank confounds
+    this reading.
+\end{enumerate}
+
+The pilot is deliberately small (MLP encoder, one dataset, SGD); the decisive
+extensions --- Adam (\cref{rem:adam}), larger scale, and varying $d$ at fixed
+backbone (where \eqref{eq:ceiling} instead predicts
+$\lambda^* \propto \sqrt d$) --- are left to future work.

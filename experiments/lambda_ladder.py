@@ -194,6 +194,18 @@ def run_config(d, lam, seed, n, Xtr, Ytr, Xte, Yte, args, device, num_classes):
         sig = 0.5 * (sigreg(z1, args.M) + sigreg(z2, args.M))
         loss = pred + lam * sig
         opt.zero_grad(); loss.backward(); opt.step()
+    # end-of-training SSL loss, averaged over eval batches (stable, for
+    # loss-vs-lr plots a la TP5; 'pred'/'sig' keep the last train-batch values)
+    with torch.no_grad():
+        ep, es = [], []
+        for _ in range(20):
+            idx = torch.randint(0, N, (args.batch,), device=device)
+            v1, v2 = two_views(Xs[idx])
+            z1, z2 = model(v1), model(v2)
+            ep.append((((z1 - z2) ** 2).sum(dim=1).mean() / d).item())
+            es.append((0.5 * (sigreg(z1, args.M) + sigreg(z2, args.M))).item())
+        eval_pred, eval_sig = float(np.mean(ep)), float(np.mean(es))
+        eval_loss = eval_pred + lam * eval_sig
     with torch.no_grad():
         f_tr = model(center_view(torch.from_numpy(Xtr[:args.n_probe]).to(device)))
         f_te = model(center_view(torch.from_numpy(Xte).to(device)))
@@ -215,7 +227,8 @@ def run_config(d, lam, seed, n, Xtr, Ytr, Xte, Yte, args, device, num_classes):
                 opt=args.optimizer,
                 lr=args.lr, steps=args.steps,
                 acc=acc, r_eff=r_eff, trace=tr, pred=pred.item(),
-                sig=sig.item(), collapsed=collapsed)
+                sig=sig.item(), eval_pred=eval_pred, eval_sig=eval_sig,
+                eval_loss=eval_loss, collapsed=collapsed)
 
 # ---------------------------------------------------------------- main
 def main():

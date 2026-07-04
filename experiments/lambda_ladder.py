@@ -186,7 +186,19 @@ def run_config(d, lam, seed, n, Xtr, Ytr, Xte, Yte, args, device, num_classes):
     else:
         opt = torch.optim.SGD(model.param_groups(args.lr), momentum=0.9)
     pred = sig = torch.tensor(float("nan"))
+    traj = []
+    Xev = torch.from_numpy(Xtr[:2048]).to(device) if args.log_every > 0 else None
+    def snapshot(step):
+        with torch.no_grad():
+            z = model(center_view(Xev))
+            Zc = z - z.mean(0, keepdim=True)
+            S = (Zc.T @ Zc) / Zc.shape[0]
+            t_, f_ = torch.diagonal(S).sum().item(), S.norm().item()
+            re = t_ ** 2 / f_ ** 2 if np.isfinite(f_) and f_ > 0 else float("nan")
+            traj.append([step, float(t_), float(re)])
     for step in range(args.steps):
+        if args.log_every > 0 and step % args.log_every == 0:
+            snapshot(step)
         idx = torch.randint(0, N, (args.batch,), device=device)
         v1, v2 = two_views(Xs[idx])
         z1, z2 = model(v1), model(v2)
@@ -194,6 +206,8 @@ def run_config(d, lam, seed, n, Xtr, Ytr, Xte, Yte, args, device, num_classes):
         sig = 0.5 * (sigreg(z1, args.M) + sigreg(z2, args.M))
         loss = pred + lam * sig
         opt.zero_grad(); loss.backward(); opt.step()
+    if args.log_every > 0:
+        snapshot(args.steps)
     # end-of-training SSL loss, averaged over eval batches (stable, for
     # loss-vs-lr plots a la TP5; 'pred'/'sig' keep the last train-batch values)
     with torch.no_grad():
@@ -228,7 +242,8 @@ def run_config(d, lam, seed, n, Xtr, Ytr, Xte, Yte, args, device, num_classes):
                 lr=args.lr, steps=args.steps,
                 acc=acc, r_eff=r_eff, trace=tr, pred=pred.item(),
                 sig=sig.item(), eval_pred=eval_pred, eval_sig=eval_sig,
-                eval_loss=eval_loss, collapsed=collapsed)
+                eval_loss=eval_loss, collapsed=collapsed,
+                traj=traj if traj else None)
 
 # ---------------------------------------------------------------- main
 def main():
@@ -254,6 +269,9 @@ def main():
     p.add_argument("--M", type=int, default=16)
     p.add_argument("--n_ssl", type=int, default=20000)
     p.add_argument("--n_probe", type=int, default=10000)
+    p.add_argument("--log-every", type=int, default=0,
+                   help="if >0, record (step, trace, r_eff) every K steps on a "
+                        "fixed 2048-sample slice (for isotropization trajectories)")
     p.add_argument("--data-dir", type=str, default="cifar_data")
     p.add_argument("--out", type=str, default="lambda_ladder_results.json")
     args = p.parse_args()

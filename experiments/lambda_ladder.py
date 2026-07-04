@@ -106,7 +106,7 @@ def center_view(x):
 # ---------------------------------------------------------------- model
 class MLP(nn.Module):
     """Depth-L bias-free ReLU MLP: d_in -> n -> ... -> n -> d."""
-    def __init__(self, d_in, n, d, depth, param):
+    def __init__(self, d_in, n, d, depth, param, optimizer="sgd"):
         super().__init__()
         widths = [d_in] + [n] * (depth - 1) + [d]
         layers = []
@@ -121,7 +121,10 @@ class MLP(nn.Module):
                 n_in, n_out = m.in_features, m.out_features
                 if param == "mup":       # spectral init: ||W||_* ~ sqrt(n_out/n_in)
                     s = np.sqrt(n_out / n_in) / (np.sqrt(n_in) + np.sqrt(n_out))
-                    self.lr_mults.append(n_out / n_in)     # SGD: eta_l ~ n_out/n_in
+                    if optimizer == "adamw":   # muP-Adam: eta_l ~ 1/fan_in
+                        self.lr_mults.append(256.0 / n_in)   # normalized so base_lr
+                    else:                                    # is the lr of a 256-fan-in layer
+                        self.lr_mults.append(n_out / n_in)   # SGD: eta_l ~ n_out/n_in
                 else:                    # standard: fan-in init, global lr
                     s = n_in ** -0.5
                     self.lr_mults.append(1.0)
@@ -164,7 +167,8 @@ def linear_probe(feats_tr, y_tr, feats_te, y_te, device, num_classes, steps=500)
 # ---------------------------------------------------------------- one config
 def run_config(d, lam, seed, n, Xtr, Ytr, Xte, Yte, args, device, num_classes):
     torch.manual_seed(seed * 7919 + d * 13 + n)
-    model = MLP(3 * 28 * 28, n, d, args.depth, args.parametrization).to(device)
+    model = MLP(3 * 28 * 28, n, d, args.depth, args.parametrization,
+                args.optimizer).to(device)
     N = args.n_ssl
     Xs = torch.from_numpy(Xtr[:N]).to(device)
     if args.calibrate_scale:
@@ -177,7 +181,10 @@ def run_config(d, lam, seed, n, Xtr, Ytr, Xte, Yte, args, device, num_classes):
             tr0 = (z0 ** 2).mean(0).sum().item()
             last = [m for m in model.f if isinstance(m, nn.Linear)][-1]
             last.weight.mul_(np.sqrt(d / max(tr0, 1e-30)))
-    opt = torch.optim.SGD(model.param_groups(args.lr), momentum=0.9)
+    if args.optimizer == "adamw":
+        opt = torch.optim.AdamW(model.param_groups(args.lr), weight_decay=0.0)
+    else:
+        opt = torch.optim.SGD(model.param_groups(args.lr), momentum=0.9)
     pred = sig = torch.tensor(float("nan"))
     for step in range(args.steps):
         idx = torch.randint(0, N, (args.batch,), device=device)
@@ -205,6 +212,7 @@ def run_config(d, lam, seed, n, Xtr, Ytr, Xte, Yte, args, device, num_classes):
     return dict(d=d, lam=lam, seed=seed, n=n, batch=args.batch,
                 dataset=args.dataset, depth=args.depth,
                 param=args.parametrization, calib=args.calibrate_scale,
+                opt=args.optimizer,
                 lr=args.lr, steps=args.steps,
                 acc=acc, r_eff=r_eff, trace=tr, pred=pred.item(),
                 sig=sig.item(), collapsed=collapsed)
@@ -220,6 +228,9 @@ def main():
                    help="fixed backbone width (overrides gamma; theory: lambda* ~ sqrt(d))")
     p.add_argument("--depth", type=int, default=4, help="number of Linear layers")
     p.add_argument("--parametrization", choices=["mup", "standard"], default="mup")
+    p.add_argument("--optimizer", choices=["sgd", "adamw"], default="sgd",
+                   help="adamw uses muP-Adam per-layer lr (~1/fan_in, normalized "
+                        "to fan_in=256); try base lr ~1e-3..1e-2")
     p.add_argument("--calibrate-scale", action="store_true",
                    help="rescale output layer at init so tr(Sigma) = d*sigma^2 "
                         "(removes the init-scale warmup phase under muP init)")
@@ -249,7 +260,8 @@ def main():
     def key(r):
         return (r["d"], r["lam"], r["seed"], r.get("n", -1), r.get("batch", 256),
                 r.get("dataset", "cifar10"), r.get("depth", 3),
-                r.get("param", "standard"), r.get("calib", False))
+                r.get("param", "standard"), r.get("calib", False),
+                r.get("opt", "sgd"))
     done = {key(r) for r in results}
 
     for seed in range(args.seeds):
@@ -259,7 +271,7 @@ def main():
                 cfg = dict(d=d, lam=lam, seed=seed, n=n, batch=args.batch,
                            dataset=args.dataset, depth=args.depth,
                            param=args.parametrization,
-                           calib=args.calibrate_scale)
+                           calib=args.calibrate_scale, opt=args.optimizer)
                 if key(cfg) in done:
                     continue
                 t0 = time.time()

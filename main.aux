@@ -150,7 +150,7 @@
 \newlabel{sec:layerwise@cref}{{[subsection][3][5]5.3}{[1][10][]10}{}{}{}}
 \newlabel{lem:pathgeneric}{{5}{10}{Path genericity is self-supplied}{lemma.5}{}}
 \newlabel{lem:pathgeneric@cref}{{[lemma][5][]5}{[1][10][]10}{}{}{}}
-\citation{balestriero2025lejepa}
+\citation{yang2023spectral}
 \newlabel{rem:bootstrap}{{6}{11}{A bootstrap, not an assumption}{remark.6}{}}
 \newlabel{rem:bootstrap@cref}{{[remark][6][]6}{[1][11][]11}{}{}{}}
 \newlabel{prop:gradnormL}{{3}{11}{Layer-$\ell $ gradient norm}{proposition.3}{}}
@@ -163,36 +163,42 @@
 \newlabel{eq:layerceil@cref}{{[equation][24][]24}{[1][11][]11}{}{}{}}
 \newlabel{rem:adam}{{7}{11}{Optimizer caveat}{remark.7}{}}
 \newlabel{rem:adam@cref}{{[remark][7][]7}{[1][11][]11}{}{}{}}
+\newlabel{sec:table}{{5.4}{11}{Summary: the \muP {} table for \lejepa }{subsection.5.4}{}}
+\newlabel{sec:table@cref}{{[subsection][4][5]5.4}{[1][11][]11}{}{}{}}
 \newlabel{sec:experiment}{{6}{11}{The crux experiment: $\lambda ^*$ across an embedding-dimension ladder}{section.6}{}}
 \newlabel{sec:experiment@cref}{{[section][6][]6}{[1][11][]11}{}{}{}}
+\citation{balestriero2025lejepa}
 \newlabel{fig:layerwise}{{2}{12}{Layer-wise verification on a depth-$4$ deep linear stack ($n = B = 2d$, $M = 16$). \textbf {(a)} $\srank (\mJ _\ell )/d$ at \muP {} initialization is flat in $d$ for all path lengths (\cref {lem:pathgeneric}). \textbf {(b)} Hidden- and final-layer gradient norms against the predicted $d^{-1/2}$ law \eqref {eq:gradnormL}. \textbf {(c)} The hidden-to-final stability-ceiling ratio is flat at the predicted $n/d = 2$: the embedding layer binds (\cref {cor:layerceil}). \textbf {(d)} The max-term law survives the pullback, with ratio converging to one}{figure.caption.12}{}}
 \newlabel{fig:layerwise@cref}{{[figure][2][]2}{[1][11][]12}{}{}{}}
 \@writefile{brf}{\backcite{balestriero2025lejepa}{{12}{{{(i)}}}{Item.13}}}
 \bibdata{refs}
 \bibcite{balestriero2025lejepa}{{1}{2025}{{Balestriero \& LeCun}}{{Balestriero and LeCun}}}
-\newlabel{fig:ladder}{{3}{13}{The $\lambda ^*$-vs-$d$ ladder at proportional width ($n = 4d$, CIFAR-10, 5 seeds). \textbf {(a)} Tuning curves for all $d$ nearly coincide; $\times $ marks cells with unstable seeds. \textbf {(b)} $\lambda ^* = 4$ at every $d$ (black), on the flat ceiling-limited prediction (green) and far from the $\sqrt d$ budget-limited alternative (red); dots are per-seed argmaxes. \textbf {(c)} Effective rank of the embedding covariance: collapse at small $\lambda $; even at the optimum, $\reff \approx 10 \ll d$. \textbf {(d)} Trace-matching diagnostic: the optimum ($\star $) sits at $\trace \hSig \approx d\sigma ^2$ for every $d$}{figure.caption.14}{}}
-\newlabel{fig:ladder@cref}{{[figure][3][]3}{[1][11][]13}{}{}{}}
 \bibcite{tropp2015}{{2}{2015}{{Tropp}}{{}}}
 \bibcite{yang2023spectral}{{3}{2023}{{Yang et~al.}}{{Yang, Simon, and Bernstein}}}
 \bibstyle{tmlr/tmlr}
-\newlabel{app:ep}{{A}{15}{The Epps--Pulley statistic and the curvature $\kappa $}{appendix.A}{}}
-\newlabel{app:ep@cref}{{[section][1][]A}{[1][15][]15}{}{}{}}
-\newlabel{eq:epclosed}{{25}{15}{The Epps--Pulley statistic and the curvature $\kappa $}{equation.25}{}}
-\newlabel{eq:epclosed@cref}{{[equation][25][]25}{[1][15][]15}{}{}{}}
-\newlabel{lem:kappa}{{6}{15}{Curvature at the target}{lemma.6}{}}
-\newlabel{lem:kappa@cref}{{[lemma][6][]6}{[1][15][]15}{}{}{}}
+\newlabel{tab:prescriptions}{{1}{13}{\muP -style scaling prescriptions for \lejepa {} under SGD. Layer $\ell $ has fan-in $n_{\ell -1}$ and fan-out $n_\ell $; $d = n_L$ is the embedding dimension, $B$ the batch size, $M$ the number of sketch directions, and $\check g = \norm {\mG _\tf }_F/\sqrt d$ the per-direction anisotropy of the current state. Entries in the lower block hold in the trace-matched active regime with $B \le n_{\ell -1}$ and give \emph {scalings only}: absolute values of $\lambda $ are loss-normalization conventions and do not transfer across codebases, while the scalings do. The practical convention-free form of the $\lambda $ rule is trace matching: operate at the $\lambda $ for which $\trace \hSig \approx d\sigma ^2$}{table.caption.13}{}}
+\newlabel{tab:prescriptions@cref}{{[table][1][]1}{[1][11][]13}{}{}{}}
+\@writefile{brf}{\backcite{yang2023spectral}{{13}{1}{table.caption.13}}}
+\newlabel{fig:ladder}{{3}{14}{The $\lambda ^*$-vs-$d$ ladder at proportional width ($n = 4d$, CIFAR-10, 5 seeds). \textbf {(a)} Tuning curves for all $d$ nearly coincide; $\times $ marks cells with unstable seeds. \textbf {(b)} $\lambda ^* = 4$ at every $d$ (black), on the flat ceiling-limited prediction (green) and far from the $\sqrt d$ budget-limited alternative (red); dots are per-seed argmaxes. \textbf {(c)} Effective rank of the embedding covariance: collapse at small $\lambda $; even at the optimum, $\reff \approx 10 \ll d$. \textbf {(d)} Trace-matching diagnostic: the optimum ($\star $) sits at $\trace \hSig \approx d\sigma ^2$ for every $d$}{figure.caption.15}{}}
+\newlabel{fig:ladder@cref}{{[figure][3][]3}{[1][12][]14}{}{}{}}
+\newlabel{app:ep}{{A}{14}{The Epps--Pulley statistic and the curvature $\kappa $}{appendix.A}{}}
+\newlabel{app:ep@cref}{{[section][1][]A}{[1][14][]14}{}{}{}}
+\newlabel{eq:epclosed}{{25}{14}{The Epps--Pulley statistic and the curvature $\kappa $}{equation.25}{}}
+\newlabel{eq:epclosed@cref}{{[equation][25][]25}{[1][14][]14}{}{}{}}
+\newlabel{lem:kappa}{{6}{14}{Curvature at the target}{lemma.6}{}}
+\newlabel{lem:kappa@cref}{{[lemma][6][]6}{[1][14][]14}{}{}{}}
 \newlabel{app:proofs}{{B}{15}{Deferred proofs}{appendix.B}{}}
 \newlabel{app:proofs@cref}{{[section][2][]B}{[1][15][]15}{}{}{}}
+\newlabel{app:concentration}{{C}{16}{First steps toward the concentration bound}{appendix.C}{}}
+\newlabel{app:concentration@cref}{{[section][3][]C}{[1][16][]16}{}{}{}}
+\newlabel{prop:scalar}{{4}{16}{Concentration of the useful component; trace-matched case}{proposition.4}{}}
+\newlabel{prop:scalar@cref}{{[proposition][4][]4}{[1][16][]16}{}{}{}}
 \citation{tropp2015}
-\newlabel{app:concentration}{{C}{17}{First steps toward the concentration bound}{appendix.C}{}}
-\newlabel{app:concentration@cref}{{[section][3][]C}{[1][16][]17}{}{}{}}
-\newlabel{prop:scalar}{{4}{17}{Concentration of the useful component; trace-matched case}{proposition.4}{}}
-\newlabel{prop:scalar@cref}{{[proposition][4][]4}{[1][17][]17}{}{}{}}
 \newlabel{prop:bernstein}{{5}{17}{Fluctuation upper bound via matrix Bernstein}{proposition.5}{}}
 \newlabel{prop:bernstein@cref}{{[proposition][5][]5}{[1][17][]17}{}{}{}}
 \@writefile{brf}{\backcite{tropp2015}{{17}{C}{proposition.5}}}
 \newlabel{rem:bulkspike}{{8}{17}{Reading the two terms}{remark.8}{}}
 \newlabel{rem:bulkspike@cref}{{[remark][8][]8}{[1][17][]17}{}{}{}}
-\newlabel{app:simcode}{{D}{18}{Simulation details}{appendix.D}{}}
-\newlabel{app:simcode@cref}{{[section][4][]D}{[1][17][]18}{}{}{}}
+\newlabel{app:simcode}{{D}{17}{Simulation details}{appendix.D}{}}
+\newlabel{app:simcode@cref}{{[section][4][]D}{[1][17][]17}{}{}{}}
 \gdef \@abspage@last{18}

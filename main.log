@@ -1,4 +1,4 @@
-This is pdfTeX, Version 3.141592653-2.6-1.40.27 (TeX Live 2025) (preloaded format=pdflatex 2025.3.8)  3 JUL 2026 14:11
+This is pdfTeX, Version 3.141592653-2.6-1.40.27 (TeX Live 2025) (preloaded format=pdflatex 2025.3.8)  4 JUL 2026 18:16
 entering extended mode
  restricted \write18 enabled.
  %&-line parsing enabled.
@@ -1443,18 +1443,22 @@ File: figures/layerwise_check.pdf Graphic file (type pdf)
 <use figures/layerwise_check.pdf>
 Package pdftex.def Info: figures/layerwise_check.pdf  used on input line 225.
 (pdftex.def)             Requested size: 469.75499pt x 365.37524pt.
+Package microtype Info: Character `029' is missing
+(microtype)             in font `T1/lmr/m/sc/8'.
+(microtype)             Ignoring protrusion settings for this character.
 ) (./sections/experiment.tex
 LaTeX Font Info:    External font `lmex10' loaded for size
 (Font)              <12> on input line 1.
-<figures/ladder_fig.pdf, id=401, 722.7pt x 578.16pt>
+
+
+[11]
+<figures/ladder_fig.pdf, id=429, 722.7pt x 578.16pt>
 File: figures/ladder_fig.pdf Graphic file (type pdf)
 <use figures/ladder_fig.pdf>
 Package pdftex.def Info: figures/ladder_fig.pdf  used on input line 24.
 (pdftex.def)             Requested size: 469.75499pt x 375.80836pt.
 
-
-[11]
-Underfull \vbox (badness 10000) has occurred while \output is active []
+Underfull \vbox (badness 5008) has occurred while \output is active []
 
 
 
@@ -1462,21 +1466,16 @@ Underfull \vbox (badness 10000) has occurred while \output is active []
 \tf@brf=\write5
 \openout5 = `main.brf'.
 
+)
 
-Underfull \vbox (badness 10000) has occurred while \output is active []
-
-
-
-[13 <./figures/ladder_fig.pdf>])
-
-[14] (./apps/appendix.tex
+[13] (./apps/appendix.tex
 
 LaTeX Font Warning: Font shape `T1/lmr/m/scit' undefined
 (Font)              using `T1/lmr/m/scsl' instead on input line 33.
 
 
 
-[15]
+[14 <./figures/ladder_fig.pdf>]
 Underfull \hbox (badness 1460) in paragraph at lines 143--147
 []\T1/lmr/m/it/10 (+20) Upper bound. \T1/lmr/m/n/10 (+20) Sub-mul-ti-plica-tiv-
 ity tele-scopes: $[][] \OMS/lmsy/m/n/10 ^^T [][] [][] \OT1/lmr/m/n/10 (+20) =
@@ -1484,12 +1483,14 @@ ity tele-scopes: $[][] \OMS/lmsy/m/n/10 ^^T [][] [][] \OT1/lmr/m/n/10 (+20) =
 
 
 
-[16]
+[15]
 
 LaTeX Font Warning: Font shape `T1/lmr/m/scit' undefined
 (Font)              using `T1/lmr/m/scsl' instead on input line 238.
 
 
+
+[16]
 
 [17])
 
@@ -1505,14 +1506,14 @@ LaTeX Font Warning: Some font shapes were not available, defaults substituted.
 Package rerunfilecheck Info: File `main.out' has not changed.
 (rerunfilecheck)             Checksum: D41D8CD98F00B204E9800998ECF8427E;0.
 Package rerunfilecheck Info: File `main.brf' has not changed.
-(rerunfilecheck)             Checksum: BABFF13DAF959FFF857B350FD57F4244;631.
+(rerunfilecheck)             Checksum: 39699BEFD31BDD694D7F866F179C107C;687.
  ) 
 Here is how much of TeX's memory you used:
- 34082 strings out of 473190
- 649015 string characters out of 5715801
- 1068093 words of memory out of 5000000
- 56181 multiletter control sequences out of 15000+600000
- 686234 words of font info for 290 fonts, out of 8000000 for 9000
+ 34107 strings out of 473190
+ 649404 string characters out of 5715801
+ 1064870 words of memory out of 5000000
+ 56193 multiletter control sequences out of 15000+600000
+ 692511 words of font info for 297 fonts, out of 8000000 for 9000
  1141 hyphenation exceptions out of 8191
  113i,14n,115p,1001b,720s stack positions out of 10000i,1000n,20000p,200000b,200000s
 
@@ -1521,38 +1522,39 @@ pdfTeX warning (dest): name{Hfootnote.1} has been referenced but does not exist
 
 </usr/local/texlive/2025/texmf-dist/fonts/type1/public/amsfonts/cm/cmbx10.pfb><
 /usr/local/texlive/2025/texmf-dist/fonts/type1/public/amsfonts/cm/cmbx7.pfb></u
-sr/local/texlive/2025/texmf-dist/fonts/type1/public/amsfonts/cm/cmmib10.pfb></u
-sr/local/texlive/2025/texmf-dist/fonts/type1/public/amsfonts/cmextra/cmmib7.pfb
-></usr/local/texlive/2025/texmf-dist/fonts/type1/public/amsfonts/cmextra/cmmib8
-.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/lm/lmbx10.pfb></usr
-/local/texlive/2025/texmf-dist/fonts/type1/public/lm/lmbxi10.pfb></usr/local/te
-xlive/2025/texmf-dist/fonts/type1/public/lm/lmcsc10.pfb></usr/local/texlive/202
-5/texmf-dist/fonts/type1/public/lm/lmcsco10.pfb></usr/local/texlive/2025/texmf-
-dist/fonts/type1/public/lm/lmex10.pfb></usr/local/texlive/2025/texmf-dist/fonts
-/type1/public/lm/lmmi10.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/pub
-lic/lm/lmmi12.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/lm/lmm
-i5.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/lm/lmmi6.pfb></us
-r/local/texlive/2025/texmf-dist/fonts/type1/public/lm/lmmi7.pfb></usr/local/tex
-live/2025/texmf-dist/fonts/type1/public/lm/lmmi8.pfb></usr/local/texlive/2025/t
-exmf-dist/fonts/type1/public/lm/lmr10.pfb></usr/local/texlive/2025/texmf-dist/f
-onts/type1/public/lm/lmr5.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/p
-ublic/lm/lmr6.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/lm/lmr
-7.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/lm/lmr8.pfb></usr/
-local/texlive/2025/texmf-dist/fonts/type1/public/lm/lmri10.pfb></usr/local/texl
-ive/2025/texmf-dist/fonts/type1/public/lm/lmssbx10.pfb></usr/local/texlive/2025
-/texmf-dist/fonts/type1/public/lm/lmsy10.pfb></usr/local/texlive/2025/texmf-dis
-t/fonts/type1/public/lm/lmsy5.pfb></usr/local/texlive/2025/texmf-dist/fonts/typ
-e1/public/lm/lmsy6.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/l
-m/lmsy7.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/lm/lmsy8.pfb
-></usr/local/texlive/2025/texmf-dist/fonts/type1/public/lm/lmtt10.pfb></usr/loc
-al/texlive/2025/texmf-dist/fonts/type1/public/amsfonts/symbols/msam10.pfb></usr
-/local/texlive/2025/texmf-dist/fonts/type1/public/amsfonts/symbols/msbm10.pfb><
-/usr/local/texlive/2025/texmf-dist/fonts/type1/public/amsfonts/symbols/msbm7.pf
-b>
-Output written on main.pdf (18 pages, 632549 bytes).
+sr/local/texlive/2025/texmf-dist/fonts/type1/public/amsfonts/cm/cmbx8.pfb></usr
+/local/texlive/2025/texmf-dist/fonts/type1/public/amsfonts/cm/cmmib10.pfb></usr
+/local/texlive/2025/texmf-dist/fonts/type1/public/amsfonts/cmextra/cmmib7.pfb><
+/usr/local/texlive/2025/texmf-dist/fonts/type1/public/amsfonts/cmextra/cmmib8.p
+fb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/lm/lmbx10.pfb></usr/l
+ocal/texlive/2025/texmf-dist/fonts/type1/public/lm/lmbx8.pfb></usr/local/texliv
+e/2025/texmf-dist/fonts/type1/public/lm/lmbxi10.pfb></usr/local/texlive/2025/te
+xmf-dist/fonts/type1/public/lm/lmcsc10.pfb></usr/local/texlive/2025/texmf-dist/
+fonts/type1/public/lm/lmcsco10.pfb></usr/local/texlive/2025/texmf-dist/fonts/ty
+pe1/public/lm/lmex10.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public
+/lm/lmmi10.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/lm/lmmi12
+.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/lm/lmmi5.pfb></usr/
+local/texlive/2025/texmf-dist/fonts/type1/public/lm/lmmi6.pfb></usr/local/texli
+ve/2025/texmf-dist/fonts/type1/public/lm/lmmi7.pfb></usr/local/texlive/2025/tex
+mf-dist/fonts/type1/public/lm/lmmi8.pfb></usr/local/texlive/2025/texmf-dist/fon
+ts/type1/public/lm/lmr10.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/pu
+blic/lm/lmr5.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/lm/lmr6
+.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/lm/lmr7.pfb></usr/l
+ocal/texlive/2025/texmf-dist/fonts/type1/public/lm/lmr8.pfb></usr/local/texlive
+/2025/texmf-dist/fonts/type1/public/lm/lmri10.pfb></usr/local/texlive/2025/texm
+f-dist/fonts/type1/public/lm/lmssbx10.pfb></usr/local/texlive/2025/texmf-dist/f
+onts/type1/public/lm/lmsy10.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1
+/public/lm/lmsy5.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/lm/
+lmsy6.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/lm/lmsy7.pfb><
+/usr/local/texlive/2025/texmf-dist/fonts/type1/public/lm/lmsy8.pfb></usr/local/
+texlive/2025/texmf-dist/fonts/type1/public/lm/lmtt10.pfb></usr/local/texlive/20
+25/texmf-dist/fonts/type1/public/amsfonts/symbols/msam10.pfb></usr/local/texliv
+e/2025/texmf-dist/fonts/type1/public/amsfonts/symbols/msbm10.pfb></usr/local/te
+xlive/2025/texmf-dist/fonts/type1/public/amsfonts/symbols/msbm7.pfb>
+Output written on main.pdf (18 pages, 683285 bytes).
 PDF statistics:
- 857 PDF objects out of 1000 (max. 8388607)
- 571 compressed objects within 6 object streams
- 134 named destinations out of 1000 (max. 500000)
- 69148 words of extra memory for PDF output out of 74296 (max. 10000000)
+ 886 PDF objects out of 1000 (max. 8388607)
+ 595 compressed objects within 6 object streams
+ 136 named destinations out of 1000 (max. 500000)
+ 73244 words of extra memory for PDF output out of 74296 (max. 10000000)
 

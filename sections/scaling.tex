@@ -244,3 +244,65 @@ rank-one one; whether Adam's preconditioning cancels or reshapes the
 $d$-suppression (and hence modifies \eqref{eq:ceiling}) is open and possibly
 decisive for practice.
 \end{remark}
+
+\subsection{Summary: the \muP{} table for \lejepa}
+\label{sec:table}
+
+\Cref{tab:prescriptions} collects the scaling prescriptions of this section in
+the style of \muP{} reference tables. The upper block is inherited unchanged
+from the supervised spectral condition and governs the prediction term; the
+lower block has no supervised analogue --- it is the \sigreg-specific column
+that a distributional regularizer adds to the \muP{} recipe.
+
+\begin{table}[t]
+\centering
+\caption{\muP-style scaling prescriptions for \lejepa{} under SGD. Layer
+$\ell$ has fan-in $n_{\ell-1}$ and fan-out $n_\ell$; $d = n_L$ is the embedding
+dimension, $B$ the batch size, $M$ the number of sketch directions, and
+$\check g = \norm{\mG_\tf}_F/\sqrt d$ the per-direction anisotropy of the
+current state. Entries in the lower block hold in the trace-matched active
+regime with $B \le n_{\ell-1}$ and give \emph{scalings only}: absolute values
+of $\lambda$ are loss-normalization conventions and do not transfer across
+codebases, while the scalings do. The practical convention-free form of the
+$\lambda$ rule is trace matching: operate at the $\lambda$ for which
+$\trace\hSig \approx d\sigma^2$.}
+\label{tab:prescriptions}
+\vspace{0.5em}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lll}
+\toprule
+hyperparameter & supervised \muP{} \citep{yang2023spectral} & \lejepa{} (this work) \\
+\midrule
+init.\ std.\ $\sigma_\ell$
+  & $\dfrac{\sqrt{n_\ell/n_{\ell-1}}}{\sqrt{n_{\ell-1}}+\sqrt{n_\ell}}$
+  & inherited unchanged \\[1ex]
+per-layer SGD lr $\eta_\ell$
+  & $\Theta(n_\ell / n_{\ell-1})$
+  & inherited unchanged (for $\Lpred$) \\[0.5ex]
+embedding/readout scale at init
+  & readout initialized small
+  & trace-matched: $\trace\hSig = d\sigma^2$ (\cref{rem:warmupLR}) \\
+\midrule
+$\lambda$ vs.\ width, $n \propto d$
+  & --- & $\Theta(1)$: \textbf{width-invariant} \hfill (\cref{cor:ceiling}) \\
+$\lambda$ vs.\ embedding dim., $n$ fixed
+  & --- & $\Theta(\sqrt d)$ \hfill (\cref{cor:ceiling}) \\
+$\lambda$ vs.\ batch size
+  & --- & $\propto \sqrt B$ \hfill (\cref{prop:gradnorm}) \\
+$\lambda$ vs.\ sketch count
+  & --- & $\propto M$ \hfill (\cref{prop:gradnorm}) \\
+$\lambda$ vs.\ training state
+  & --- & $\propto 1/\check g$: emergent warmup \hfill (\cref{rem:warmupLR}) \\
+per-layer $\lambda_\ell$ (optional)
+  & --- & $\propto n_\ell / \sqrt{d\, n_{\ell-1}}$ \hfill (\cref{cor:layerceil}) \\
+sketch count $M$
+  & --- & grow with scale ($MT \gtrsim d^2$) \hfill (\cref{rem:budget}) \\
+target scale $\sigma$, bandwidth $\rho$
+  & --- & $\Theta(1)$, $d$-independent \hfill (\cref{lem:kappa}) \\
+Adam per-layer lr
+  & $\Theta(1/n_{\ell-1})$
+  & open for \sigreg{} \hfill (\cref{rem:adam}) \\
+\bottomrule
+\end{tabular}
+\end{table}

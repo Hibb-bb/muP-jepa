@@ -25,10 +25,17 @@
 set -u
 
 PY=${PY:-python}
-OUT=${OUT:-tp5_faithful.json}
+DATASET=${DATASET:-cifar100}
+# default output: keep the original filename for cifar100 so existing runs
+# resume; other datasets get their own file (plot panels don't split on
+# dataset, so never mix datasets in one JSON)
+if [ -z "${OUT:-}" ]; then
+  if [ "$DATASET" = "cifar100" ]; then OUT=tp5_faithful.json
+  else OUT=tp5_faithful_${DATASET}.json; fi
+fi
 WIDTHS=${WIDTHS:-"128 256 512 1024 2048 4096 8192"}
 LRS="0.0005 0.001 0.002 0.004 0.008 0.016 0.032 0.064 0.128"
-COMMON="--dataset cifar100 --dims 64 --seeds 2 --steps 4000 --n_ssl 50000 \
+COMMON="--dataset $DATASET --dims 64 --seeds 2 --steps 4000 --n_ssl 50000 \
         --batch 256 --out $OUT"
 
 echo "== arm 1: SP (nothing scaled; lambda=16) =="

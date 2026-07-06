@@ -267,6 +267,10 @@ def main():
     p.add_argument("--gamma", type=int, default=4, help="backbone width n = gamma*d")
     p.add_argument("--fixed-n", type=int, default=None,
                    help="fixed backbone width (overrides gamma; theory: lambda* ~ sqrt(d))")
+    p.add_argument("--widths", type=int, nargs="+", default=None,
+                   help="TP5 mode: sweep these backbone widths n at fixed d "
+                        "(use with a single --dims value; the embedding plays "
+                        "the role of the fixed-dim readout)")
     p.add_argument("--depth", type=int, default=4, help="number of Linear layers")
     p.add_argument("--parametrization", choices=["mup", "standard"], default="mup")
     p.add_argument("--optimizer", choices=["sgd", "adamw"], default="sgd",
@@ -282,7 +286,7 @@ def main():
     p.add_argument("--M", type=int, default=16)
     p.add_argument("--n_ssl", type=int, default=20000)
     p.add_argument("--n_probe", type=int, default=10000)
-    p.add_argument("--probe", choices=["linear", "mlp"], default="linear",
+    p.add_argument("--probe", choices=["linear", "mlp"], default="mlp",
                    help="which probe fills the 'acc' field; both acc_lin and "
                         "acc_mlp are always recorded")
     p.add_argument("--log-every", type=int, default=0,
@@ -308,17 +312,25 @@ def main():
         return (r["d"], r["lam"], r["seed"], r.get("n", -1), r.get("batch", 256),
                 r.get("dataset", "cifar10"), r.get("depth", 3),
                 r.get("param", "standard"), r.get("calib", False),
-                r.get("opt", "sgd"))
+                r.get("opt", "sgd"), r.get("lr", 0.03), r.get("steps", 2500),
+                r.get("probe", "linear"))
     done = {key(r) for r in results}
 
     for seed in range(args.seeds):
         for d in args.dims:
-            n = args.fixed_n if args.fixed_n else args.gamma * d
-            for lam in args.lambdas:
+            if args.widths:
+                n_list = args.widths
+            elif args.fixed_n:
+                n_list = [args.fixed_n]
+            else:
+                n_list = [args.gamma * d]
+            for n in n_list:
+              for lam in args.lambdas:
                 cfg = dict(d=d, lam=lam, seed=seed, n=n, batch=args.batch,
                            dataset=args.dataset, depth=args.depth,
                            param=args.parametrization,
-                           calib=args.calibrate_scale, opt=args.optimizer)
+                           calib=args.calibrate_scale, opt=args.optimizer,
+                           lr=args.lr, steps=args.steps, probe=args.probe)
                 if key(cfg) in done:
                     continue
                 t0 = time.time()
@@ -328,9 +340,14 @@ def main():
                 results.append(r)
                 json.dump(results, open(args.out, "w"), indent=1)
                 print(f"d={d:4d} n={n:5d} lam={lam:7.2f} seed={seed} | "
-                      f"acc={r['acc']:.4f} r_eff={r['r_eff']:6.1f}/{d} "
+                      f"acc={r['acc']:.4f} lin={r['acc_lin']:.4f} "
+                      f"mlp={r['acc_mlp']:.4f} r_eff={r['r_eff']:6.1f}/{d} "
                       f"trace={r['trace']:8.1f} ({r['minutes']:.1f} min)")
 
+    if args.widths:
+        print(f"\n(TP5 widths mode: run plot_tp5.py --results {args.out} "
+              f"for the loss-vs-lr figure)")
+        return
     # ---- summary: lambda* per d for THIS arm's config ----
     sel = [r for r in results
            if r.get("dataset", "cifar10") == args.dataset

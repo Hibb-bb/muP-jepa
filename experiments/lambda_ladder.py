@@ -152,9 +152,19 @@ def sigreg(z, M, sigma2=1.0, rho=1.0):
     return (t_rep + t_att).mean()
 
 # ---------------------------------------------------------------- probe
-def linear_probe(feats_tr, y_tr, feats_te, y_te, device, num_classes, steps=500):
+def eval_probe(feats_tr, y_tr, feats_te, y_te, device, num_classes,
+               kind="linear", steps=500):
+    """kind='linear': single layer (primary metric; matches the linear-readout
+    theory). kind='mlp': one hidden layer of width max(512, d) (robustness
+    check; a stronger probe can partially unfold anisotropy on its own)."""
     ztr = F.normalize(feats_tr, dim=1); zte = F.normalize(feats_te, dim=1)
-    W = nn.Linear(ztr.shape[1], num_classes).to(device)
+    dim = ztr.shape[1]
+    if kind == "mlp":
+        W = nn.Sequential(nn.Linear(dim, max(512, dim)), nn.ReLU(),
+                          nn.Linear(max(512, dim), num_classes)).to(device)
+        steps = max(steps, 800)
+    else:
+        W = nn.Linear(dim, num_classes).to(device)
     opt = torch.optim.Adam(W.parameters(), lr=1e-2, weight_decay=1e-4)
     for _ in range(steps):
         opt.zero_grad()
@@ -234,13 +244,16 @@ def run_config(d, lam, seed, n, Xtr, Ytr, Xte, Yte, args, device, num_classes):
             r_eff, collapsed = tr ** 2 / frob ** 2, False
     y_tr = torch.from_numpy(Ytr[:args.n_probe]).long().to(device)
     y_te = torch.from_numpy(Yte).long().to(device)
-    acc = linear_probe(f_tr, y_tr, f_te, y_te, device, num_classes)
+    acc_lin = eval_probe(f_tr, y_tr, f_te, y_te, device, num_classes, "linear")
+    acc_mlp = eval_probe(f_tr, y_tr, f_te, y_te, device, num_classes, "mlp")
+    acc = acc_mlp if args.probe == "mlp" else acc_lin
     return dict(d=d, lam=lam, seed=seed, n=n, batch=args.batch,
                 dataset=args.dataset, depth=args.depth,
                 param=args.parametrization, calib=args.calibrate_scale,
                 opt=args.optimizer,
                 lr=args.lr, steps=args.steps,
-                acc=acc, r_eff=r_eff, trace=tr, pred=pred.item(),
+                acc=acc, acc_lin=acc_lin, acc_mlp=acc_mlp,
+                r_eff=r_eff, trace=tr, pred=pred.item(),
                 sig=sig.item(), eval_pred=eval_pred, eval_sig=eval_sig,
                 eval_loss=eval_loss, collapsed=collapsed,
                 traj=traj if traj else None)
@@ -269,6 +282,9 @@ def main():
     p.add_argument("--M", type=int, default=16)
     p.add_argument("--n_ssl", type=int, default=20000)
     p.add_argument("--n_probe", type=int, default=10000)
+    p.add_argument("--probe", choices=["linear", "mlp"], default="linear",
+                   help="which probe fills the 'acc' field; both acc_lin and "
+                        "acc_mlp are always recorded")
     p.add_argument("--log-every", type=int, default=0,
                    help="if >0, record (step, trace, r_eff) every K steps on a "
                         "fixed 2048-sample slice (for isotropization trajectories)")

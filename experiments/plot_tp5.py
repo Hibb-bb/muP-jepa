@@ -126,6 +126,55 @@ def main():
             print(f"  {opt}/{param}/{tag or 'default'}: " +
                   "  ".join(f"n={n}:{s:g}" for n, s in zip(widths, stars)))
 
+    # boundary figure: stability edge and lr* vs width, log-log.
+    # This is the discriminator the lr-sweep panels obscure: cor:ceiling at
+    # fixed d predicts slope -1/2 for the fixed-lambda muP arm, slope 0 once
+    # the lambda(n) rule is applied. Boundary = max lr with ALL seeds alive
+    # (grid is 2x-spaced, so each point carries ~1-step resolution).
+    figB, axB = plt.subplots(1, 1, figsize=(6.2, 4.6))
+    cyc = plt.cm.tab10(np.linspace(0, 1, 10))
+    print("\nstability boundary (max lr, all seeds alive) and fitted slopes:")
+    for ci, arm in enumerate(arms):
+        sub = [r for r in rows if arm_of(r) == arm]
+        opt, param, tag = arm
+        widths = sorted({r["n"] for r in sub})
+        lrs = sorted({r["lr"] for r in sub})
+        bound, star = [], []
+        for n in widths:
+            alive_all = [lr for lr in lrs
+                         if all(not dead(r) for r in sub if r["n"] == n and r["lr"] == lr)]
+            bound.append(max(alive_all) if alive_all else np.nan)
+            best, best_v = np.nan, None
+            for lr in lrs:
+                vals = [r[args.metric] for r in sub
+                        if r["n"] == n and r["lr"] == lr and not dead(r)]
+                if not vals:
+                    continue
+                v = np.mean(vals)
+                if best_v is None or (v > best_v if higher_better else v < best_v):
+                    best, best_v = lr, v
+            star.append(best)
+        name = ARM_NAMES.get(arm, f"{opt}/{param}/{tag or 'default'}")
+        axB.plot(widths, bound, "o-", color=cyc[ci], lw=1.6, label=f"{name}: boundary")
+        axB.plot(widths, star, "s--", color=cyc[ci], lw=1.1, ms=4, alpha=0.65,
+                 label=f"{name}: lr*")
+        ok = np.isfinite(np.log(bound))
+        if ok.sum() >= 3:
+            sl = np.polyfit(np.log(np.array(widths)[ok]), np.log(np.array(bound)[ok]), 1)[0]
+            print(f"  {opt}/{param}/{tag or 'default'}: boundary slope {sl:+.2f} "
+                  f"(ceiling law: -0.50 fixed-lambda, 0.00 with lambda(n) rule)")
+    ns = np.array(sorted({r['n'] for r in rows}), dtype=float)
+    axB.plot(ns, 0.032 * np.sqrt(512 / ns), "k:", lw=1,
+             label=r"$\propto n^{-1/2}$ guide")
+    axB.set_xscale("log", base=2); axB.set_yscale("log", base=2)
+    axB.set_xlabel("backbone width $n$"); axB.set_ylabel("learning rate")
+    axB.set_title("stability boundary and optimum vs width (fixed $d$)")
+    axB.legend(fontsize=7)
+    figB.tight_layout()
+    for ext in ("png", "pdf"):
+        figB.savefig(f"{args.out}_boundary.{ext}", dpi=130)
+    print(f"saved {args.out}_boundary.png / .pdf")
+
 
 if __name__ == "__main__":
     main()

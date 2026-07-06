@@ -34,7 +34,9 @@ if [ -z "${OUT:-}" ]; then
   else OUT=tp5_faithful_${DATASET}.json; fi
 fi
 WIDTHS=${WIDTHS:-"128 256 512 1024 2048 4096 8192"}
-LRS="0.0005 0.001 0.002 0.004 0.008 0.016 0.032 0.064 0.128"
+# override for a finer right-arm rendering, e.g. quarter-octave near the
+# boundary: LRS="... 0.008 0.0113 0.016 0.0226 0.032" (resume keeps old cells)
+LRS=${LRS:-"0.0005 0.001 0.002 0.004 0.008 0.016 0.032 0.064 0.128"}
 COMMON="--dataset $DATASET --dims 64 --seeds 2 --steps 4000 --n_ssl 50000 \
         --batch 256 --out $OUT"
 

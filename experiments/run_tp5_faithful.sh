@@ -1,43 +1,67 @@
 #!/usr/bin/env bash
-# Faithful reproduction of the TP5 / microsoft-mup MLP width-transfer figure,
-# adapted to LeJEPA. Protocol matched to mup/examples/MLP/main.py:
+# Faithful TP5 / microsoft-mup width-transfer figure, adapted to LeJEPA.
+# Four lr-sweep arms + one lambda*-shift mini-sweep:
 #
-#   - FIXED embedding d=64 (the analogue of their fixed 10-class readout;
-#     this is the layer whose drift the SP panel is supposed to expose --
-#     our earlier proportional-width run co-scaled it away)
-#   - backbone width ladder n = 128 ... 8192 (64x; theirs was 64..8192)
-#   - dense log2-spaced lr grid (9 points, 2^-11 .. 2^-3)
-#   - LONGER training: full 50k images, 4000 steps @ batch 256 (~20 epochs,
-#     matching their 20 epochs)
-#   - muP arm: spectral init + per-layer lr + trace calibration, lambda=4
-#   - SP arm:  fan-in init, global lr, NO calibration (a true SP baseline),
-#     lambda=16 (its own trace-matched value)
+#   arm 1  SP           : fan-in init, global lr, no calibration, lambda=16
+#   arm 2  muP-classic  : spectral init + per-layer lr + calibration, lambda=4
+#                         -> ablation. cor:ceiling at fixed d says its stable-lr
+#                            boundary shrinks like sqrt(d/n); confirmed in the
+#                            first run (0.032 -> 0.008 over 512 -> 8192 = 4x
+#                            over 16x width = sqrt(16), exact).
+#   arm 3  muP-full @4  : + Table-1 lambda rule, lambda(n) = 4*sqrt(256/n)
+#   arm 4  muP-full @16 : same rule anchored at lambda_ref=16 (SP's lambda, and
+#                         the CIFAR-100 lambda* from the proportional ladder)
+#                         -> both predicted: boundary stops shrinking (~0.032
+#                            at every width) and lr* aligns across widths.
+#   arm 5  lam_star     : direct lambda* shift test. muP+calib, n in {1024,
+#                         8192}, lambda in {1..32}, lr in {0.002, 0.008}.
+#                         Prediction: lambda*(8192)/lambda*(1024)
+#                         = sqrt(1024/8192) ~ 0.35 (about 1.5 grid steps).
 #
-# Resumable: interrupt and rerun freely. ~4-6 A100-hours (n=8192 dominates;
-# drop it from WIDTHS to halve the cost).
+# Protocol matched to mup/examples/MLP: fixed d=64 (readout analogue),
+# n = 128..8192, dense log2 lr grid, full 50k images, 4000 steps (~20 epochs).
+# Resumable: all 252 rows from the first two-arm run are reused untouched;
+# only arms 3-5 actually train (~4 A100-hours; n=8192 rows dominate).
 set -u
 
 PY=${PY:-python}
 OUT=${OUT:-tp5_faithful.json}
 WIDTHS=${WIDTHS:-"128 256 512 1024 2048 4096 8192"}
 LRS="0.0005 0.001 0.002 0.004 0.008 0.016 0.032 0.064 0.128"
-COMMON="--dataset cifar100 --dims 64 --widths $WIDTHS --seeds 2 \
-        --steps 4000 --n_ssl 50000 --batch 256 --out $OUT"
+COMMON="--dataset cifar100 --dims 64 --seeds 2 --steps 4000 --n_ssl 50000 \
+        --batch 256 --out $OUT"
 
-echo "== muP arm (spectral init, per-layer lr, calibrated, lambda=4) =="
+echo "== arm 1: SP (nothing scaled; lambda=16) =="
 for LR in $LRS; do
-  $PY lambda_ladder.py $COMMON --parametrization mup --calibrate-scale \
-    --lambdas 4 --lr $LR
+  $PY lambda_ladder.py $COMMON --widths $WIDTHS --parametrization standard \
+    --lambdas 16 --lr $LR
 done
 
-echo "== SP arm (fan-in init, global lr, NO calibration, lambda=16) =="
+echo "== arm 2: muP-classic (lambda fixed at 4; the ablation) =="
 for LR in $LRS; do
-  $PY lambda_ladder.py $COMMON --parametrization standard \
-    --lambdas 16 --lr $LR
+  $PY lambda_ladder.py $COMMON --widths $WIDTHS --parametrization mup \
+    --calibrate-scale --lambdas 4 --lr $LR
+done
+
+for REF in 4 16; do
+  echo "== arm muP-full: lambda(n) = ${REF}*sqrt(256/n) =="
+  for N in $WIDTHS; do
+    LAM=$($PY -c "print(${REF}*(256/$N)**0.5)")
+    for LR in $LRS; do
+      $PY lambda_ladder.py $COMMON --widths $N --parametrization mup \
+        --calibrate-scale --lambdas $LAM --lr $LR --tag lam_scaled$REF
+    done
+  done
+done
+
+echo "== arm 5: lambda* shift mini-sweep (muP, n=1024 vs 8192) =="
+for LR in 0.002 0.008; do
+  $PY lambda_ladder.py $COMMON --widths 1024 8192 --parametrization mup \
+    --calibrate-scale --lambdas 1 2 4 8 16 32 --lr $LR --tag lam_star
 done
 
 echo "== plotting =="
 $PY plot_tp5.py --results $OUT --out tp5_faithful
-$PY plot_tp5.py --results $OUT --out tp5_faithful_acc --metric acc_lin
+$PY plot_tp5.py --results $OUT --out tp5_faithful_acc --metric acc_mlp
 
 echo "Done. Send back: $OUT, tp5_faithful.png, tp5_faithful_acc.png"

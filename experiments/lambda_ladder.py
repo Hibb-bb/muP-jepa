@@ -250,7 +250,7 @@ def run_config(d, lam, seed, n, Xtr, Ytr, Xte, Yte, args, device, num_classes):
     return dict(d=d, lam=lam, seed=seed, n=n, batch=args.batch,
                 dataset=args.dataset, depth=args.depth,
                 param=args.parametrization, calib=args.calibrate_scale,
-                opt=args.optimizer,
+                opt=args.optimizer, probe=args.probe, tag=args.tag,
                 lr=args.lr, steps=args.steps,
                 acc=acc, acc_lin=acc_lin, acc_mlp=acc_mlp,
                 r_eff=r_eff, trace=tr, pred=pred.item(),
@@ -293,6 +293,9 @@ def main():
                    help="if >0, record (step, trace, r_eff) every K steps on a "
                         "fixed 2048-sample slice (for isotropization trajectories)")
     p.add_argument("--data-dir", type=str, default="cifar_data")
+    p.add_argument("--tag", type=str, default="",
+                   help="free-form arm label recorded in rows and resume keys "
+                        "(lets multiple arms share one JSON without collisions)")
     p.add_argument("--out", type=str, default="lambda_ladder_results.json")
     args = p.parse_args()
 
@@ -313,7 +316,7 @@ def main():
                 r.get("dataset", "cifar10"), r.get("depth", 3),
                 r.get("param", "standard"), r.get("calib", False),
                 r.get("opt", "sgd"), r.get("lr", 0.03), r.get("steps", 2500),
-                r.get("probe", "linear"))
+                r.get("probe", "linear"), r.get("tag", ""))
     done = {key(r) for r in results}
 
     for seed in range(args.seeds):
@@ -330,7 +333,8 @@ def main():
                            dataset=args.dataset, depth=args.depth,
                            param=args.parametrization,
                            calib=args.calibrate_scale, opt=args.optimizer,
-                           lr=args.lr, steps=args.steps, probe=args.probe)
+                           lr=args.lr, steps=args.steps, probe=args.probe,
+                           tag=args.tag)
                 if key(cfg) in done:
                     continue
                 t0 = time.time()

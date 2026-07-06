@@ -2,9 +2,15 @@
 
 Faithful to the muP MLP protocol (microsoft/mup examples/MLP): fixed embedding
 dimension d (the analogue of their fixed 10-class readout), backbone width n
-swept over a wide ladder, dense log-spaced lr grid, y = end-of-training SSL
-loss. Left panel muP, right panel standard; one curve per width; star = per-
-width optimum; missing points = all seeds diverged.
+swept over a wide ladder, dense log-spaced lr grid. One panel per arm, one
+curve per width; star = per-width optimum; missing points = all seeds died.
+
+Default y-axis is eval_pred, NOT the composite SSL loss: sigreg() omits the
+constant self-term of the CF distance, so eval_sig sits at ~-1.41 at the
+Gaussian fixed point and eval_loss ~ eval_pred - 1.41*lambda. Arms (and, in
+the lambda-scaled arm, widths) use different lambda, so composite-loss
+comparisons only measure the -1.41*lambda offset. eval_pred and probe acc
+are the lambda-free, cross-arm-comparable metrics.
 
 Meant to be called right after run_tp5_faithful.sh finishes:
     python plot_tp5.py --results tp5_faithful.json --out tp5_faithful
@@ -27,22 +33,35 @@ def main():
     p = argparse.ArgumentParser()
     p.add_argument("--results", default="tp5_faithful.json")
     p.add_argument("--out", default="tp5_faithful")
-    p.add_argument("--metric", default="eval_loss",
-                   help="y-axis field: eval_loss (default) | eval_pred | acc | acc_lin | acc_mlp")
+    p.add_argument("--metric", default="eval_pred",
+                   help="y-axis field: eval_pred (default; lambda-free) | eval_loss | acc | acc_lin | acc_mlp")
     args = p.parse_args()
 
     rows = json.load(open(args.results))
-    opts = sorted({r.get("opt", "sgd") for r in rows})
-    params = [pp for pp in ["mup", "standard"] if any(r["param"] == pp for r in rows)]
     higher_better = args.metric.startswith("acc")
 
-    fig, axes = plt.subplots(len(opts), len(params),
-                             figsize=(5.5 * len(params), 4.2 * len(opts)),
+    def arm_of(r):
+        return (r.get("opt", "sgd"), r["param"], r.get("tag", ""))
+    ARM_NAMES = {("sgd", "standard", ""): "SP (nothing scaled)",
+                 ("sgd", "mup", ""): r"$\mu$P-classic ($\lambda$ fixed = 4)",
+                 ("sgd", "mup", "lam_scaled4"):
+                     r"$\mu$P-full, $\lambda(n)=4\sqrt{256/n}$",
+                 ("sgd", "mup", "lam_scaled16"):
+                     r"$\mu$P-full, $\lambda(n)=16\sqrt{256/n}$"}
+    order = {("sgd", "standard", ""): 0, ("sgd", "mup", ""): 1,
+             ("sgd", "mup", "lam_scaled4"): 2, ("sgd", "mup", "lam_scaled16"): 3}
+    # lam_star rows are the lambda*-shift mini-sweep (many lambdas, one lr) --
+    # not an lr-transfer arm; analyzed separately.
+    rows = [r for r in rows if r.get("tag", "") != "lam_star"]
+    arms = sorted({arm_of(r) for r in rows}, key=lambda a: order.get(a, 99))
+    ncol = 2 if len(arms) == 4 else min(3, len(arms))
+    nrow = int(np.ceil(len(arms) / ncol))
+    fig, axes = plt.subplots(nrow, ncol, figsize=(5.2 * ncol, 4.3 * nrow),
                              squeeze=False)
-    for oi, opt in enumerate(opts):
-        for pi, param in enumerate(params):
-            ax = axes[oi][pi]
-            sub = [r for r in rows if r["param"] == param and r.get("opt", "sgd") == opt]
+    for ai, arm in enumerate(arms):
+            ax = axes[ai // ncol][ai % ncol]
+            opt, param, tag = arm
+            sub = [r for r in rows if arm_of(r) == arm]
             if not sub:
                 ax.axis("off")
                 continue
@@ -69,9 +88,11 @@ def main():
             ax.set_xscale("log", base=2)
             ax.set_xlabel(r"learning rate ($\log_2$ scale)")
             ax.set_ylabel(args.metric.replace("_", " "))
-            nice = {"mup": r"$\mu$P", "standard": "standard (SP)"}[param]
-            ax.set_title(f"{opt.upper()} + {nice}")
+            name = ARM_NAMES.get(arm, f"{opt}/{param}/{tag or 'default'}")
+            ax.set_title(f"{opt.upper()}: {name}")
             ax.legend(fontsize=7, ncol=2)
+    for ai in range(len(arms), nrow * ncol):
+        axes[ai // ncol][ai % ncol].axis("off")
 
     fig.suptitle("LeJEPA, fixed embedding $d$, backbone width ladder "
                  r"($\star$ = per-width optimum; missing = diverged)", fontsize=11)
@@ -82,9 +103,10 @@ def main():
 
     # lr* table
     print(f"\nlr* per width (metric = {args.metric}):")
-    for opt in opts:
-        for param in params:
-            sub = [r for r in rows if r["param"] == param and r.get("opt", "sgd") == opt]
+    if True:
+        for arm in arms:
+            sub = [r for r in rows if arm_of(r) == arm]
+            opt, param, tag = arm
             if not sub:
                 continue
             widths = sorted({r["n"] for r in sub})
@@ -101,7 +123,7 @@ def main():
                     if best_v is None or (v > best_v if higher_better else v < best_v):
                         best, best_v = lr, v
                 stars.append(best)
-            print(f"  {opt}/{param}: " +
+            print(f"  {opt}/{param}/{tag or 'default'}: " +
                   "  ".join(f"n={n}:{s:g}" for n, s in zip(widths, stars)))
 
 

@@ -35,7 +35,14 @@ def main():
     p.add_argument("--out", default="tp5_faithful")
     p.add_argument("--metric", default="eval_pred",
                    help="y-axis field: eval_pred (default; lambda-free) | eval_loss | acc | acc_lin | acc_mlp")
+    p.add_argument("--style", choices=["diag", "paper"], default="diag",
+                   help="diag: stars/error bars/dead-x markers; paper: bare mean lines (TP5 look)")
+    p.add_argument("--cmap", default=None,
+                   help="colormap for the width curves (default: viridis for diag, turbo for paper)")
+    p.add_argument("--exclude-tags", default="",
+                   help="comma-separated tags to drop, e.g. lam_scaled16 for the 3-panel main figure")
     args = p.parse_args()
+    paper = args.style == "paper"
 
     rows = json.load(open(args.results))
     higher_better = args.metric.startswith("acc")
@@ -53,6 +60,8 @@ def main():
     # lam_star rows are the lambda*-shift mini-sweep (many lambdas, one lr) --
     # not an lr-transfer arm; analyzed separately.
     rows = [r for r in rows if r.get("tag", "") != "lam_star"]
+    drop = {t for t in args.exclude_tags.split(",") if t}
+    rows = [r for r in rows if r.get("tag", "") not in drop]
     arms = sorted({arm_of(r) for r in rows}, key=lambda a: order.get(a, 99))
     ncol = 2 if len(arms) == 4 else min(3, len(arms))
     nrow = int(np.ceil(len(arms) / ncol))
@@ -67,7 +76,9 @@ def main():
                 continue
             widths = sorted({r["n"] for r in sub})
             lrs = sorted({r["lr"] for r in sub})
-            colors = plt.cm.viridis(np.linspace(0.1, 0.88, len(widths)))
+            cmap = plt.get_cmap(args.cmap or ("turbo" if paper else "viridis"))
+            colors = cmap(np.linspace(0.05 if paper else 0.1,
+                                      0.95 if paper else 0.88, len(widths)))
             for i, n in enumerate(widths):
                 xs, m, s = [], [], []
                 for lr in lrs:
@@ -76,27 +87,43 @@ def main():
                     npart = sum(1 for r in sub if r["n"] == n and r["lr"] == lr and dead(r))
                     if vals:
                         xs.append(lr); m.append(np.mean(vals)); s.append(np.std(vals))
-                        if npart:
+                        if npart and not paper:
                             ax.plot(lr, np.mean(vals), "x", color=colors[i], ms=9, mew=2)
                 if not xs:
                     continue
-                ax.errorbar(xs, m, yerr=s, marker="o", ms=4.5, capsize=2.5,
-                            color=colors[i], lw=1.4, label=f"$n={n}$")
-                j = int(np.argmax(m)) if higher_better else int(np.argmin(m))
-                ax.plot(xs[j], m[j], "*", color=colors[i], ms=16,
-                        markeredgecolor="k", markeredgewidth=0.6, zorder=5)
+                if paper:
+                    ax.plot(xs, m, marker="o", ms=2.8, lw=1.7, color=colors[i],
+                            label=f"$n={n}$")
+                else:
+                    ax.errorbar(xs, m, yerr=s, marker="o", ms=4.5, capsize=2.5,
+                                color=colors[i], lw=1.4, label=f"$n={n}$")
+                    j = int(np.argmax(m)) if higher_better else int(np.argmin(m))
+                    ax.plot(xs[j], m[j], "*", color=colors[i], ms=16,
+                            markeredgecolor="k", markeredgewidth=0.6, zorder=5)
             ax.set_xscale("log", base=2)
             ax.set_xlabel(r"learning rate ($\log_2$ scale)")
-            ax.set_ylabel(args.metric.replace("_", " "))
+            YLAB = {"eval_pred": "prediction loss", "eval_loss": "SSL loss",
+                    "acc_lin": "linear-probe accuracy", "acc_mlp": "MLP-probe accuracy",
+                    "acc": "probe accuracy"}
+            ax.set_ylabel(YLAB.get(args.metric, args.metric.replace("_", " "))
+                          if paper else args.metric.replace("_", " "))
             name = ARM_NAMES.get(arm, f"{opt}/{param}/{tag or 'default'}")
             ax.set_title(f"{opt.upper()}: {name}")
-            ax.legend(fontsize=7, ncol=2)
+            if paper:
+                ax.grid(alpha=0.25, lw=0.5)
+                if ai == 0:
+                    ax.legend(fontsize=8, ncol=2, framealpha=0.9)
+            else:
+                ax.legend(fontsize=7, ncol=2)
     for ai in range(len(arms), nrow * ncol):
         axes[ai // ncol][ai % ncol].axis("off")
 
-    fig.suptitle("LeJEPA, fixed embedding $d$, backbone width ladder "
-                 r"($\star$ = per-width optimum; missing = diverged)", fontsize=11)
-    fig.tight_layout(rect=[0, 0, 1, 0.94])
+    if paper:
+        fig.tight_layout()
+    else:
+        fig.suptitle("LeJEPA, fixed embedding $d$, backbone width ladder "
+                     r"($\star$ = per-width optimum; missing = diverged)", fontsize=11)
+        fig.tight_layout(rect=[0, 0, 1, 0.94])
     for ext in ("png", "pdf"):
         fig.savefig(f"{args.out}.{ext}", dpi=130)
     print(f"saved {args.out}.png / .pdf")

@@ -63,9 +63,11 @@ for REF in 4 16; do
   done
 done
 
-echo "== arm 5: lambda* shift mini-sweep (muP, n=1024 vs 8192) =="
+echo "== arm 5: lambda* shift mini-sweep (muP; narrow widths test the kink) =="
+# rem:optlocation predicts lambda* is width-FLAT at small n (budget-limited)
+# and falls ~sqrt(1/n) once the ceiling binds; n=128/256 rows cost ~minutes.
 for LR in 0.002 0.008; do
-  $PY lambda_ladder.py $COMMON --widths 1024 8192 --parametrization mup \
+  $PY lambda_ladder.py $COMMON --widths 128 256 1024 8192 --parametrization mup \
     --calibrate-scale --lambdas 1 2 4 8 16 32 --lr $LR --tag lam_star
 done
 

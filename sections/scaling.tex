@@ -123,6 +123,107 @@ $\trace\hSig \approx d\sigma^2$; cf.\ \cref{sec:simulation}(iv)) moves training
 into the higher-ceiling regime from the start.
 \end{remark}
 
+\subsection{From stability to transfer: shape collapse of the tuning curve}
+\label{sec:shape}
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\textwidth]{figures/collapse_check}
+    \caption{Shape collapse under the full prescription (CIFAR-100, $d=64$,
+    $n = 128$--$8192$, $2$ seeds; TP5 protocol of \cref{sec:experiment}).
+    \textbf{(a)} \muP{} with $\lambda$ fixed: centered tuning curves
+    $L_n(\eta) - \bar L_n$ disagree across widths beyond seed noise
+    ($0.0041$ vs.\ $0.0028$).
+    \textbf{(b)} Adding the $\lambda(n)$ rule collapses the centered curves
+    to the seed-noise floor ($0.0028$ vs.\ $0.0033$).
+    \textbf{(c)} Sub-grid (parabola-fitted) optima: the drift is
+    $-0.26 \pm 0.09$ octaves per width doubling without the rule and
+    $+0.03 \pm 0.08$ with it. All curves are evaluated on the intersection
+    of the arms' stable windows, which is \emph{conservative}: it clips the
+    right edge, where the fixed-$\lambda$ arm distorts most.}
+    \label{fig:collapse}
+\end{figure}
+
+\Cref{cor:ceiling} locates the \emph{boundary} of the stable window, but
+$\mu$Transfer is a claim about the \emph{argmin} inside it. The two are
+connected by a decomposition that the experiments of \cref{sec:experiment}
+make directly visible: under the full prescription the tuning curve has a
+width-free \emph{shape} riding on a width-dependent \emph{level}.
+
+\begin{proposition}[Shape collapse; informal]
+\label{prop:shape}
+Fix $d$, the data distribution, the horizon $T$, and $(B, M)$, and train
+under the prescription of \cref{tab:prescriptions} with
+$\lambda(n) = \lambda_{\mathrm{ref}} \sqrt{n_{\mathrm{ref}}/n}$. Then for
+$\eta$ in a fixed compact subwindow $H$ of the stable region
+\eqref{eq:ceiling}, the end-of-training prediction loss decomposes as
+\begin{equation}
+    L_n(\eta) \;=\; \varphi(\eta) \;+\; \psi_n \;+\; \varepsilon_n(\eta),
+    \qquad \sup_{\eta \in H} |\varepsilon_n(\eta)|
+    \xrightarrow{\;n\to\infty\;} 0,
+    \label{eq:shape}
+\end{equation}
+with $\varphi$ width-free and $\psi_n$ an $\eta$-independent level.
+Consequently, if $\varphi$ has a nondegenerate interior minimizer $\eta^*$,
+the finite-width optimum satisfies
+$\eta^*_n = \eta^* + O\bigl(\sqrt{\sup_H |\varepsilon_n|}\bigr)$: the
+optimum transfers.
+\end{proposition}
+
+The mechanism is that the prescription removes every width dependence from
+the \emph{relative} update sizes. The per-layer learning rates make the
+prediction-path update
+$\|\Delta \mW_\ell\|_*/\|\mW_\ell\|_* = \Theta(\eta)$ with width-free
+constants (\eqref{eq:cond-scaling} with \eqref{eq:des-scaling}), and the
+$\lambda(n)$ rule cancels the $\sqrt{n/d}$ growth of the \sigreg{} force
+(\cref{prop:gradnorm}), so both terms of the loss drive the trajectory at
+width-independent rates. Two width dependences remain. First, kernel
+fluctuations: batch Gram matrices and the pulled-back sketch concentrate at
+rate $n^{-1/2}$ (cf.\ \cref{prop:bernstein}), and these enter the trajectory
+of any $d$-dimensional observable as the $\eta$-dependent error
+$\varepsilon_n$. Second, \emph{capacity}: how well the width-$n$ feature
+space can realize an augmentation-invariant map at horizon $T$. This term is
+what keeps decreasing with width --- but it enters as the level $\psi_n$, to
+leading order insensitive to $\eta$ within $H$, because it is a property of
+the function class rather than of the step size.
+
+\begin{remark}[The level does not collapse, and does not need to]
+\label{rem:level}
+$\psi_n$ is monotone (wider is better) and bounded below, hence convergent,
+but it carries no universal rate: empirically it improves by $\approx 0.02$
+per width doubling with no visible saturation through $n = 8192$
+(\cref{sec:experiment}), matching the ``wider is always better''
+phenomenology of \citet{yang2021tuning}'s own transfer figures. The point of
+\eqref{eq:shape} is that hyperparameter transfer does not wait for the loss
+to converge: the shape collapses (already at seed-noise level by $n = 128$,
+\cref{fig:collapse}b) long before the level does. Transfer at practical
+widths rests on the first convergence, not the second.
+\end{remark}
+
+\begin{remark}[Where the optimum sits: budget vs.\ ceiling]
+\label{rem:optlocation}
+\Cref{prop:shape} transfers the $\eta$-optimum; the $\lambda$-optimum inside
+the window is governed by the competition between the two constraints
+already derived. The ceiling $\lambda_{\max}(n) \propto \sqrt{d/n}$
+(\cref{cor:ceiling}) falls with width, while the isotropization budget of
+\cref{rem:budget} ($MT \gtrsim d^2$ coverage) is width-free at fixed $d$.
+Hence
+\[
+    \lambda^*(n) \;\approx\; \min\bigl\{\,\lambda_{\mathrm{bud}}(d; M, T, B),
+    \; c\,\lambda_{\max}(n)\,\bigr\},
+\]
+predicting a \emph{kink}: $\lambda^*$ is width-flat below a crossover width
+$n_\times$ (budget-limited) and falls as $\sqrt{1/n}$ above it
+(ceiling-limited). The mini-sweep of \cref{sec:experiment} is consistent
+with sitting near the crossover: the accuracy-optimal $\lambda$ falls by at
+most $2\times$ from $n = 1024$ to $8192$ while the ceiling falls by
+$2.8\times$; and the rule anchored at $\lambda_{\mathrm{ref}} = 16$ distorts
+exactly where this picture says it must --- at the narrow end, where
+$\lambda(128) \approx 23$ exceeds both constraints. The kink is falsifiable
+at negligible cost: $\lambda$-sweeps at $n \in \{128, 256\}$ should come out
+width-flat.
+\end{remark}
+
 \subsection{Beyond the final layer: where \sigreg{} binds}
 \label{sec:layerwise}
 
@@ -286,6 +387,9 @@ embedding/readout scale at init
 \midrule
 $\lambda$ vs.\ width, $n \propto d$
   & --- & $\Theta(1)$: \textbf{width-invariant} \hfill (\cref{cor:ceiling}) \\
+$\lambda$ vs.\ width, $d$ fixed
+  & --- & $\lambda_{\mathrm{ref}}\sqrt{n_{\mathrm{ref}}/n}$;
+    optimum $\min\{$budget, ceiling$\}$ \hfill (\cref{rem:optlocation}) \\
 $\lambda$ vs.\ embedding dim., $n$ fixed
   & --- & $\Theta(\sqrt d)$ \hfill (\cref{cor:ceiling}) \\
 $\lambda$ vs.\ batch size

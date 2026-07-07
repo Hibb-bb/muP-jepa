@@ -41,6 +41,12 @@ def main():
                    help="colormap for the width curves (default: viridis for diag, turbo for paper)")
     p.add_argument("--exclude-tags", default="",
                    help="comma-separated tags to drop, e.g. lam_scaled16 for the 3-panel main figure")
+    p.add_argument("--sharey", choices=["none", "row", "all"], default="all",
+                   help="share the y-axis across panels (TP5-style; diverging "
+                        "curves run off the top). 'none' restores per-panel axes")
+    p.add_argument("--ymax", type=float, default=None,
+                   help="explicit shared y-axis top (default: auto-cap at "
+                        "1.3x the 90th percentile of plotted means)")
     args = p.parse_args()
     paper = args.style == "paper"
 
@@ -49,14 +55,18 @@ def main():
 
     def arm_of(r):
         return (r.get("opt", "sgd"), r["param"], r.get("tag", ""))
-    ARM_NAMES = {("sgd", "standard", ""): "SP (nothing scaled)",
-                 ("sgd", "mup", ""): r"$\mu$P-classic ($\lambda$ fixed = 4)",
-                 ("sgd", "mup", "lam_scaled4"):
-                     r"$\mu$P-full, $\lambda(n)=4\sqrt{256/n}$",
-                 ("sgd", "mup", "lam_scaled16"):
-                     r"$\mu$P-full, $\lambda(n)=16\sqrt{256/n}$"}
-    order = {("sgd", "standard", ""): 0, ("sgd", "mup", ""): 1,
-             ("sgd", "mup", "lam_scaled4"): 2, ("sgd", "mup", "lam_scaled16"): 3}
+    ARM_NAMES, order = {}, {}
+    for opt in ("sgd", "adamw"):
+        ARM_NAMES.update({
+            (opt, "standard", ""): "SP (nothing scaled)",
+            (opt, "mup", ""): r"$\mu$P-classic ($\lambda$ fixed = 4)",
+            (opt, "mup", "lam_scaled4"):
+                r"$\mu$P-full, $\lambda(n)=4\sqrt{256/n}$",
+            (opt, "mup", "lam_scaled16"):
+                r"$\mu$P-full, $\lambda(n)=16\sqrt{256/n}$"})
+        order.update({(opt, "standard", ""): 0, (opt, "mup", ""): 1,
+                      (opt, "mup", "lam_scaled4"): 2,
+                      (opt, "mup", "lam_scaled16"): 3})
     # lam_star rows are the lambda*-shift mini-sweep (many lambdas, one lr) --
     # not an lr-transfer arm; analyzed separately.
     rows = [r for r in rows if r.get("tag", "") != "lam_star"]
@@ -66,7 +76,9 @@ def main():
     ncol = 2 if len(arms) == 4 else min(3, len(arms))
     nrow = int(np.ceil(len(arms) / ncol))
     fig, axes = plt.subplots(nrow, ncol, figsize=(5.2 * ncol, 4.3 * nrow),
-                             squeeze=False)
+                             squeeze=False,
+                             sharey={"none": False, "row": "row",
+                                     "all": True}[args.sharey])
     for ai, arm in enumerate(arms):
             ax = axes[ai // ncol][ai % ncol]
             opt, param, tag = arm
@@ -105,8 +117,9 @@ def main():
             YLAB = {"eval_pred": "prediction loss", "eval_loss": "SSL loss",
                     "acc_lin": "linear-probe accuracy", "acc_mlp": "MLP-probe accuracy",
                     "acc": "probe accuracy"}
-            ax.set_ylabel(YLAB.get(args.metric, args.metric.replace("_", " "))
-                          if paper else args.metric.replace("_", " "))
+            if args.sharey == "none" or ai % ncol == 0:
+                ax.set_ylabel(YLAB.get(args.metric, args.metric.replace("_", " "))
+                              if paper else args.metric.replace("_", " "))
             name = ARM_NAMES.get(arm, f"{opt}/{param}/{tag or 'default'}")
             ax.set_title(f"{opt.upper()}: {name}")
             if paper:
@@ -117,6 +130,32 @@ def main():
                 ax.legend(fontsize=7, ncol=2)
     for ai in range(len(arms), nrow * ncol):
         axes[ai // ncol][ai % ncol].axis("off")
+
+    if args.sharey != "none":
+        # shared limits: cap the top so divergence spikes run off the frame
+        # (TP5-style) instead of compressing the U's
+        def panel_vals(arm):
+            sub = [r for r in rows if arm_of(r) == arm and not dead(r)]
+            groups = {}
+            for r in sub:
+                groups.setdefault((r["n"], r["lr"]), []).append(r[args.metric])
+            return [float(np.mean(v)) for v in groups.values()]
+        by_row = {}
+        for ai, arm in enumerate(arms):
+            ri = ai // ncol if args.sharey == "row" else 0
+            by_row.setdefault(ri, []).extend(panel_vals(arm))
+        for ri, vals in by_row.items():
+            if not vals:
+                continue
+            lo, hi = min(vals), max(vals)
+            if higher_better:
+                bot, top = lo - 0.05 * (hi - lo), hi + 0.05 * (hi - lo)
+            else:
+                top = args.ymax if args.ymax else \
+                    min(hi * 1.05, float(np.percentile(vals, 90)) * 1.3)
+                bot = lo - 0.06 * (top - lo)
+            ax0 = axes[ri][0] if args.sharey == "row" else axes[0][0]
+            ax0.set_ylim(bot, top)
 
     if paper:
         fig.tight_layout()

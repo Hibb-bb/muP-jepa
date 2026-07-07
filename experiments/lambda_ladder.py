@@ -133,10 +133,94 @@ class MLP(nn.Module):
     def forward(self, x):
         return self.f(x)
 
+    def last_linear(self):
+        return [m for m in self.f if isinstance(m, nn.Linear)][-1]
+
     def param_groups(self, base_lr):
         linears = [m for m in self.f if isinstance(m, nn.Linear)]
         return [{"params": m.parameters(), "lr": base_lr * mult}
                 for m, mult in zip(linears, self.lr_mults)]
+
+
+class ViT(nn.Module):
+    """Pre-LN ViT-lite on the 28x28 crops: 4x4 patches -> 49 tokens, `depth`
+    blocks of width n, mean-pool -> d embedding.
+
+    muP arm mirrors mup/examples/Transformer where the transformer part
+    matters: head count FIXED (nhead=4) so d_head = n/4 grows with width,
+    attention scaling 1/d_head instead of 1/sqrt(d_head) (their modification
+    3), zero-init query weights (their modification 4); plus our Table-1
+    treatment of the linear stacks: spectral init and per-layer lr multipliers
+    (SGD: n_out/n_in, AdamW: 256/n_in). Vector-like params (LayerNorm, pos
+    emb) train at base lr. Standard arm: fan-in init, 1/sqrt(d_head), global
+    lr, normal-init queries."""
+    def __init__(self, n, d, depth, param, optimizer="adamw", nhead=4):
+        super().__init__()
+        self.n, self.nhead, self.param = n, nhead, param
+        assert n % nhead == 0
+        P = 4
+        self.ntok = (28 // P) ** 2
+        self.patch = nn.Linear(3 * P * P, n, bias=False)
+        self.pos = nn.Parameter(0.02 * torch.randn(self.ntok, n))
+        self.blocks = nn.ModuleList()
+        for _ in range(depth):
+            self.blocks.append(nn.ModuleDict(dict(
+                ln1=nn.LayerNorm(n),
+                q=nn.Linear(n, n, bias=False), k=nn.Linear(n, n, bias=False),
+                v=nn.Linear(n, n, bias=False), o=nn.Linear(n, n, bias=False),
+                ln2=nn.LayerNorm(n),
+                up=nn.Linear(n, 4 * n, bias=False),
+                down=nn.Linear(4 * n, n, bias=False))))
+        self.ln_f = nn.LayerNorm(n)
+        self.head = nn.Linear(n, d, bias=False)
+        self._mults = []
+        mats = [self.patch] + [blk[k] for blk in self.blocks
+                               for k in ("q", "k", "v", "o", "up", "down")] + [self.head]
+        for m in mats:
+            n_in, n_out = m.in_features, m.out_features
+            if param == "mup":
+                s = np.sqrt(n_out / n_in) / (np.sqrt(n_in) + np.sqrt(n_out))
+                mult = 256.0 / n_in if optimizer == "adamw" else n_out / n_in
+            else:
+                s = n_in ** -0.5
+                mult = 1.0
+            nn.init.normal_(m.weight, std=s)
+            self._mults.append((m, mult))
+        if param == "mup":
+            for blk in self.blocks:
+                nn.init.zeros_(blk["q"].weight)
+
+    def last_linear(self):
+        return self.head
+
+    def param_groups(self, base_lr):
+        groups = [{"params": m.parameters(), "lr": base_lr * mult}
+                  for m, mult in self._mults]
+        vec = [self.pos]
+        for blk in self.blocks:
+            vec += list(blk["ln1"].parameters()) + list(blk["ln2"].parameters())
+        vec += list(self.ln_f.parameters())
+        groups.append({"params": vec, "lr": base_lr})
+        return groups
+
+    def forward(self, x):
+        B = x.shape[0]
+        img = x.view(B, 3, 28, 28)
+        p = img.unfold(2, 4, 4).unfold(3, 4, 4)          # B,3,7,7,4,4
+        p = p.permute(0, 2, 3, 1, 4, 5).reshape(B, self.ntok, 48)
+        h = self.patch(p) + self.pos
+        dh = self.n // self.nhead
+        scale = (1.0 / dh) if self.param == "mup" else dh ** -0.5
+        for blk in self.blocks:
+            z = blk["ln1"](h)
+            q = blk["q"](z).view(B, self.ntok, self.nhead, dh).transpose(1, 2)
+            k = blk["k"](z).view(B, self.ntok, self.nhead, dh).transpose(1, 2)
+            v = blk["v"](z).view(B, self.ntok, self.nhead, dh).transpose(1, 2)
+            att = torch.softmax((q @ k.transpose(-2, -1)) * scale, dim=-1)
+            u = (att @ v).transpose(1, 2).reshape(B, self.ntok, self.n)
+            h = h + blk["o"](u)
+            h = h + blk["down"](F.gelu(blk["up"](blk["ln2"](h))))
+        return self.head(self.ln_f(h).mean(dim=1))
 
 # ---------------------------------------------------------------- losses
 def sigreg(z, M, sigma2=1.0, rho=1.0):
@@ -177,8 +261,12 @@ def eval_probe(feats_tr, y_tr, feats_te, y_te, device, num_classes,
 # ---------------------------------------------------------------- one config
 def run_config(d, lam, seed, n, Xtr, Ytr, Xte, Yte, args, device, num_classes):
     torch.manual_seed(seed * 7919 + d * 13 + n)
-    model = MLP(3 * 28 * 28, n, d, args.depth, args.parametrization,
-                args.optimizer).to(device)
+    if args.arch == "vit":
+        model = ViT(n, d, args.depth, args.parametrization,
+                    args.optimizer).to(device)
+    else:
+        model = MLP(3 * 28 * 28, n, d, args.depth, args.parametrization,
+                    args.optimizer).to(device)
     N = args.n_ssl
     Xs = torch.from_numpy(Xtr[:N]).to(device)
     if args.calibrate_scale:
@@ -189,8 +277,7 @@ def run_config(d, lam, seed, n, Xtr, Ytr, Xte, Yte, args, device, num_classes):
             z0 = model(center_view(Xs[:512]))
             z0 = z0 - z0.mean(0, keepdim=True)
             tr0 = (z0 ** 2).mean(0).sum().item()
-            last = [m for m in model.f if isinstance(m, nn.Linear)][-1]
-            last.weight.mul_(np.sqrt(d / max(tr0, 1e-30)))
+            model.last_linear().weight.mul_(np.sqrt(d / max(tr0, 1e-30)))
     if args.optimizer == "adamw":
         opt = torch.optim.AdamW(model.param_groups(args.lr), weight_decay=0.0)
     else:
@@ -248,7 +335,7 @@ def run_config(d, lam, seed, n, Xtr, Ytr, Xte, Yte, args, device, num_classes):
     acc_mlp = eval_probe(f_tr, y_tr, f_te, y_te, device, num_classes, "mlp")
     acc = acc_mlp if args.probe == "mlp" else acc_lin
     return dict(d=d, lam=lam, seed=seed, n=n, batch=args.batch,
-                dataset=args.dataset, depth=args.depth,
+                dataset=args.dataset, depth=args.depth, arch=args.arch,
                 param=args.parametrization, calib=args.calibrate_scale,
                 opt=args.optimizer, probe=args.probe, tag=args.tag,
                 lr=args.lr, steps=args.steps,
@@ -271,7 +358,12 @@ def main():
                    help="TP5 mode: sweep these backbone widths n at fixed d "
                         "(use with a single --dims value; the embedding plays "
                         "the role of the fixed-dim readout)")
-    p.add_argument("--depth", type=int, default=4, help="number of Linear layers")
+    p.add_argument("--depth", type=int, default=4,
+                   help="MLP: number of Linear layers; ViT: number of blocks")
+    p.add_argument("--arch", choices=["mlp", "vit"], default="mlp",
+                   help="vit: pre-LN ViT-lite (4x4 patches, nhead=4 fixed so "
+                        "d_head grows with n; muP arm uses 1/d_head attention "
+                        "and zero-init queries a la mup/examples/Transformer)")
     p.add_argument("--parametrization", choices=["mup", "standard"], default="mup")
     p.add_argument("--optimizer", choices=["sgd", "adamw"], default="sgd",
                    help="adamw uses muP-Adam per-layer lr (~1/fan_in, normalized "
@@ -302,8 +394,8 @@ def main():
     device = ("cuda" if torch.cuda.is_available()
               else "mps" if torch.backends.mps.is_available() else "cpu")
     width_desc = f"fixed n={args.fixed_n}" if args.fixed_n else f"n={args.gamma}d"
-    print(f"device: {device} | param: {args.parametrization} | depth: {args.depth} "
-          f"| dataset: {args.dataset} | {width_desc}")
+    print(f"device: {device} | arch: {args.arch} | param: {args.parametrization} "
+          f"| depth: {args.depth} | dataset: {args.dataset} | {width_desc}")
     Xtr, Ytr, Xte, Yte = load_data(args.data_dir, args.dataset)
     num_classes = int(Ytr.max()) + 1
 
@@ -316,7 +408,8 @@ def main():
                 r.get("dataset", "cifar10"), r.get("depth", 3),
                 r.get("param", "standard"), r.get("calib", False),
                 r.get("opt", "sgd"), r.get("lr", 0.03), r.get("steps", 2500),
-                r.get("probe", "linear"), r.get("tag", ""))
+                r.get("probe", "linear"), r.get("tag", ""),
+                r.get("arch", "mlp"))
     done = {key(r) for r in results}
 
     for seed in range(args.seeds):
@@ -334,7 +427,7 @@ def main():
                            param=args.parametrization,
                            calib=args.calibrate_scale, opt=args.optimizer,
                            lr=args.lr, steps=args.steps, probe=args.probe,
-                           tag=args.tag)
+                           tag=args.tag, arch=args.arch)
                 if key(cfg) in done:
                     continue
                 t0 = time.time()

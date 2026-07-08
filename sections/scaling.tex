@@ -133,14 +133,16 @@ into the higher-ceiling regime from the start.
     $n = 128$--$8192$, $2$ seeds; TP5 protocol of \cref{sec:experiment}).
     \textbf{(a)} \muP{} with $\lambda$ fixed: centered tuning curves
     $L_n(\eta) - \bar L_n$ disagree across widths beyond seed noise
-    ($0.0041$ vs.\ $0.0028$).
+    ($0.0041$ vs.\ $0.0028$), with the excess concentrated at the
+    stability edge --- where the walking ceiling acts.
     \textbf{(b)} Adding the $\lambda(n)$ rule collapses the centered curves
-    to the seed-noise floor ($0.0028$ vs.\ $0.0033$).
+    to the seed-noise floor ($0.0026$ vs.\ $0.0034$).
     \textbf{(c)} Sub-grid (parabola-fitted) optima: the drift is
     $-0.26 \pm 0.09$ octaves per width doubling without the rule and
-    $+0.03 \pm 0.08$ with it. All curves are evaluated on the intersection
-    of the arms' stable windows, which is \emph{conservative}: it clips the
-    right edge, where the fixed-$\lambda$ arm distorts most.}
+    $+0.09 \pm 0.07$ with it. Curves are evaluated on the basin of the
+    common stable window, $\eta \in [5\times 10^{-4}, 1.6\times 10^{-2}]$
+    (all widths, all seeds alive); the deep-underfit edge is excluded for
+    the reason given in \cref{rem:level}.}
     \label{fig:collapse}
 \end{figure}
 
@@ -198,6 +200,19 @@ phenomenology of \citet{yang2021tuning}'s own transfer figures. The point of
 to converge: the shape collapses (already at seed-noise level by $n = 128$,
 \cref{fig:collapse}b) long before the level does. Transfer at practical
 widths rests on the first convergence, not the second.
+
+The decomposition is also \emph{local to the basin}. Extending the sweep
+three octaves below the optimum, the cross-width dispersion of the centered
+curves grows from the seed-noise floor to $\approx 3\times$ it at the
+underfit edge, even under the full prescription: far below the basin the
+loss reflects \emph{integrated progress}, so the capacity benefit of width
+becomes $\eta$-dependent and can no longer be absorbed into a single offset
+$\psi_n$. This deviation is a kinematic property of underfitting, not a
+\sigreg{} effect --- and it is immaterial for transfer, which only requires
+\eqref{eq:shape} on a neighborhood of the optimum. By contrast, the
+fixed-$\lambda$ arm's dispersion concentrates at the \emph{ceiling} side of
+the window (\cref{fig:collapse}a), which is precisely the \sigreg{}
+mechanism that the $\lambda(n)$ rule removes.
 \end{remark}
 
 \begin{remark}[Where the optimum sits: budget vs.\ ceiling]

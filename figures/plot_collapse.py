@@ -26,10 +26,10 @@ def dead(r):
     return r.get("collapsed", False) or not np.isfinite(r.get("eval_loss", np.nan))
 
 
-def surface(rows, param, tag):
+def surface(rows, param, tag, lr_min=0.0, lr_max=float("inf")):
     sub = [r for r in rows if r["param"] == param and r.get("tag", "") == tag]
     widths = sorted({r["n"] for r in sub})
-    lrs = sorted({r["lr"] for r in sub})
+    lrs = [lr for lr in sorted({r["lr"] for r in sub}) if lr_min <= lr <= lr_max]
     # stable subwindow: lrs with every width's seeds all alive
     win = [lr for lr in lrs if all(
         [r for r in sub if r["n"] == n and r["lr"] == lr] and
@@ -82,6 +82,11 @@ ARMS = [("standard", "", "SP", "tab:blue"),
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--results", default="tp5_faithful.json")
+    p.add_argument("--lr-min", type=float, default=0.0,
+                   help="restrict the analysis window (paper: 0.0005, the "
+                        "basin; the deep-underfit edge has regime-dependent "
+                        "width benefit, see rem:level)")
+    p.add_argument("--lr-max", type=float, default=float("inf"))
     p.add_argument("--out", default=os.path.join(os.path.dirname(__file__) or ".",
                                                  "collapse_check"))
     args = p.parse_args()
@@ -90,7 +95,8 @@ def main():
     fig, axes = plt.subplots(1, 3, figsize=(12.5, 3.7))
     res = {}
     for param, tag, name, _ in ARMS:
-        widths, win, Lm, Ls, seeds = surface(rows, param, tag)
+        widths, win, Lm, Ls, seeds = surface(rows, param, tag,
+                                             args.lr_min, args.lr_max)
         res[(param, tag)] = (widths, win) + stats(widths, win, Lm, Ls, seeds)
 
     print(f"{'arm':28s} {'dispersion':>10s} {'noise':>7s} {'trend oct/dbl':>14s}")

@@ -1,7 +1,15 @@
 \section{Warmup: deep linear MLP}
+\label{sec:warmup}
 
-Here we first study a simpler case with $f$ being a linear MLP trained under SGD.
-\dennis{As we will show in the later sections, the many properties from this simple case transfer to more complex cases.}
+We begin with the simplest setting that exhibits the full phenomenon: a deep
+\emph{linear} encoder trained by SGD on the \lejepa{} objective
+\eqref{eq:objective}. Linearity makes every propagation step explicit, and the
+objects that organize this warmup --- the healthy-state hypothesis and the two
+alignment claims below --- carry over to the general case unchanged; only
+their derivations lengthen. The section culminates in
+\cref{claim:align,claim:transmit}, the \lejepa{} counterparts of the two
+alignment claims on which the supervised spectral condition rests; the
+remainder of the paper is, in essence, their proof and its consequences.
 
 \paragraph{Model.}
 We first study a deep linear encoder of depth $L$ with widths
@@ -52,51 +60,84 @@ unaffected by elementwise nonlinearities, since $\mJ_L = \mI_d$ regardless of th
 activations; this is also the layer at which \sigreg{} attaches.
 \end{remark}
 
-\begin{definition}[Trace-matched state]\label{ass:trace-match}
-    We call the encoder training is under the trace-matched state if the following holds:
-    \begin{equation}
-        \text{tr}
-        (\mG)
-        \approx 0,
-        \quad 
-        \frac{
-        \norm{\mG_{\text{tf}}}_F}{\sqrt{d}}
-        =
-        \Theta(1).
-    \end{equation}
+\paragraph{Update decomposition.}
+A gradient step on \eqref{eq:objective} splits by loss term,
+\begin{equation}
+\label{eq:split}
+    \DW_\ell \;=\; \DW_\ell^{\mathrm{pred}} + \DW_\ell^{\mathrm{SIG}},
+\end{equation}
+and we write $\Delta\vh_\ell^{\mathrm{SIG}}$ for the change in $\vh_\ell$
+produced by the \sigreg{} components $\{\DW_k^{\mathrm{SIG}}\}_{k \le \ell}$
+alone. The prediction component is a supervised-type gradient and inherits the
+supervised alignment equality (\cref{sec:spectralcond}); every question
+specific to \lejepa{} concerns the \sigreg{} component.
+
+\begin{definition}[Healthy (trace-matched) state]\label{ass:trace-match}
+The encoder is in the \emph{healthy state} if the embedding covariance
+$\hSig$ \eqref{eq:covariance} satisfies
+\begin{equation}
+\label{eq:healthy}
+    \underbrace{\trace \mG \,\approx\, 0}_{\text{scale matched}},
+    \qquad
+    \underbrace{\hSig = \Theta(\sigma^2)\,\mI_d}_{\text{no collapsed directions}},
+    \qquad
+    \underbrace{\norm{\mG_{\tf}}_F / \sqrt{d} = \Theta(1)}_{\text{active anisotropy}},
+\end{equation}
+where the middle condition means every eigenvalue of $\hSig$ is
+$\Theta(\sigma^2)$.
 \end{definition}
 
-\begin{claim}
-    With high probability over the sketch draw, in the trace-matched state \cref{ass:trace-match},
-    \begin{equation}
-        \norm{\Delta W_{\ell}^{\text{SIG}}
-        h_{\ell-1}
-        }_2
-        =
-        \Theta
-        \left( 
-        \sqrt{\frac{M}{d \log M}}
-        \right)
-        \cdot 
-        \norm{\Delta W_{\ell}^{\text{SIG}}}_{*}
-        \norm{h_{\ell-1}}_2.
-    \end{equation}
+The three clauses say, respectively: the single radial degree of freedom
+(the total scale $\trace\hSig$) has already equilibrated to the target; no
+embedding direction has collapsed; and the remaining $\sim d^2/2$ \emph{shape}
+degrees of freedom are still order-one unresolved. This is the phase in which
+\sigreg{} performs its work, and --- because the radial channel equilibrates
+in $O(1/\eta\lambda)$ steps while the shape channel needs
+$\Omega(d^2/M)$ --- it is the phase in which training spends essentially its
+entire horizon. It is a statement about the \emph{current} state, not about
+convergence: the \sigreg{} loss is $\Theta(1)$ from its minimum here.
+
+\begin{claim}[Sketch-diluted alignment]\label{claim:align}
+Suppose the features satisfy \eqref{eq:des-scaling} and the encoder is in the
+healthy state (\cref{ass:trace-match}). Then, with high probability over the
+sketch draw, at every layer $\ell$,
+\begin{equation}
+\label{eq:claim-align}
+    \norm{\DW_\ell^{\mathrm{SIG}}\, \vh_{\ell-1}}_2
+    \;=\;
+    \Theta\!\left( \sqrt{\frac{M}{d \log M}} \right)
+    \cdot
+    \norm{\DW_\ell^{\mathrm{SIG}}}_{*}\, \norm{\vh_{\ell-1}}_2 .
+\end{equation}
+The coefficient is independent of the layer widths $n_\ell$ and of the gap
+rank $r$; the supervised equality (\cref{sec:spectralcond}) is the case of
+coefficient one.
 \end{claim}
 
-\begin{claim}
-    In the same state,
-    \begin{equation}
-        \norm{  W_{\ell}
-        \Delta h_{\ell-1}^{\text{SIG}}
-        }_2
-        =
-        \Theta
-        \left( 
-        \norm{\mW_{\ell}}_{*}
-        \norm{\Delta \vh_{\ell-1}^{\text{SIG}}}_2
-        \right).
-    \end{equation}
+\begin{claim}[Self-aligned transmission]\label{claim:transmit}
+Under the hypotheses of \cref{claim:align}, at every layer $\ell$,
+\begin{equation}
+\label{eq:claim-transmit}
+    \norm{\mW_\ell\, \Delta\vh_{\ell-1}^{\mathrm{SIG}}}_2
+    \;=\;
+    \Theta\big( \norm{\mW_\ell}_{*}\, \norm{\Delta\vh_{\ell-1}^{\mathrm{SIG}}}_2 \big).
+\end{equation}
 \end{claim}
+
+Two remarks orient the reader. First, \cref{claim:align,claim:transmit} play
+exactly the roles of Claims~1--2 in \citet{yang2023spectral}: combined with
+\eqref{eq:cond-scaling}, they convert weight-norm control into feature-update
+control and thus deliver \eqref{eq:des-scaling} for the \emph{total} update
+\eqref{eq:split} --- with the \sigreg{} share now carrying the explicit
+dilution $\sqrt{M/(d\log M)}$, which is what ultimately prices the
+$\lambda$ budget. Second, their epistemic status improves on the supervised
+originals: the probability in \cref{claim:align} is over the algorithm's
+\emph{own} randomness (the sketch directions are drawn fresh at every step,
+independently of the training state), and \cref{claim:transmit} holds for a
+structural reason --- the \sigreg{} update is manufactured, through the
+sandwich formula of \cref{lem:sandwich}, inside the very row spaces it
+subsequently propagates through --- whereas the supervised counterparts are
+supported only empirically.
 
 
 \subsection{The spectral condition and its hidden assumptions}

@@ -63,3 +63,71 @@ If we interpret a vector $\vv \in \R^n$ as a $1\times n$ matrix, then the $\ell^
 For a \textit{rank-one} matrix $\mA$, which can be written as an outer-product $\mA = \vu \vv\T$, it holds that $\norm{\mA}_* = \norm{\mA}_F = \norm{\vu}_2 \cdot \norm{\vv}_2$. A matrix $\mB \in \R^{m \times n}$ is \textit{semi-orthogonal} if either $\mB\T \mB = \mI_n$ or $\mB \mB\T = \mI_m$.
 A semi-orthogonal matrix has unit spectral norm: $\norm{\mB}_* = 1$.
 
+
+\subsection{LeJEPA framework}
+We describe our model and loss function of LeJEPA \cite{balestriero2025lejepa}.
+Next, we briefly discuss how the spectral condition for LeJEPA differs from that of standard supervised learning studied in \cite{yang2023spectral}.
+
+\subsection{The \lejepa{} objective and \sigreg{}}
+\label{sec:sigreg}
+
+Let $f: \R^{n_0} \rightarrow \R^d$ to be an encoder.
+Given an input $\vx \in \R^{n_0}$ with $\norm{\vx}_2 = \Theta(\sqrt{n_0})$, the \emph{embedding} is the output $f(\vx) \in \R^d$.
+% \dennis{In the later sections, we discuss spectral conditions of different $f$.}
+\lejepa{} \citep{balestriero2025lejepa} is a self-supervised learning framework that optimizes the encoder $f$ with two objectives: the prediction loss and the \sigreg{} (Sketched Isotropic Gaussian Regularization) loss.
+
+\paragraph{\lejepa{} objective.}
+Let $B>0$ be the batch size, where each batch consists of $ \{ ( \vx_i, \vx_i^\prime) \}_{i=1}^B$.
+At each step, one draws $M$ directions $\va_m \sim \Unif(\sphere^{d-1})$, and projects the embeddings onto each direction,
+\begin{equation}
+\label{eq:projection}
+    s_{m,i} \coloneqq \va_m^\top \vz_i \in \R,
+    \qquad m = 1, \dots, M,\ i = 1, \dots, B,
+\end{equation}
+and scores each one-dimensional projected sample against $\normal(0, \sigma^2)$
+with a univariate statistic $T$ (a characteristic-function / Epps--Pulley
+distance; see \cref{app:ep}). The \lejepa{} objective is
+\begin{equation}
+\label{eq:objective}
+    \L = \Lpred + \lambda\, \Lsig,
+    \qquad
+    \Lsig = \frac{1}{M} \sum_{m=1}^{M}
+        T\!\left( \{ \va_m^\top \vz_i \}_{i=1}^{B} \right),
+        \qquad
+        \L_{\text{pred}}
+        =
+        \frac{1}{B}
+        \sum_{i=1}^B
+        \norm{ \vz_i - \vz^\prime_i }_2,
+\end{equation}
+where $\Lpred$ aligns the embeddings of paired views.
+For convenience, we write the learning rate of the \sigreg{} loss as $\eta_{\text{SIG}} \coloneqq \eta \lambda$ for the \emph{effective \sigreg{} step size}, since the base learning rate $\eta$
+and $\lambda$ enter the \sigreg{} update only through their product.
+
+\paragraph{Anisotropy gap.}
+The isotropy target is a statement about the empirical embedding covariance
+\begin{equation}
+\label{eq:covariance}
+    \hSig \coloneqq \frac{1}{B}\, \mZ \mZ^\top \in \R^{d \times d},
+\end{equation}
+where $\mZ \in \R^{d \times B}$ is a matrix with $\vz_i$ at its $i$-th column for $i=1,\cdots, B$.
+We track its deviation from isotropy through the \emph{anisotropy gap} and its
+rank,
+\begin{equation}
+\label{eq:gap}
+    \mG \coloneqq \hSig - \sigma^2 \mI_d,
+    \qquad
+    r \coloneqq \rank(\mG),
+\end{equation}
+which vanishes exactly at the target ($\hSig = \sigma^2 \mI_d \iff \mG = 0$). 
+The gap rank $r$, equivalently the shape deficiency $d - \reff(\hSig)$, is the
+\emph{order parameter} of the analysis: it counts the embedding directions not yet
+matched to the target. 
+Note $\mG_{\tf} = \hSig_{\tf}$, since $\mG$ and $\hSig$
+differ only by a multiple of the identity. Finally, at each layer we write
+\begin{equation}
+\label{eq:inputgram}
+    \mLambda_{\ell-1} \coloneqq \mH_{\ell-1} \mH_{\ell-1}^\top \in \R^{n_{\ell-1} \times n_{\ell-1}}
+\end{equation}
+for the (unnormalized) input second-moment matrix seen by layer $\ell$.
+

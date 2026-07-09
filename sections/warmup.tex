@@ -1,9 +1,9 @@
-\subsection{LeJEPA framework}
-We describe our model and loss function of LeJEPA \cite{balestriero2025lejepa}.
-Next, we briefly discuss how the spectral condition for LeJEPA differs from that of standard supervised learning studied in \cite{yang2023spectral}.
+\section{Warmup: deep linear MLP}
 
-\subsection{Encoder}
+Here we first study a simpler case with $f$ being a linear MLP trained under SGD.
+\dennis{As we will show in the later sections, the many properties from this simple case transfer to more complex cases.}
 
+\paragraph{Model.}
 We first study a deep linear encoder of depth $L$ with widths
 $n_0, n_1, \dots, n_L$, and write $d \coloneqq n_L$ for the \emph{embedding
 dimension}. Given an input $\vx \in \R^{n_0}$ with
@@ -52,74 +52,56 @@ unaffected by elementwise nonlinearities, since $\mJ_L = \mI_d$ regardless of th
 activations; this is also the layer at which \sigreg{} attaches.
 \end{remark}
 
-\subsection{The \lejepa{} objective and \sigreg{}}
-\label{sec:sigreg}
+\begin{definition}[Trace-matched state]\label{ass:trace-match}
+    We call the encoder training is under the trace-matched state if the following holds:
+    \begin{equation}
+        \text{tr}
+        (\mG)
+        \approx 0,
+        \quad 
+        \frac{
+        \norm{\mG_{\text{tf}}}_F}{\sqrt{d}}
+        =
+        \Theta(1).
+    \end{equation}
+\end{definition}
 
-\lejepa{} \citep{balestriero2025lejepa} proves that the embedding distribution
-minimizing downstream prediction risk is the \emph{isotropic Gaussian}, and
-enforces it with \sigreg{} (Sketched Isotropic Gaussian Regularization). At each
-step one draws $M$ directions
-$\va_m \sim \Unif(\sphere^{d-1})$ (resampled every step), projects the embeddings
-onto each direction,
-\begin{equation}
-\label{eq:projection}
-    s_{m,i} \coloneqq \va_m^\top \vz_i \in \R,
-    \qquad m = 1, \dots, M,\ i = 1, \dots, B,
-\end{equation}
-and scores each one-dimensional projected sample against $\normal(0, \sigma^2)$
-with a univariate statistic $T$ (a characteristic-function / Epps--Pulley
-distance; see \cref{app:ep}). The \lejepa{} objective is
-\begin{equation}
-\label{eq:objective}
-    \L = \Lpred + \lambda\, \Lsig,
-    \qquad
-    \Lsig = \frac{1}{M} \sum_{m=1}^{M}
-        T\!\left( \{ \va_m^\top \vz_i \}_{i=1}^{B} \right),
-\end{equation}
-where $\Lpred$ aligns the embeddings of paired views. \lejepa{} removes the EMA
-teacher, stop-gradient, and schedulers, leaving $\lambda$ as the single trade-off
-hyperparameter. We write
-\begin{equation}
-\label{eq:etasig}
-    \etasig \coloneqq \eta\,\lambda
-\end{equation}
-for the \emph{effective \sigreg{} step size}, since the base learning rate $\eta$
-and $\lambda$ enter the \sigreg{} update only through their product. The new
-scalar hyperparameters, none of which has a supervised analogue, are
-$\lambda$ (trade-off), $M$ (number of sketch directions), $\sigma$ (target
-scale), and $\rho$ (kernel bandwidth inside $T$, if present).
+\begin{claim}
+    With high probability over the sketch draw, in the trace-matched state \cref{ass:trace-match},
+    \begin{equation}
+        \norm{\Delta W_{\ell}^{\text{SIG}}
+        h_{\ell-1}
+        }_2
+        =
+        \Theta
+        \left( 
+        \sqrt{\frac{M}{d \log M}}
+        \right)
+        \cdot 
+        \norm{\Delta W_{\ell}^{\text{SIG}}}_{*}
+        \norm{h_{\ell-1}}_2.
+    \end{equation}
+\end{claim}
 
-\subsection{Embedding-space order parameters}
-\label{sec:orderparams}
+\begin{claim}
+    In the same state,
+    \begin{equation}
+        \norm{  W_{\ell}
+        \Delta h_{\ell-1}^{\text{SIG}}
+        }_2
+        =
+        \Theta
+        \left( 
+        \norm{\mW_{\ell}}_{*}
+        \norm{\Delta \vh_{\ell-1}^{\text{SIG}}}_2
+        \right).
+    \end{equation}
+\end{claim}
 
-The isotropy target is a statement about the empirical embedding covariance
-\begin{equation}
-\label{eq:covariance}
-    \hSig \coloneqq \frac{1}{B}\, \mZ \mZ^\top \in \R^{d \times d}.
-\end{equation}
-We track its deviation from isotropy through the \emph{anisotropy gap} and its
-rank,
-\begin{equation}
-\label{eq:gap}
-    \mG \coloneqq \hSig - \sigma^2 \mI_d,
-    \qquad
-    r \coloneqq \rank(\mG),
-\end{equation}
-which vanishes exactly at the target ($\hSig = \sigma^2 \mI_d \iff \mG = 0$). 
-The gap rank $r$, equivalently the shape deficiency $d - \reff(\hSig)$, is the
-\emph{order parameter} of the analysis: it counts the embedding directions not yet
-matched to the target. 
-Note $\mG_{\tf} = \hSig_{\tf}$, since $\mG$ and $\hSig$
-differ only by a multiple of the identity. Finally, at each layer we write
-\begin{equation}
-\label{eq:inputgram}
-    \mLambda_{\ell-1} \coloneqq \mH_{\ell-1} \mH_{\ell-1}^\top \in \R^{n_{\ell-1} \times n_{\ell-1}}
-\end{equation}
-for the (unnormalized) input second-moment matrix seen by layer $\ell$.
 
 \subsection{The spectral condition and its hidden assumptions}
 \label{sec:spectralcond}
-
+\dennis{3.1 is not that important}
 The spectral condition \citep{yang2023spectral} derives \muP{} by requiring, for
 every weight matrix, that both the weight and its update have spectral norm on the
 scale of the square root of the fan-out/fan-in ratio,

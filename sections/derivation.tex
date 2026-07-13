@@ -342,7 +342,8 @@ of the equality-to-inequality degradation of \cref{rem:slack}.
 \label{rem:heuristic}
 The rank structure (\cref{lem:sliced,prop:rankM}), the sandwiched surrogate
 (\cref{lem:sandwich,cor:finallayer}), the Frobenius identity (\cref{lem:frob}),
-and the drift identity (\cref{lem:drift}) are exact.
+the drift identity (\cref{lem:drift}), and the one-step contraction
+(\cref{lem:onestep,prop:contraction}, next subsection) are exact.
 \cref{app:concentration} provides two first rigorous steps toward the rest: a
 matrix-Bernstein \emph{upper} bound on $\norm{\mP - \E{}{\mP}}_*$
 (\cref{prop:bernstein}), whose two terms reproduce the bulk/spike regimes seen
@@ -357,6 +358,138 @@ $\mW_\ell \mLambda_{\ell-1}$. Everything downstream --- the covering budget
 $MT \sim d^2$ and the loss-weight scaling $\lambda \sim \lambda(d)$ --- inherits
 from these. All scaling laws in this section are, however, confirmed numerically
 in \cref{sec:simulation}.
+\end{remark}
+
+\subsection{One-step contraction of the gap}
+\label{sec:progress}
+
+\cref{lem:drift} says the expected force \emph{points} from $\hSig$ toward the
+target; it does not yet say that a gradient step \emph{shrinks the gap}. This
+subsection closes that step --- the first piece of the closed-loop dynamics of
+$\mG$ that \cref{rem:budget} flags as open. We work at the embedding layer with
+whitened penultimate features ($\mLambda_{L-1} = B\,\mI$), so that
+$\hSig = \mW_L \mW_L^\top$ and the \sigreg{} step of \cref{cor:finallayer}
+reads $\DW_L = -2\etasig\, \mP\, \mW_L$; a generic well-conditioned
+$\mLambda_{L-1}$ (\cref{ass:generic}(ii)--(iii)) changes only the constants.
+
+\begin{lemma}[One-step gap dynamics]
+\label{lem:onestep}
+For \emph{every} sketch draw, the step
+$\mW_L \mapsto \mW_L - 2\etasig \mP \mW_L$ produces
+\begin{equation}
+\label{eq:onestep}
+    \delta \hSig
+    = -2\etasig \big( \mP \hSig + \hSig \mP \big) + O(\etasig^2),
+    \qquad
+    \delta \norm{\mG}_F^2
+    = -8\etasig\, \trace\!\big( \mG \hSig \mP \big) + O(\etasig^2).
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Expanding $(\mW_L - 2\etasig \mP \mW_L)(\mW_L - 2\etasig \mP \mW_L)^\top$ and
+using $\mP^\top = \mP$ gives the anticommutator at first order. Since $\mG$ and
+$\hSig$ differ by the constant $\sigma^2 \mI$, $\delta\mG = \delta\hSig$, so
+$\delta\norm{\mG}_F^2 = 2\langle \mG, \delta\hSig \rangle_F + O(\etasig^2)$;
+the two resulting traces coincide by symmetry of $\mG, \hSig, \mP$ and
+cyclicity, giving the factor $8$.
+\end{proof}
+
+\begin{proposition}[Expected contraction in the healthy state]
+\label{prop:contraction}
+Let $\gamma_1, \dots, \gamma_d$ be the eigenvalues of $\mG$, let
+$s_i^2 = \gamma_i + \sigma^2 \ge 0$ be the corresponding eigenvalues of
+$\hSig$, and write $\tau \coloneqq \trace \mG$. Averaging over the sketch,
+\begin{equation}
+\label{eq:workexact}
+    \E{}{\trace(\mG \hSig \mP)}
+    \;=\; \frac{4\kappa}{d(d+2)}
+    \left[ \sum_{i=1}^{d} \gamma_i^2\, s_i^2
+      \;+\; \frac{\tau}{2} \sum_{i=1}^{d} \gamma_i\, s_i^2 \right]
+    \qquad \text{(exact)}.
+\end{equation}
+In the trace-matched case $\tau = 0$ the bracket is
+$\sum_i \gamma_i^2 s_i^2 \ge 0$: every step contracts in expectation. If in
+addition no direction has collapsed --- $s_i^2 = \Theta(\sigma^2)$ for all
+$i$, the healthy state of \cref{ass:trace-match} --- then
+\begin{equation}
+\label{eq:contraction}
+    \E{}{\delta \norm{\mG}_F^2}
+    \;=\; -\,\Theta\!\left( \frac{\kappa\, \etasig\, \sigma^2}{d^2} \right)
+    \norm{\mG}_F^2 \;+\; O(\etasig^2).
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+$\mG$, $\hSig$, and $\E{}{\mP}$ are polynomials in $\hSig$, hence commute and
+are simultaneously diagonalizable. From \eqref{eq:sphmoments},
+$\E{}{\mP} = \tfrac{2\kappa}{d(d+2)}(2\mG + \tau \mI)$; contracting against
+$\mG \hSig$ eigenvalue-wise gives \eqref{eq:workexact}. With $\tau = 0$ and
+$s_i^2 \in [\delta \sigma^2, C\sigma^2]$, the bracket lies in
+$[\delta, C]\, \sigma^2 \norm{\mG}_F^2$; inserting into \eqref{eq:onestep}
+yields \eqref{eq:contraction}. Both the exact identity and the measured
+one-step decrement (finite $\etasig$, actual SGD steps) are confirmed
+numerically in \cref{fig:progress}a, with the predicted $d^{-2}$ relative
+rate.
+\end{proof}
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\textwidth]{figures/progress_check}
+    \caption{One-step contraction (\cref{prop:contraction}; $\kappa = \sigma^2
+    = 1$).
+    \textbf{(a)} Relative contraction rate
+    $-\E{}{\delta\norm{\mG}_F^2}/(8\etasig \norm{\mG}_F^2)$: single measured
+    SGD steps (dots) on the exact formula \eqref{eq:workexact} (line), on the
+    predicted $d^{-2}$ slope.
+    \textbf{(b)} Why both clauses of the healthy state are load-bearing
+    ($d = 8$): along a trace-matched family with one collapsing direction
+    (green), the contraction floor decays but the sign is safe; along an
+    off-trace family (one inflated direction, the rest collapsing; red), the
+    expected step \emph{increases} $\norm{\mG}_F^2$ past $x \approx 0.85$.}
+    \label{fig:progress}
+\end{figure}
+
+\begin{remark}[Both clauses of the healthy state are load-bearing]
+\label{rem:necessity}
+The weight $s_i^2$ in \eqref{eq:workexact} says the restoring force acts
+\emph{through the remaining variance}: a direction that has collapsed
+($s_i^2 \to 0$) exerts vanishing pull back toward the target, so the floor in
+\eqref{eq:contraction} degrades exactly as directions die
+(\cref{fig:progress}b, green) --- the no-collapse clause of
+\cref{ass:trace-match} is what keeps isotropization self-consistent, not a
+technical convenience. Off the trace-matched manifold, even the \emph{sign}
+can flip: with one inflated direction and the rest collapsing, the coherent
+radial component of the force re-inflates the direction that is already too
+large, and $\E{}{\delta\norm{\mG}_F^2} > 0$ (\cref{fig:progress}b, red).
+Off-manifold, $\norm{\mG}_F$ is not a Lyapunov function --- the scale channel
+must equilibrate first, which gives the collapse regime of
+\cref{rem:tworegimes}(i) a sharper reading and independently motivates
+calibration and warmup (\cref{rem:warmupLR}).
+\end{remark}
+
+\begin{remark}[Progress is stochastic; the horizon, derived]
+\label{rem:stochprogress}
+No per-draw version of \cref{prop:contraction} can hold:
+$\trace(\mG\hSig\mP)$ is sign-indefinite across sketch draws, and single-slice
+draws do negative work with $\Theta(1)$ probability (an explicit
+two-dimensional example does so on ${\approx}40\%$ of draws). The
+expectation-level formulation is therefore forced, not chosen. Its rate makes
+the isotropization horizon of \cref{rem:budget} quantitative: by
+\eqref{eq:contraction}, a constant-factor reduction of $\norm{\mG}_F^2$ takes
+\begin{equation}
+\label{eq:horizon}
+    T \;=\; \Theta\!\left( \frac{d^2}{\kappa\, \etasig\, \sigma^2} \right)
+    \quad \text{steps in expectation},
+\end{equation}
+the $\Theta(1/d^2)$ per-step relative progress accumulated; $M$ does not
+enter the expected rate but controls how faithfully the realized update
+tracks its useful component, through the per-step
+$\mathrm{SNR} = \sqrt{2M}/d$ of \eqref{eq:snr} --- together recovering the
+covering budget $MT \gtrsim d^2$ of \cref{rem:budget} from the one-step
+dynamics rather than from a heuristic. What remains open is multi-step
+self-consistency: that the healthy state, once entered, persists over the
+horizon \eqref{eq:horizon}.
 \end{remark}
 
 \subsection{Correspondence with the spectral condition}

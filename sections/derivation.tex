@@ -490,9 +490,92 @@ enter the expected rate but controls how faithfully the realized update
 tracks its useful component, through the per-step
 $\mathrm{SNR} = \sqrt{2M}/d$ of \eqref{eq:snr} --- together recovering the
 covering budget $MT \gtrsim d^2$ of \cref{rem:budget} from the one-step
-dynamics rather than from a heuristic. What remains open is multi-step
-self-consistency: that the healthy state, once entered, persists over the
-horizon \eqref{eq:horizon}.
+dynamics rather than from a heuristic.
+\end{remark}
+
+\Cref{prop:contraction} is conditioned on the trace-matched clause of the
+healthy state. The same machinery shows this clause is not an extra
+assumption about the trajectory but a \emph{dynamically self-restoring}
+property: the trace channel has its own, faster, mean-reverting dynamics.
+
+\begin{proposition}[The trace channel is attracting]
+\label{prop:traceOU}
+In the setting of \cref{lem:onestep}, with $\tau = \trace\mG$,
+\begin{equation}
+\label{eq:tracedrift}
+    \E{}{\delta\tau}
+    \;=\; -\,\frac{8\kappa\,\etasig}{d(d+2)}
+    \Big[ (d+2)\,\sigma^2 \tau \;+\; 2\norm{\mG}_F^2 \;+\; \tau^2 \Big]
+    \;+\; O(\etasig^2)
+    \qquad \text{(exact at first order)}.
+\end{equation}
+Near the trace-matched manifold ($|\tau| \ll d\sigma^2$) this is
+mean-reverting with per-step rate and equilibrium
+\begin{equation}
+\label{eq:traceclock}
+    \rho \;=\; \frac{8\kappa\,\etasig\,\sigma^2}{d},
+    \qquad
+    \tau^{*} \;=\; -\,\frac{2\norm{\mG}_F^2}{(d+2)\,\sigma^2}
+    \;=\; O\!\big( \norm{\mG}_F / \sqrt d \big) \cdot
+          \frac{\norm{\mG}_F}{\sqrt d\, \sigma^2},
+\end{equation}
+the latter valid whenever $\norm{\mG}_F^2 \le (d+2)^2\sigma^4/8$ --- amply
+satisfied in the healthy state, where $\norm{\mG}_F^2 = \Theta(d\sigma^4)$.
+There the equilibrium offset is $O(1/\sqrt d)$ \emph{relative to the gap
+magnitude}: trace-matching is self-sharpening as $d$ grows.
+\end{proposition}
+
+\begin{proof}
+$\delta\tau = \trace\delta\hSig = -4\etasig \trace(\mP\hSig) +
+O(\etasig^2)$ by \eqref{eq:onestep}. Taking expectations with
+$\E{}{\mP} = \tfrac{2\kappa}{d(d+2)}(2\mG + \tau\mI)$ from
+\eqref{eq:sphmoments}, and $\trace(\mG\hSig) = \norm{\mG}_F^2 + \sigma^2\tau$,
+$\trace\hSig = d\sigma^2 + \tau$, gives \eqref{eq:tracedrift}; setting the
+bracket to zero at small $\tau$ gives \eqref{eq:traceclock}. The
+$O(\etasig^2)$ term $4\etasig^2\trace(\mP\hSig\mP) \ge 0$ is inflationary for
+\emph{every} realization; it shifts $\tau^*$ upward by $O(\etasig)$ (more at
+small $M$, where the sketch fluctuates more) --- the EP-inflation of
+\cref{sec:simulation}(iv). Rates, equilibrium, and the trajectory picture are
+confirmed on actual SGD trajectories in \cref{fig:trace}.
+\end{proof}
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\textwidth]{figures/trace_check}
+    \caption{The two clocks (\cref{prop:traceOU} vs.\
+    \cref{prop:contraction}; SGD trajectories
+    $\mW \mapsto \mW - 2\etasig\mP\mW$, $\kappa = \sigma^2 = 1$,
+    $\etasig = 5\times 10^{-3}$, $M = 16$, averaged over $24$ runs).
+    \textbf{(a)} Measured per-step relaxation rates: the trace channel on the
+    predicted $8\kappa\etasig\sigma^2/d$ line (slope $-1$), the shape channel
+    on slope $-2$; their ratio grows like $d$.
+    \textbf{(b)} A single trajectory at $d = 16$, initialized off-manifold
+    ($\tau_0 = 2\sigma^2$): $|\tau - \tau^*|$ relaxes on the fast clock at
+    the predicted exponential rate while $\norm{\mG_{\tf}}_F^2$ decays on the
+    slow clock.}
+    \label{fig:trace}
+\end{figure}
+
+\begin{remark}[Two clocks, and what remains open]
+\label{rem:twoclocks}
+The two channels decouple at leading order --- expanding
+$\norm{\mG}_F^2 = \norm{\mG_{\tf}}_F^2 + \tau^2/d$, the $\sigma^2\tau^2$
+cross-terms cancel identically --- and run on different clocks: the trace
+relaxes at rate $\rho = 8\kappa\etasig\sigma^2/d$ per step
+\eqref{eq:traceclock}, while the traceless (shape) channel contracts at
+$32\kappa\etasig\sigma^2/(d(d+2))$ at leading order
+(\cref{prop:contraction} with $s_i^2 \approx \sigma^2$). The ratio of clocks
+is exactly $(d+2)/4$: a $\Theta(d)$ timescale separation, now derived rather
+than assumed. This is
+the dynamical justification for conditioning the shape analysis on the
+trace-matched state: the single radial degree of freedom equilibrates, and
+re-equilibrates after any perturbation, on a clock $d$ times faster than the
+one on which the shape (and hence the analysis that consumes it) evolves. Of
+the healthy state's clauses, trace-matching is thus locally self-restoring in
+expectation; still open are the persistence of the no-collapse clause, the
+multi-step (noise-inclusive) version of both channels over the horizon
+\eqref{eq:horizon}, and the weight-scale stability that the prediction term's
+dynamics must supply.
 \end{remark}
 
 \subsection{Correspondence with the spectral condition}

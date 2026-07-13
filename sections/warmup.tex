@@ -77,11 +77,12 @@ The encoder is in the \emph{healthy state} if the embedding covariance
 $\hSig$ \eqref{eq:covariance} satisfies
 \begin{equation}
 \label{eq:healthy}
-    \underbrace{\trace \mG \,\approx\, 0}_{\text{scale matched}},
+    \underbrace{\text{tr}(\mG) \,\approx\, 0}_{\text{scale matched}},
     \qquad
     \underbrace{\hSig = \Theta(\sigma^2)\,\mI_d}_{\text{no collapsed directions}},
     \qquad
-    \underbrace{\norm{\mG_{\tf}}_F / \sqrt{d} = \Theta(1)}_{\text{active anisotropy}},
+    \underbrace{\norm{\mG_{\tf}}_F
+    \cdot d^{-\nicefrac{1}{2}} = \Theta(1)}_{\text{active anisotropy}},
 \end{equation}
 where the middle condition means every eigenvalue of $\hSig$ is
 $\Theta(\sigma^2)$.

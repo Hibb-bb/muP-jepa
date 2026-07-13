@@ -33,6 +33,7 @@ statistic $T$ enters only through the scalars $t_{m,i}$.
 \end{lemma}
 
 \begin{proof}
+\dennis{Checked.}
 Write $\Lsig = \tfrac1M \sum_m T_m$. Since $s_{m,j} = \va_m^\top \vz_j$ depends on
 $\vz_i$ only when $j = i$, with $\partial s_{m,i}/\partial \vz_i = \va_m$, the
 chain rule gives
@@ -74,6 +75,7 @@ $\rank\big(\DW_\ell^{\mathrm{SIG}}\big) \le \min(M, B, n_\ell, n_{\ell-1})$.
 \end{proposition}
 
 \begin{proof}[Proof sketch]
+\dennis{Checked.}
 Backpropagation telescopes to $\vg_i^{(\ell)} = \mJ_\ell^\top \vg_i^{(L)}$;
 inserting \cref{lem:sliced} into the outer-product skeleton \eqref{eq:DW} and
 collecting the $M$ sketch terms gives \eqref{eq:rankM} (\cref{app:proofs}).
@@ -164,6 +166,7 @@ the layer-$\ell$ update \eqref{eq:rankM} becomes the sandwiched form
 \end{lemma}
 
 \begin{proof}[Proof sketch]
+\dennis{Checked.}
 Under the quadratic surrogate the sensitivities become linear in the
 projections, $t_{m,i} = \tfrac2B \beta_m s_{m,i}$; substituting into
 \eqref{eq:rankM} and eliminating $\mZ = \mJ_{\ell-1}\mH_{\ell-1}$ collapses the

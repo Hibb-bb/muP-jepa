@@ -98,25 +98,30 @@ $\Omega(d^2/M)$ --- it is the phase in which training spends essentially its
 entire horizon. It is a statement about the \emph{current} state, not about
 convergence: the \sigreg{} loss is $\Theta(1)$ from its minimum here.
 
-\begin{claim}[Sketch-diluted alignment]\label{claim:align}
+\begin{claim}[Width-free alignment]\label{claim:align}
 Suppose the features satisfy \eqref{eq:des-scaling} and the encoder is in the
-healthy state (\cref{ass:trace-match}). Then, with high probability over the
-sketch draw, at every layer $\ell$,
+healthy state (\cref{ass:trace-match}), with a trace-calibrated head. Then,
+with high probability over the fresh sketch draw, at every layer $\ell$,
 \begin{equation}
 \label{eq:claim-align}
     \norm{\DW_\ell^{\mathrm{SIG}}\, \vh_{\ell-1}}_2
     \;=\;
-    \Theta\!\left( \sqrt{\frac{M}{d \log M}} \right)
-    \cdot
-    \norm{\DW_\ell^{\mathrm{SIG}}}_{*}\, \norm{\vh_{\ell-1}}_2 .
+    \alpha_\ell \cdot
+    \norm{\DW_\ell^{\mathrm{SIG}}}_{*}\, \norm{\vh_{\ell-1}}_2 ,
 \end{equation}
-The coefficient is independent of the layer widths $n_\ell$ and of the gap
-rank $r$; the supervised equality (\cref{sec:spectralcond}) is the case of
-coefficient one.
+where the alignment coefficient $\alpha_\ell$ is \emph{independent of the
+layer widths $n_\ell$ and of the gap rank $r$}. Its value is set by the
+feature statistics: for batch-centered features of generic $O(1/\sqrt B)$
+coherence, $\alpha_\ell = \Theta\big(\sqrt{\srank(\mP)/B}\big) =
+\tilde\Theta\big(\sqrt{M/B}\big)$, which at proportional batch $B = \Theta(d)$
+reads $\tilde\Theta(\sqrt{M/d})$; for mean-coherent features (e.g.\ post-ReLU
+activations, as trained in practice), $\alpha_\ell = \Theta(1)$. The
+supervised equality (\cref{sec:spectralcond}) is the case $\alpha \equiv 1$.
 \end{claim}
 
 \begin{claim}[Self-aligned transmission]\label{claim:transmit}
-Under the hypotheses of \cref{claim:align}, at every layer $\ell$,
+Under the hypotheses of \cref{claim:align}, with $\Theta(1)$-conditioned
+hidden layers, at every layer $\ell$ (including the head),
 \begin{equation}
 \label{eq:claim-transmit}
     \norm{\mW_\ell\, \Delta\vh_{\ell-1}^{\mathrm{SIG}}}_2
@@ -125,20 +130,47 @@ Under the hypotheses of \cref{claim:align}, at every layer $\ell$,
 \end{equation}
 \end{claim}
 
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\textwidth]{figures/align_check}
+    \caption{The claims, measured on the experiments' actual model (depth-$4$
+    ReLU MLP of \cref{sec:experiment}, spectral init, calibrated head,
+    $d = 64$, $B = 256$).
+    \textbf{(a)} Per-layer alignment ratio $\alpha_\ell$ vs.\ width: flat in
+    $n$ at every layer (\cref{claim:align}'s width-freeness); the levels sit
+    in the mean-coherent regime $\Theta(1)$, above the centered-model value
+    $\sqrt{M/(d\log M)}$ (dotted).
+    \textbf{(b)} $\alpha_L$ vs.\ $M$: flat --- the sketch dilution cancels
+    between numerator and spectral norm, and survives only in the
+    \emph{useful fraction} \eqref{eq:snr}.
+    \textbf{(c)} Per-layer relative \sigreg{} force vs.\ $n$: hidden layers
+    carry the $\sqrt n$ growth (fitted $+0.48$) while the input layer is
+    suppressed and the calibrated head sits orders of magnitude below ---
+    the corrected force bookkeeping of \cref{cor:layerceil}.}
+    \label{fig:align}
+\end{figure}
+
 Two remarks orient the reader. First, \cref{claim:align,claim:transmit} play
 exactly the roles of Claims~1--2 in \citet{yang2023spectral}: combined with
 \eqref{eq:cond-scaling}, they convert weight-norm control into feature-update
 control and thus deliver \eqref{eq:des-scaling} for the \emph{total} update
-\eqref{eq:split} --- with the \sigreg{} share now carrying the explicit
-dilution $\sqrt{M/(d\log M)}$, which is what ultimately prices the
-$\lambda$ budget. Second, their epistemic status improves on the supervised
-originals: the probability in \cref{claim:align} is over the algorithm's
-\emph{own} randomness (the sketch directions are drawn fresh at every step,
-independently of the training state), and \cref{claim:transmit} holds for a
-structural reason --- the \sigreg{} update is manufactured, through the
-sandwich formula of \cref{lem:sandwich}, inside the very row spaces it
-subsequently propagates through --- whereas the supervised counterparts are
-supported only empirically.
+\eqref{eq:split}. The division of labor deserves emphasis, because it is
+where \lejepa{} differs from the supervised theory: the alignment coefficient
+is width-free but \emph{norm transmission alone no longer certifies useful
+work} --- the sketch dilution lives entirely in the useful fraction of the
+update, $\mathrm{SNR} = \sqrt{2M}/d$ \eqref{eq:snr}, which prices the
+isotropization budget, while the update \emph{norms} (\cref{prop:gradnorm})
+price the stability ceiling and hence the $\lambda$ rules. Second, the
+claims' epistemic status improves on the supervised originals: the
+probability in \cref{claim:align} is over the algorithm's \emph{own}
+randomness (fresh sketch directions each step, independent of the training
+state), and \cref{claim:transmit} holds for a structural reason --- the
+\sigreg{} update is manufactured, through the sandwich formula of
+\cref{lem:sandwich}, inside a $\Theta(1)$-conditioned image of the very row
+spaces it subsequently propagates through --- whereas the supervised
+counterparts are supported only empirically. Both claims are verified on the
+experiments' actual architecture in \cref{fig:align}; proofs, in the deep
+linear model, are given in \cref{app:claims}.
 
 
 \subsection{The spectral condition and its hidden assumptions}

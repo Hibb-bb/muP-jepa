@@ -13,9 +13,17 @@ $n \coloneqq n_{L-1}$ denotes the fan-in of the embedding layer.
 \label{ass:generic}
 At the current training step:
 \begin{enumerate}[(i)]
-    \item \emph{Weights:} $\norm{\mW_L}_* = \Theta(\sqrt{d/n})$ with
-    $\srank(\mW_L) = \Theta(\min(d, n))$, so $\norm{\mW_L}_F^2 = \Theta(d^2/n)$
-    for $n \ge d$.
+    \item \emph{Weights (calibrated head):} in the calibrated healthy state,
+    $\trace\hSig = d\sigma^2$ with generic delocalized features forces
+    $\norm{\mW_L}_F^2 = \Theta(d\sigma^2)$ and $\srank(\mW_L) = \Theta(d)$
+    with balanced nonzero spectrum, hence
+    $\norm{\mW_L}_* = \Theta(\sigma)$, \emph{independent of $n$}. (The
+    classic \muP{} output scaling $\norm{\mW_L}_* = \Theta(\sqrt{d/n})$,
+    $\norm{\mW_L}_F^2 = \Theta(d^2/n)$, coincides with this only in the
+    proportional regime $n = \Theta(d)$; at fixed $d$ it describes an
+    \emph{uncalibrated} head whose embedding scale collapses,
+    $\trace\hSig = \Theta(d^2\sigma^2/n) \to 0$, inconsistent with the
+    healthy state that \sigreg{} maintains.)
     \item \emph{Batch:} the Gram matrix satisfies
     $\trace(\mLambda_{L-1}^2) = \Theta\big(B n (n + B)\big)$ (the generic value for
     $B$ features of norm $\Theta(\sqrt n)$ with $\Theta(1)$ mutual coherence).
@@ -310,22 +318,32 @@ recovers \cref{prop:gradnorm}.
 
 \begin{corollary}[Per-layer ceilings: the embedding layer binds]
 \label{cor:layerceil}
-The layer-$\ell$ stability ceiling is
+In the calibrated healthy state, the \sigreg{} force stresses every layer
+with width-$n$ input \emph{uniformly}: via the identity
+$\mJ_\ell \mW_\ell \mH_{\ell-1} = \mZ$, the sandwich gives
+$\DW_\ell^{\mathrm{SIG}} = -(2\etasig/B)\, \mJ_\ell^\top \mP\, \mZ\,
+\mH_{\ell-1}^\top$ for every $\ell$, and hence
 \begin{equation}
 \label{eq:layerceil}
-    \etasig^{*,\ell}
-    = \frac{\Theta(\sqrt{n_\ell/n_{\ell-1}})}{\norm{\nabla_{\mW_\ell}\Lsig}_*}
-    = \tilde\Theta\!\left( \frac{M\sqrt B}{\check g}\,
-        \frac{n_\ell}{\sqrt{d\, n_{\ell-1}}} \right).
+    \frac{\norm{\DW_\ell^{\mathrm{SIG}}}_*}{\norm{\mW_\ell}_*}
+    = \tilde\Theta\!\left(
+        \frac{\etasig\, \kappa\, \check g\, \sigma^2 \sqrt{n}}{M \sqrt{Bd}}
+      \right)
+    \qquad (\ell \ge 2, \text{ including the head}),
 \end{equation}
-At uniform hidden width $n$, hidden-layer ceilings exceed the final-layer
-ceiling \eqref{eq:ceiling} by the factor $n/d$. Consequently, with the single
-global $\lambda$ that \lejepa{} prescribes, \emph{the embedding layer saturates
-first}: hidden layers operate a factor $d/n$ below their own ceilings, and
-\sigreg's spectral stress concentrates entirely at the final layer ---
-justifying a posteriori the final-layer focus of \cref{cor:ceiling}. A
-per-layer schedule $\lambda_\ell \propto n_\ell / \sqrt{d\, n_{\ell-1}}$ would
-equalize the layers, in direct analogy with \muP's per-layer learning rates.
+driven by the feature-Gram growth $\norm{\mH_{\ell-1}}_* = \Theta(\sqrt n)$
+against $n$-independent (calibrated) weight norms; the input layer is
+$\Theta(n^{-1/2})$-suppressed. The stability ceiling
+$\etasig^* = \tilde\Theta\big(M\sqrt{Bd}/(\kappa\check g\sqrt n)\big)
+\propto \sqrt{d/n}$ of \cref{cor:ceiling} therefore stands, but its
+\emph{mechanism} is width stress shared across depth --- empirically the
+deepest hidden layer binds first by constant factors, with the head sharing
+the exponent (\cref{fig:align}c) --- rather than a final-layer bottleneck.
+Two consequences: the single global $\lambda$ that \lejepa{} prescribes is
+the right design (no per-layer $\lambda_\ell$ schedule is needed, since the
+exponent is layer-uniform), and the earlier final-layer-binds reading, which
+presumed the uncalibrated head norms of the classic output scaling, applies
+only to the proportional regime where the two mechanisms coincide.
 \end{corollary}
 
 We verified the layer-wise law on a depth-$4$ deep linear stack ($n = 2d$,
@@ -347,8 +365,11 @@ against the predicted $n/d = 2$.
     for all path lengths (\cref{lem:pathgeneric}).
     \textbf{(b)} Hidden- and final-layer gradient norms against the predicted
     $d^{-1/2}$ law \eqref{eq:gradnormL}.
-    \textbf{(c)} The hidden-to-final stability-ceiling ratio is flat at the
-    predicted $n/d = 2$: the embedding layer binds (\cref{cor:layerceil}).
+    \textbf{(c)} The hidden-to-final stability-ceiling ratio is flat at
+    $n/d = 2$ --- the \emph{proportional-regime, uncalibrated-head} check,
+    where the classic output scaling applies; under calibration at fixed $d$
+    the stress equalizes across layers instead (\cref{cor:layerceil},
+    \cref{fig:align}c).
     \textbf{(d)} The max-term law survives the pullback, with ratio
     converging to one.}
     \label{fig:layerwise}
@@ -366,11 +387,77 @@ decisive for practice.
 \subsection{Summary: the \muP{} table for \lejepa}
 \label{sec:table}
 
-\Cref{tab:prescriptions} collects the scaling prescriptions of this section in
-the style of \muP{} reference tables. The upper block is inherited unchanged
-from the supervised spectral condition and governs the prediction term; the
-lower block has no supervised analogue --- it is the \sigreg-specific column
-that a distributional regularizer adds to the \muP{} recipe.
+We can now state the paper's deliverable in closed form. The claims of
+\cref{sec:warmup}, the gradient-norm law, and the corrected per-layer
+bookkeeping \eqref{eq:layerceil} assemble into a single parametrization,
+with one \emph{master rule} for the regularizer weight from which every
+regime-specific $\lambda$ prescription follows by specialization.
+
+\begin{parametrization}[\muP{} for \lejepa]
+\label{par:final}
+Widths $n_0$ (input), $n$ (hidden), $d$ (embedding); batch $B$, sketches
+$M$, target scale $\sigma$; reference point $(n_{\mathrm{ref}},
+d_{\mathrm{ref}}, B_{\mathrm{ref}})$ at which $(\eta, \lambda_{\mathrm{ref}})$
+are tuned.
+\begin{enumerate}[(i)]
+    \item \emph{Init:} spectral, $\Theta(1)$-conditioned:
+    $\norm{\mW_\ell}_* = \Theta(\sqrt{n_\ell/n_{\ell-1}})$ for $\ell < L$.
+    \item \emph{Head:} trace-calibrated, $\norm{\mW_L}_F^2 = d\sigma^2$
+    (hence $\norm{\mW_L}_* = \Theta(\sigma)$, width-free) --- \emph{not} the
+    classic \muP{} output scaling, which is inconsistent with the healthy
+    state at fixed $d$ (\cref{ass:generic}(i)).
+    \item \emph{Per-layer learning rates:} Adam
+    $\eta_\ell = \eta \cdot n_{\mathrm{ref}}/n_{\ell-1}$; SGD
+    $\eta_\ell = \eta \cdot n_\ell/n_{\ell-1}$.
+    \item \emph{Regularizer weight (master rule):}
+    \begin{equation}
+    \label{eq:masterrule}
+        \lambda(n, d, B)
+        \;=\; \lambda_{\mathrm{ref}}
+        \sqrt{ \frac{B\,d/n}
+                    {B_{\mathrm{ref}}\, d_{\mathrm{ref}}/n_{\mathrm{ref}}} },
+        \qquad
+        \lambda_{\max} = \tilde\Theta\!\left(
+            \frac{M\sqrt{Bd}}{\kappa\,\check g\,\sqrt n} \right),
+    \end{equation}
+    which specializes to every rule of \cref{tab:prescriptions}: $\lambda
+    \propto \sqrt{n_{\mathrm{ref}}/n}$ at fixed $d$; width-flat at
+    proportional $(n, B) \propto d$; $\propto \sqrt d$ at fixed $n$;
+    $\propto \sqrt B$; and $\propto M/\sqrt{\log M}$.
+    \item \emph{Budget:} $MT \gtrsim d^2$ (grow $M$ with $d^2$ to hold the
+    per-step $\mathrm{SNR} = \sqrt{2M}/d$).
+    \item \emph{Practice:} batch-center the embeddings before the
+    \sigreg{} statistic (the centered-feature hypothesis of
+    \cref{claim:align}); no $\lambda$ warmup is needed when (ii) holds at
+    initialization.
+\end{enumerate}
+\end{parametrization}
+
+\begin{proposition}[Transfer for the total update]
+\label{prop:transfer}
+Under \cref{par:final} in the healthy state, with probability
+$\ge 1 - e^{-cM\log(1/\varepsilon)} - e^{-cM}$ over each fresh sketch, the
+chain \emph{transmission (\cref{claim:align}) $\to$ cross-layer
+self-alignment (\cref{claim:transmit}) $\to$ force bookkeeping
+\eqref{eq:layerceil}} yields, at every layer, width-uniformly,
+\[
+    \frac{\norm{\DW_\ell^{\mathrm{tot}}}_*}{\norm{\mW_\ell}_*}
+    = \Theta(\eta),
+    \qquad \text{with \sigreg{} share} \quad
+    \tilde\Theta\!\left(
+        \frac{\eta\lambda\,\kappa\check g\,\sigma^2\sqrt n}{M\sqrt{Bd}}
+    \right),
+\]
+i.e.\ \eqref{eq:des-scaling} holds for the total update if and only if
+$\lambda \le \lambda_{\max}$ of \eqref{eq:masterrule}, the constraint binding
+at the deepest hidden layer. Proof: \cref{app:claims}.
+\end{proposition}
+
+\Cref{tab:prescriptions} expands \cref{par:final} into the reference-table
+format of \muP. The upper block is inherited unchanged from the supervised
+spectral condition and governs the prediction term; the lower block has no
+supervised analogue --- it is the \sigreg-specific column that a
+distributional regularizer adds to the \muP{} recipe.
 
 \begin{table}[t]
 \centering

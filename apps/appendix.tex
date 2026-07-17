@@ -213,6 +213,115 @@ nested maps; the induced correlation affects constants only, not the scale.)
 At $\ell = L$: $n_L = d$ and $\mJ_L = \mI$ recover \eqref{eq:gradnorm}.
 \end{proof}
 
+\subsection{Transmission, and the proofs of Claims 1--2}
+\label{app:claims}
+
+Throughout, $\norm{\cdot}_*$ is the spectral norm and
+$\srank(\mP) = \norm{\mP}_F^2/\norm{\mP}_*^2$; all statements are in the
+deep linear model of \cref{sec:warmup}, in the calibrated healthy state.
+
+\begin{lemma}[Generic transmission]
+\label{lem:transmission}
+Let $\vv \in \R^d$ be fixed independently of the fresh sketch draw
+(arbitrary correlation with $\mG$ allowed), $M \le c\,d$, $\trace\mG \approx
+0$. Then with probability $\ge 1 - e^{-cM\log(1/\varepsilon)} - e^{-cM}$,
+\[
+    c_1(\varepsilon)\, \frac{\norm{\mP}_F}{\sqrt d}\, \norm{\vv}
+    \;\le\; \norm{\mP\vv}
+    \;\le\; C\, \frac{\norm{\mP}_F}{\sqrt d}\, \norm{\vv},
+    \qquad\text{i.e.}\quad
+    \norm{\mP\vv}
+    = \Theta\!\Big(\sqrt{\tfrac{\srank(\mP)}{d}}\Big) \norm{\mP}_*\norm{\vv}
+    = \tilde\Theta\!\Big(\sqrt{\tfrac{M}{d}}\Big) \norm{\mP}_*\norm{\vv},
+\]
+where $\tilde\Theta$ hides exactly one $\sqrt{\log M}$ (inherited from
+$\norm{\mP}_*$; the ratio $\norm{\mP\vv}/(\norm{\mP}_F/\sqrt d)$ is
+log-free). Exactly,
+\[
+    \E{}{\norm{\mP\vv}^2}
+    = \frac{4\kappa^2}{M\,d(d+2)(d+4)}
+      \Big[ \big(2\norm{\mG}_F^2 + (\trace\mG)^2\big)\norm{\vv}^2
+        + 4\,\trace(\mG)\,\vv^\top\mG\vv + 8\norm{\mG\vv}^2 \Big]
+      + \tfrac{M-1}{M}\norm{\E{}{\mP}\vv}^2,
+\]
+so the direction dependence of $\E{}{\norm{\mP\vv}^2}$ relative to
+$\E{}{\norm{\mP}_F^2}/d$ equals
+$(1 + 4\norm{\mG\vv}^2/\norm{\mG}_F^2)/(1 + 4/d) \in [1 - O(1/d),\, 5]$
+for \emph{any} $\vv$ and traceless $\mG$, and is $1 + O(1/d)$ in the healthy
+(delocalized) state.
+\end{lemma}
+
+\begin{proof}[Proof sketch]
+The exact second moment follows from the degree-six sphere moments (Gaussian
+Wick contractions divided by $d(d+2)(d+4)$): in basis-free form,
+$\E{}{(\vg^\top\mG\vg)^2\,\vg\vg^\top}
+= \big((\trace\mG)^2 + 2\norm{\mG}_F^2\big)\mI + 4\trace(\mG)\,\mG + 8\mG^2$
+for Gaussian $\vg$; the $M(M-1)$ cross terms factor into
+$\norm{\E{}{\mP}\vv}^2$ and are $O(M\norm{\mG}_*^2/(d\norm{\mG}_F^2))$-
+suppressed for $M \ll d$. For the lower tail, write $\norm{\mP\vv}^2 =
+M^{-2}\sum_m \beta_m^2 \langle\va_m,\vv\rangle^2 + \text{cross}$ (cross
+terms $1/\sqrt d$-suppressed): the $M$ slices are independent products of
+two $\approx\chi^2_1$ factors, and the sum falls below an $\varepsilon^2$
+fraction of its mean only if essentially all $M$ slices are simultaneously
+small, giving failure probability $(C\varepsilon\log(1/\varepsilon))^{\Theta(M)}$.
+The fixed-$\vv$ hypothesis cannot be dropped ($\dim\ker\mP = d - M$), and
+high probability in $d$ requires $M \gtrsim \log d$. All statements,
+including the universal anisotropy ceiling $5$ (attained by a spiked
+$\mG$ with $\vv$ the spike), are confirmed numerically to a few percent.
+\end{proof}
+
+\begin{proof}[Proof of \cref{claim:align} (head layer; hidden layers via
+\cref{claim:transmit})]
+Write $\DW_L^{\mathrm{SIG}}\vh = -(2\etasig/B)\,\mP\,\vu$ with
+$\vu = \mW_L\mLambda_{L-1}\vh$. Both the numerator $\norm{\mP\vu}$ and the
+operator norm $\norm{\mP\mW_L\mLambda_{L-1}}_*$ contain one factor of
+$\mP$ applied to vectors generic with respect to the fresh sketch, so
+\cref{lem:transmission} applies to both and \emph{the sketch dilution
+cancels in the ratio}; what remains is the feature-side alignment of
+$\vh$ with the top of $\mW_L\mLambda_{L-1}$. For batch-centered features of
+generic $O(1/\sqrt B)$ coherence, a single feature excites a
+$\sqrt{d/B}$ fraction of $\norm{\mW_L\mLambda_{L-1}}_*$, giving
+$\alpha_L = \Theta\big(\sqrt{\srank(\mP)/d}\big)\cdot\sqrt{d/B}
+= \Theta\big(\sqrt{\srank(\mP)/B}\big) = \tilde\Theta\big(\sqrt{M/B}\big)$
+--- the $d$ cancels exactly, and all $n$-dependence cancels through the
+calibrated head (measured $0.154$ vs.\ predicted $0.150$ at $d=64$, $B=256$,
+$M=16$, $n=2048$). For mean-coherent features (a common mean direction, as
+post-ReLU activations have), the mean spike aligns $\vh$ with the top of
+$\mLambda_{L-1}$ and $\alpha_L = \Theta(1)$ (\cref{fig:align}a--b). In both
+regimes $\alpha$ is independent of $n$, $M$-flat in the ratio sense, and
+$r$-free.
+\end{proof}
+
+\begin{proof}[Proof of \cref{claim:transmit}]
+\emph{Factoring (exact).} At first order in $\etasig$, the change in
+$\vh_{\ell-1}$ caused by the \sigreg{} update to $\mW_k$ ($k \le \ell-1$) is
+\[
+    \Delta\vh_{\ell-1}^{(k)}
+    = \mM_k \mM_k^\top \mJ_{\ell-1}^\top \vv_k,
+    \qquad
+    \mM_k \coloneqq \mW_{\ell-1}\cdots\mW_{k+1},
+    \quad
+    \vv_k \coloneqq -\tfrac{2\etasig}{B}\,\mP\,\mJ_k\mW_k\mLambda_{k-1}
+    \vh_{k-1} \in \R^d,
+\]
+so $\Delta\vh_{\ell-1}^{\mathrm{SIG}}$ is confined to
+$\sum_k \mM_k\mM_k^\top\,\mathrm{row}(\mJ_{\ell-1})$ --- a
+$\Theta(1)$-conditioned image of the $d$-dimensional subspace
+$\mathrm{row}(\mJ_{\ell-1})$, \emph{not} a generic direction of
+$\R^{n_{\ell-1}}$. \emph{Conditioning.} For hidden $\ell$, with
+$\Theta(1)$-conditioned layers, $\norm{\mW_\ell\vv} =
+\Theta(\norm{\mW_\ell}_*\norm{\vv})$ holds deterministically for every
+$\vv$. For the head, a generic vector would lose
+$\sqrt{\srank(\mW_L)/n} = \Theta(\sqrt{d/n})$; the confinement eliminates
+this loss because the calibrated head is balanced on exactly the row spaces
+the perturbation lives in. The dynamics-generated terms share the common
+sketch factor $\mP$ and add near-coherently (measured cancellation factor
+$0.976$--$0.998$); adversarially chosen coefficients $\vv_k$ \emph{can}
+cancel ($\mW_L\Delta\vh = 0$ with $\Delta\vh \neq 0$ is achievable), so the
+head case is a with-high-probability statement over the sketch, not a
+deterministic one.
+\end{proof}
+
 \section{First steps toward the concentration bound}
 \label{app:concentration}
 

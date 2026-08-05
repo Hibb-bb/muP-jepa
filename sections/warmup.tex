@@ -150,27 +150,27 @@ hidden layers, at every layer $\ell$ (including the head),
     \label{fig:align}
 \end{figure}
 
-Two remarks orient the reader. First, \cref{claim:align,claim:transmit} play
-exactly the roles of Claims~1--2 in \citet{yang2023spectral}: combined with
-\eqref{eq:cond-scaling}, they convert weight-norm control into feature-update
-control and thus deliver \eqref{eq:des-scaling} for the \emph{total} update
-\eqref{eq:split}. The division of labor deserves emphasis, because it is
-where \lejepa{} differs from the supervised theory: the alignment coefficient
-is width-free but \emph{norm transmission alone no longer certifies useful
-work} --- the sketch dilution lives entirely in the useful fraction of the
-update, $\mathrm{SNR} = \sqrt{2M}/d$ \eqref{eq:snr}, which prices the
-isotropization budget, while the update \emph{norms} (\cref{prop:gradnorm})
-price the stability ceiling and hence the $\lambda$ rules. Second, the
-claims' epistemic status improves on the supervised originals: the
-probability in \cref{claim:align} is over the algorithm's \emph{own}
-randomness (fresh sketch directions each step, independent of the training
-state), and \cref{claim:transmit} holds for a structural reason --- the
-\sigreg{} update is manufactured, through the sandwich formula of
-\cref{lem:sandwich}, inside a $\Theta(1)$-conditioned image of the very row
-spaces it subsequently propagates through --- whereas the supervised
-counterparts are supported only empirically. Both claims are verified on the
-experiments' actual architecture in \cref{fig:align}; proofs, in the deep
-linear model, are given in \cref{app:claims}.
+% Two remarks orient the reader. First, \cref{claim:align,claim:transmit} play
+% exactly the roles of Claims~1--2 in \citet{yang2023spectral}: combined with
+% \eqref{eq:cond-scaling}, they convert weight-norm control into feature-update
+% control and thus deliver \eqref{eq:des-scaling} for the \emph{total} update
+% \eqref{eq:split}. The division of labor deserves emphasis, because it is
+% where \lejepa{} differs from the supervised theory: the alignment coefficient
+% is width-free but \emph{norm transmission alone no longer certifies useful
+% work} --- the sketch dilution lives entirely in the useful fraction of the
+% update, $\mathrm{SNR} = \sqrt{2M}/d$ \eqref{eq:snr}, which prices the
+% isotropization budget, while the update \emph{norms} (\cref{prop:gradnorm})
+% price the stability ceiling and hence the $\lambda$ rules. Second, the
+% claims' epistemic status improves on the supervised originals: the
+% probability in \cref{claim:align} is over the algorithm's \emph{own}
+% randomness (fresh sketch directions each step, independent of the training
+% state), and \cref{claim:transmit} holds for a structural reason --- the
+% \sigreg{} update is manufactured, through the sandwich formula of
+% \cref{lem:sandwich}, inside a $\Theta(1)$-conditioned image of the very row
+% spaces it subsequently propagates through --- whereas the supervised
+% counterparts are supported only empirically. Both claims are verified on the
+% experiments' actual architecture in \cref{fig:align}; proofs, in the deep
+% linear model, are given in \cref{app:claims}.
 
 
 \subsection{The spectral condition and its hidden assumptions}

@@ -15,6 +15,7 @@
 \usepackage{xcolor}
 \usepackage{thmtools}
 \usepackage{thm-restate}
+\usepackage{placeins}
 \definecolor{blue}{rgb}{0, 0, .7}
 \definecolor{darkred}{rgb}{.5, 0, 0}
 \definecolor{darkgreen}{rgb}{0, .5, 0}
@@ -48,7 +49,9 @@
 \input{sections/derivation}
 \input{sections/simulation}
 \input{sections/scaling}
-\input{sections/experiment}
+% \input{sections/experiment} % Original pilot experiment; temporarily disabled.
+\input{sections/experiment_design}
+\FloatBarrier
 
 \section*{Acknowledgements}
 % Acknowledgements go here.
@@ -60,5 +63,6 @@
 \newpage
 
 \input{apps/appendix}
+\input{apps/experiment_checks}
 
 \end{document}

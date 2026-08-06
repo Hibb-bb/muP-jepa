@@ -1,0 +1,240 @@
+\section{Experiments}
+\label{sec:experimental-design}
+\label{sec:experiment}
+
+We design the experiments to answer two questions.
+(i) Does the complete \sigreg-aware \muP{} prescription transfer
+hyperparameters across width?
+(ii) Does this transfer support realistic ViT pretraining?
+The first experiment isolates width and tests the prediction of our theory.
+The second experiment moves to ImageNet-1K and the standard ViT family.
+Neither experiment treats initialization as an independent method.
+The appendix checks initialization and update scaling separately.
+
+\subsection{Can a small model predict how to train a wider model?}
+\label{sec:exp-transfer}
+
+This experiment tests whether our scaling rules make target-width tuning
+unnecessary.
+We tune the reference learning rate and $\lambda$ at width 192.
+For each wider model, our rules set the initialization, per-layer learning
+rates, and \sigreg{} coefficient.
+We then compare this zero-shot model with the same target parameterization
+tuned directly at that width.
+Their error difference measures the accuracy of our scaling rules.
+
+We repeat the comparison under standard parametrization.
+This second pair measures how much standard training loses when it copies
+small-model hyperparameters.
+Our claim predicts a small transfer gap under our prescription and a larger
+gap under standard parametrization.
+
+\textbf{Baseline.}
+Five conditions answer three questions.
+First, \emph{SP copied} and \emph{SP target-tuned} define the transfer gap of
+standard parametrization.
+Second, \emph{inherited \muP{} transfer} applies the existing \muP{}
+initialization and learning-rate rules but omits our trace calibration and
+\sigreg{} scaling rule.
+It tests whether existing \muP{} already solves the problem.
+Third, \emph{ours zero-shot} applies the complete prescription in
+\cref{par:final}.
+The \emph{same-parameterization target reference} uses the same target model
+but selects the learning rate and $\lambda$ through a fresh target-width
+search.
+This final condition is a reference, not a proposed method.
+We do not compare the two target-tuned conditions to claim an independent
+initialization advantage.
+
+\textbf{Dataset.}
+We use ImageNet-100 for this experiment.
+It preserves the ImageNet visual domain and uses the same 224-pixel pipeline
+as the final experiment.
+It remains small enough for repeated sweeps and three pretraining seeds.
+Every width sees the same unlabeled images.
+We use labels only after pretraining to fit the frozen linear probe.
+
+\textbf{Metric.}
+The primary metric is frozen linear-probe error,
+$e_{\mathrm{probe}}(n)$.
+It measures representation quality without changing the pretrained backbone.
+For error, the two transfer gaps are
+\[
+    G_{\mathrm{SP}}(n)
+    =
+    e_{\mathrm{SP,copied}}(n)
+    -
+    e_{\mathrm{SP,target}}(n),
+    \qquad
+    G_{\mathrm{ours}}(n)
+    =
+    e_{\mathrm{ours,zero\text{-}shot}}(n)
+    -
+    e_{\mathrm{same\text{-}param,target}}(n).
+\]
+These gaps measure hyperparameter transfer, not absolute model quality.
+The main prediction is
+$G_{\mathrm{ours}}(n) < G_{\mathrm{SP}}(n)$ at large width.
+
+We also report the held-out prediction loss and \sigreg{} loss.
+We keep these terms separate because changing $\lambda$ changes the scale of
+their weighted sum.
+Finally, we show the learning-rate and $\lambda$ response curves at widths 192
+and 768.
+These curves reveal whether the transferred values remain near the target
+optimum.
+
+\textbf{Training and evaluation.}
+We isolate width with one fixed-depth ViT family.
+Each model uses patch size 16, depth 12, MLP ratio 4, and attention-head
+dimension 64.
+The widths are $\{192,256,320,384,512,640,768\}$.
+The projector dimension $d$ grows in a fixed ratio with backbone width $n$.
+The batch size $B$ and sketch count $M$ remain fixed.
+Under these controls, \cref{eq:masterrule} predicts a width-independent
+$\lambda^*$.
+We use SGD because the current \sigreg{} ceiling is derived for SGD.
+
+We tune the reference learning rate and $\lambda$ only at width 192.
+For our zero-shot condition, we apply \cref{par:final} at every target width.
+Thus, we transfer the reference constants rather than copy every raw
+parameter-level value.
+We run target-width searches only at widths 384 and 768.
+These two searches estimate each transfer gap without retuning every model.
+Every width uses the same number of images and optimizer steps.
+After pretraining, we freeze the backbone and apply one linear-probe protocol
+to every checkpoint.
+
+Performance extrapolation is a secondary analysis.
+We first plot $e_{\mathrm{probe}}(N)$ against parameter count $N$.
+If the first six widths form a stable power-law range, we fit
+\[
+    e_{\mathrm{probe}}(N)
+    =
+    e_\infty + A N^{-\alpha}
+\]
+and predict the held-out width 768.
+The transfer claim depends on $G_{\mathrm{ours}}$ and
+$G_{\mathrm{SP}}$, not on this optional fit.
+
+\textbf{Result.}
+The result supports our scaling rule if $G_{\mathrm{ours}}$ stays near zero at
+widths 384 and 768.
+A larger $G_{\mathrm{SP}}$ would show that standard parametrization requires
+target-width tuning.
+The inherited-\muP{} condition tests whether the new \sigreg{} prescription
+causes the difference.
+The held-out width separately tests whether small-scale representation error
+predicts larger-scale performance.
+We report every gap and prediction error with confidence intervals.
+
+\begin{table}[t]
+\centering
+\caption{Draft result table for the controlled width experiment.
+Entries are frozen linear-probe error (\%, lower is better).
+``Copied'' reuses the small-model hyperparameters.
+``Zero-shot'' applies our scaling rules.
+Each target reference performs a fresh search at the reported width.
+Dashes mark widths without a target search.}
+\label{tab:transfer-results}
+\scriptsize
+\setlength{\tabcolsep}{2pt}
+\begin{tabular}{lrrrrrrrr}
+\toprule
+& & \multicolumn{3}{c}{standard parametrization}
+& \multicolumn{1}{c}{inherited}
+& \multicolumn{3}{c}{\sigreg-aware \muP{}} \\
+\cmidrule(lr){3-5}\cmidrule(lr){6-6}\cmidrule(lr){7-9}
+width & params & copied & target & $G_{\mathrm{SP}}$
+& \muP{} transfer & zero-shot & target ref. & $G_{\mathrm{ours}}$ \\
+\midrule
+192 (reference) & xxx & xxx & xxx & 0   & xxx & xxx & xxx & 0   \\
+256             & xxx & xxx & --  & --  & xxx & xxx & --  & --  \\
+320             & xxx & xxx & --  & --  & xxx & xxx & --  & --  \\
+384             & xxx & xxx & xxx & xxx & xxx & xxx & xxx & xxx \\
+512             & xxx & xxx & --  & --  & xxx & xxx & --  & --  \\
+640             & xxx & xxx & --  & --  & xxx & xxx & --  & --  \\
+768 (held-out)  & xxx & xxx & xxx & xxx & xxx & xxx & xxx & xxx \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Does the transferred recipe scale practical ViT pretraining?}
+\label{sec:exp-practical-scale}
+
+This experiment tests the practical reach of the controlled result.
+The first experiment isolates width under SGD.
+This experiment uses the optimizer, dataset, and model family of modern image
+pretraining.
+It asks whether the transferred recipe remains useful after these changes.
+
+\textbf{Baseline.}
+We compare standard \lejepa{} with our complete zero-shot prescription.
+Both conditions tune their reference hyperparameters on ViT-Ti.
+Standard \lejepa{} copies those values to larger models.
+Our method computes the target values from \cref{par:final}.
+At ViT-B, a small target-width search estimates the two transfer gaps.
+Published I-JEPA results provide external context, not a matched baseline.
+
+\textbf{Dataset.}
+We use ImageNet-1K.
+It is the main large-scale dataset in both \lejepa{} and I-JEPA.
+Its training labels remain hidden during pretraining.
+We use them only for downstream evaluation.
+
+\textbf{Metric.}
+The primary metric is frozen linear-probe accuracy.
+We also report the prediction loss, \sigreg{} loss, training FLOPs, and
+wall-clock time.
+The losses show whether optimization scales.
+The probe shows whether the learned representation improves.
+We fine-tune only the smallest and largest final checkpoints because
+fine-tuning can hide differences between frozen representations.
+
+\textbf{Training and evaluation.}
+We first train ViT-Ti, ViT-S, and ViT-B.
+All three models have depth 12, so this ladder still isolates width.
+We use the released \lejepa{} views, projector, and loss implementation.
+We use AdamW and the same pretraining schedule at every width.
+The inherited \muP{} theory specifies the AdamW per-layer learning rates.
+Our \sigreg{} analysis does not show that AdamW preserves
+\cref{eq:masterrule}.
+This experiment therefore tests an open optimizer extension.
+
+We next test ViT-L without retuning.
+ViT-L increases both width and depth.
+We report it separately because depth changes the computation graph and lies
+outside the controlled width claim.
+A failure at ViT-L would identify depth transfer as the next problem.
+It would not refute the fixed-depth result.
+
+\textbf{Result.}
+The ViT-Ti/S/B ladder tests practical width transfer on ImageNet-1K.
+ViT-L tests whether that recipe survives a standard depth increase.
+We claim width transfer from the first result.
+We claim depth robustness only if the ViT-L result also succeeds.
+
+\begin{table}[t]
+\centering
+\caption{Draft result table for practical ImageNet-1K pretraining.
+Entries report frozen linear-probe accuracy (\%, higher is better).
+Both methods tune on ViT-Ti.
+Standard \lejepa{} copies the selected hyperparameters, while our method
+applies the scaling rules.
+Gain is our accuracy minus the standard \lejepa{} accuracy.
+ViT-L changes depth and is a separate stress test.}
+\label{tab:practical-results}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lrrrrrrr}
+\toprule
+model & depth & width & params & \lejepa{} copied & ours scaled
+& gain & training FLOPs \\
+\midrule
+ViT-Ti & 12 & 192  & xxx & xxx & xxx & xxx & xxx \\
+ViT-S  & 12 & 384  & xxx & xxx & xxx & xxx & xxx \\
+ViT-B  & 12 & 768  & xxx & xxx & xxx & xxx & xxx \\
+ViT-L  & 24 & 1024 & xxx & xxx & xxx & xxx & xxx \\
+\bottomrule
+\end{tabular}
+\end{table}

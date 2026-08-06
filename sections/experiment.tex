@@ -1,82 +1,292 @@
-\section{The crux experiment: $\lambda^*$ across an embedding-dimension ladder}
+\section{Experiments}
 \label{sec:experiment}
 
-The ceiling prescription \eqref{eq:ceiling} makes a falsifiable prediction:
-under proportional scaling ($n = \gamma d$) with SGD, the optimal trade-off
-coefficient $\lambda^*$ is \emph{width-invariant}, while a utility-limited
-optimum would drift (e.g.\ as $\sqrt d$ if set by per-step useful progress;
-\cref{rem:budget}). We test this directly.
+We design the experiments to answer four questions.
+(i) Does the proposed parametrization preserve feature learning as width grows?
+(ii) Do the learning rate and the \sigreg{} coefficient transfer from a small
+model to larger models?
+(iii) Does zero-shot transfer preserve the improvement in representation
+quality that comes from increasing model size?
+(iv) Does the width-derived recipe remain useful when we move from controlled
+width scaling to a standard ViT family?
+The experiments follow this order. We first test the optimization mechanism.
+We then test its hyperparameter predictions. Finally, we measure representation
+quality and extrapolate from small models to a held-out large model.
 
-\paragraph{Setup.}
-Encoder: 3-layer ReLU MLP with hidden widths $n = 4d$ and embedding dimension
-$d \in \{32, 64, 128, 256\}$, \muP-style fan-in initialization, trained with
-SGD (momentum $0.9$, base learning rate $0.03$) on CIFAR-10 with the \lejepa{}
-objective: a view-prediction loss between two augmentations plus
-$\lambda \Lsig$ with the Epps--Pulley statistic ($M = 16$ fresh directions per
-step, $\sigma^2 = 1$, $\rho = 1$), $2{,}500$ steps at batch size $256$. For each
-$(d, \lambda)$ with $\lambda \in \{0.25, 1, 4, 16, 64\}$ we train $5$ seeds and
-evaluate a linear probe on frozen features, alongside the covariance
-diagnostics $\reff(\hSig)$ and $\trace\hSig$. Scripts and raw results are
-archived with the source.
+\subsection{Experimental protocol}
+\label{sec:exp-protocol}
+
+We use one protocol across all scaling experiments. This choice isolates model
+width from changes in data, optimization, and evaluation. Each experiment
+changes one scaling variable and holds the remaining variables fixed.
+
+\paragraph{Baseline.}
+We compare standard parametrization (SP), canonical \muP{}, and our
+\sigreg-aware \muP{} parametrization. SP uses standard fan-in initialization
+and a global learning rate. Canonical \muP{} uses spectral initialization and
+width-dependent parameter multipliers, but keeps the \sigreg{} coefficient
+fixed. Our method adds the trace-calibrated projector and the scaling rule in
+\cref{eq:masterrule}. We match all parametrizations at the smallest width.
+This base matching removes arbitrary differences in initialization scale.
+
+We evaluate each parametrization in two settings. In the transfer setting, we
+tune the hyperparameters on the smallest model and reuse them at every larger
+width. In the oracle setting, we tune the same search space separately at each
+width. The oracle is not a practical method. It measures the best achievable
+performance at each width and defines the regret of zero-shot transfer
+\citep{yang2021tuning}.
+
+\paragraph{Dataset.}
+We use ImageNet-100 for the main scaling study. It supports 224-pixel ViTs and
+matches the domain of the final ImageNet-1K experiment. It is also small enough
+for repeated hyperparameter sweeps and multiple seeds. We use CIFAR-100 only
+for implementation checks. We use ImageNet-1K only for the final confirmation.
+Labels are hidden during pretraining and used only by the downstream probe.
+
+\paragraph{Metric.}
+We report optimization and representation metrics. The optimization metrics
+are the prediction loss, the \sigreg{} loss, the embedding trace, the effective
+rank, and the normalized spectral norms of weights and updates. We report the
+two loss terms separately because changing $\lambda$ changes the scale of their
+weighted sum. The primary representation metric is frozen-backbone
+linear-probe error. This metric measures the pretrained representation without
+allowing end-to-end adaptation to hide differences between methods.
+
+\paragraph{Training and evaluation.}
+We use the \lejepa{} view pipeline, projector, and \sigreg{} implementation for
+every method. The backbone is a pre-LayerNorm ViT with patch size 16, depth 12,
+MLP ratio 4, and attention-head dimension 64. We vary the backbone width over
+$\{192,256,384,512,768\}$. We keep the batch size, number of views, sketch
+count, data order, and number of training examples fixed across widths. We use
+three pretraining seeds. After pretraining, we freeze the backbone and train
+the same linear-probe protocol on every checkpoint.
+
+The theoretical experiments use SGD because the \sigreg{} scaling law is
+derived for SGD. We repeat the main transfer experiment with AdamW because
+AdamW is the default optimizer in \lejepa{}. We treat this repetition as an
+empirical robustness test rather than a consequence of the current theory.
+
+\paragraph{Result.}
+This shared protocol makes each comparison diagnostic. A change across widths
+can be attributed to parametrization because the data, architecture depth,
+training budget, and evaluation remain fixed.
+
+\subsection{Pilot: $\lambda^*$ across an embedding-dimension ladder}
+\label{sec:pilot}
+
+We first test the sharpest prediction in a controlled setting. The ceiling
+prescription \eqref{eq:ceiling} predicts a width-invariant optimum under
+proportional scaling, $n=\gamma d$, when $B$ and $M$ remain fixed. A
+utility-limited optimum would instead drift with $d$.
+
+\paragraph{Baseline.}
+We hold the \muP{} training recipe fixed and vary only $\lambda$. This pilot
+tests the \sigreg{} ceiling. It does not yet compare full \muP{} with SP.
+
+\paragraph{Dataset.}
+We use CIFAR-10. Its small image size makes a dense width--$\lambda$ sweep
+feasible across five seeds.
+
+\paragraph{Metric.}
+We evaluate a linear probe on frozen features. We also record
+$\reff(\hSig)$ and $\trace\hSig$. The probe measures representation quality,
+while the covariance statistics distinguish useful representations from
+collapsed ones.
+
+\paragraph{Training and evaluation.}
+The encoder is a 3-layer ReLU MLP with hidden widths $n=4d$ and embedding
+dimension $d\in\{32,64,128,256\}$. We use \muP-style fan-in initialization and
+SGD with momentum $0.9$ and base learning rate $0.03$. The objective combines
+the prediction loss between two augmentations with $\lambda\Lsig$. The
+Epps--Pulley statistic uses $M=16$ fresh directions per step,
+$\sigma^2=1$, and $\rho=1$. Each run uses $2{,}500$ steps and batch size 256.
+We sweep $\lambda\in\{0.25,1,4,16,64\}$ and train five seeds per cell.
 
 \begin{figure}[t]
     \centering
     \includegraphics[width=\textwidth]{figures/ladder_fig}
-    \caption{The $\lambda^*$-vs-$d$ ladder at proportional width ($n = 4d$,
+    \caption{The $\lambda^*$-vs-$d$ ladder at proportional width ($n=4d$,
     CIFAR-10, 5 seeds).
     \textbf{(a)} Tuning curves for all $d$ nearly coincide; $\times$ marks
     cells with unstable seeds.
-    \textbf{(b)} $\lambda^* = 4$ at every $d$ (black), on the flat
+    \textbf{(b)} $\lambda^*=4$ at every $d$ (black), on the flat
     ceiling-limited prediction (green) and far from the $\sqrt d$
     budget-limited alternative (red); dots are per-seed argmaxes.
     \textbf{(c)} Effective rank of the embedding covariance: collapse at small
-    $\lambda$; even at the optimum, $\reff \approx 10 \ll d$.
+    $\lambda$; even at the optimum, $\reff\approx10\ll d$.
     \textbf{(d)} Trace-matching diagnostic: the optimum ($\star$) sits at
-    $\trace\hSig \approx d\sigma^2$ for every $d$.}
+    $\trace\hSig\approx d\sigma^2$ for every $d$.}
     \label{fig:ladder}
 \end{figure}
 
-\paragraph{Findings.}
-\begin{enumerate}[(i)]
-    \item \emph{$\lambda^*$ is flat: the optimum is ceiling-limited.}
-    The argmax of mean probe accuracy is $\lambda^* = 4$ at every $d$ in the
-    ladder ($18/20$ per-seed argmaxes equal $4$; \cref{fig:ladder}b), over an
-    $8\times$ range of $d$ ($24\times$ in parameters). Indeed the entire
-    tuning curve, not just its argmax, is nearly width-invariant
-    (\cref{fig:ladder}a) --- the transfer behavior that \eqref{eq:ceiling}
-    predicts at proportional width, and direct evidence against the
-    $\sqrt d$ drift of a per-step utility-matched optimum. This offers a
-    mechanistic explanation for \lejepa's reported robustness to its single
-    hyperparameter across scales \citep{balestriero2025lejepa}.
+\paragraph{Result.}
+The complete tuning curve is nearly width-invariant
+(\cref{fig:ladder}a). Its optimum is $\lambda^*=4$ at every width, and 18 of
+20 per-seed optima equal 4 (\cref{fig:ladder}b). The instability boundary is
+also width-invariant. No run with $\lambda\leq16$ is unstable, while
+$\lambda=64$ is unstable at every width.
 
-    \item \emph{The instability boundary is $d$-independent.} No run with
-    $\lambda \le 16$ is unstable at any $d$; at $\lambda = 64$ the unstable
-    fraction is $0.4$--$0.8$ at \emph{every} $d$ (divergence, or absorption at
-    total collapse --- reachable by discrete overshoot even though collapse is
-    a repeller of the population flow, \cref{app:ep}, since the
-    \sigreg{} gradient vanishes identically there). A $d$-independent onset is
-    a second, independent signature of the flat ceiling: the same $\lambda$
-    exceeds it at every width.
+Trace matching explains the shared optimum. At $\lambda^*$,
+$\trace\hSig/(d\sigma^2)=1.02$--$1.11$ across the ladder
+(\cref{fig:ladder}d). The optimum is the smallest coefficient that reaches the
+trace-matched regime. This observation suggests a probe-free rule: choose
+$\lambda$ by trace matching.
 
-    \item \emph{Trace-matching coincides with optimality.} At every $d$, the
-    optimum sits where the embedding scale matches the target,
-    $\trace\hSig/(d\sigma^2) = 1.02$--$1.11$ (\cref{fig:ladder}d): the best
-    $\lambda$ is the smallest one that pushes training into the trace-matched,
-    high-ceiling regime of \cref{rem:warmupLR}. Practically, this suggests a
-    probe-free tuning rule --- \emph{choose $\lambda$ by trace matching} ---
-    worth validating at scale.
+The optimum does not reach the \sigreg{} fixed point. Its effective rank stays
+near 10 as $d$ grows (\cref{fig:ladder}c). This is consistent with the
+$MT\sim d^2$ covering budget, because $T=2{,}500<d^2/M$ at $d=256$. The class
+count may also limit the useful rank, so the ViT experiments below separate
+optimization progress from task-specific representation quality.
 
-    \item \emph{The optimum is far from the regularizer's fixed point.} At
-    $\lambda^*$, $\reff(\hSig) \approx 10$ for every $d$ --- roughly the number
-    of classes, and a vanishing fraction of $d$ as $d$ grows
-    (\cref{fig:ladder}c). Downstream-optimal training therefore operates
-    nowhere near full isotropy at these budgets, consistent with the
-    $MT \sim d^2$ covering budget ($T = 2{,}500 < d^2/M$ already at
-    $d = 256$), though we caution that the task's intrinsic rank confounds
-    this reading.
-\end{enumerate}
+\subsection{Does \muP{} preserve feature learning across width?}
+\label{sec:exp-dynamics}
 
-The pilot is deliberately small (MLP encoder, one dataset, SGD); the decisive
-extensions --- Adam (\cref{rem:adam}), larger scale, and varying $d$ at fixed
-backbone (where \eqref{eq:ceiling} instead predicts
-$\lambda^* \propto \sqrt d$) --- are left to future work.
+This experiment tests the mechanism behind hyperparameter transfer. A stable
+forward pass is not sufficient. The weight updates must also produce
+width-independent changes in the learned features.
+
+\paragraph{Baseline.}
+We compare SP, spectral initialization without \muP{} learning-rate scaling,
+canonical \muP{}, and the full proposed parametrization. The
+initialization-only arm separates initialization from update scaling.
+Canonical \muP{} tests whether the inherited supervised prescription is
+sufficient. The full arm tests the additional effect of trace calibration.
+
+\paragraph{Dataset.}
+We use a fixed subset of ImageNet-100. This experiment requires only a short
+training trajectory because it measures local training dynamics rather than
+final accuracy.
+
+\paragraph{Metric.}
+At each layer, we record
+$\norm{W_\ell}_*$,
+$\norm{\Delta W_\ell}_*$,
+the activation norm, and the feature-update norm.
+We normalize these quantities by the width scalings predicted by
+\cref{par:final}. We also measure the learning-rate response curve at every
+width.
+
+\paragraph{Training and evaluation.}
+We train each width for the same number of updates. We evaluate a logarithmic
+grid of base learning rates. The transferred learning rate is selected at
+width 192 and reused without modification. The oracle learning rate is
+selected independently at each width.
+
+\paragraph{Result.}
+The experiment supports the mechanism if the normalized feature updates and
+the optimal base learning rate remain stable under \muP{}. It refutes an
+initialization-only explanation if spectral initialization without
+width-dependent update scaling still drifts with width. We will report the
+fitted slope of $\log\eta^*$ against $\log n$ with its confidence interval.
+
+\subsection{Does the \sigreg{} coefficient obey the predicted scaling law?}
+\label{sec:exp-lambda}
+
+This experiment isolates the new prediction of our paper. The inherited
+\muP{} rules control the prediction term. They do not determine how the
+distributional regularizer should scale.
+
+\paragraph{Baseline.}
+We compare a fixed \sigreg{} coefficient with the master rule in
+\cref{eq:masterrule}. Both conditions use the same \muP{} backbone,
+trace-calibrated projector, optimizer, and training budget. The comparison
+changes only the rule for $\lambda$.
+
+\paragraph{Dataset.}
+We use ImageNet-100 for the main experiment. The CIFAR-10 ladder in
+\cref{sec:pilot} serves as preliminary evidence, not as the final test.
+
+\paragraph{Metric.}
+We report the complete linear-probe response curve as a function of $\lambda$.
+We also report the instability boundary, embedding trace, and effective rank.
+A complete response curve is stronger evidence than a shared grid argmax.
+
+\paragraph{Training and evaluation.}
+We run three complementary ladders. First, we scale $d$ in proportion to $n$
+while holding $B$ and $M$ fixed. This regime predicts
+$\lambda^*=\Theta(1)$. Second, we hold $d$ fixed and increase $n$. This regime
+predicts $\lambda^*=\Theta(n^{-1/2})$. Third, we hold $n$ fixed and increase
+$d$. This regime predicts $\lambda^*=\Theta(\sqrt d)$. We fit each exponent
+from the full tuning curves rather than from one best grid cell.
+
+\paragraph{Result.}
+The experiment supports the master rule if the three fitted slopes agree with
+$0$, $-1/2$, and $1/2$, respectively. The fixed-$n$ ladder is a positive
+control. It distinguishes a scaling law from a coefficient that happens to
+remain flat over a narrow range.
+
+\subsection{Does zero-shot transfer produce predictable representation scaling?}
+\label{sec:exp-transfer}
+
+This experiment tests the practical value of the parametrization. The previous
+experiments study dynamics and hyperparameters. This experiment asks whether
+those properties let a small model predict the training of a larger model.
+
+\paragraph{Baseline.}
+We compare transferred SP, oracle SP, transferred \muP{}, and oracle \muP{}.
+The comparison between the transferred models measures the value of
+parametrization. The comparison with each oracle measures transfer regret.
+
+\paragraph{Dataset.}
+We pretrain every model on the same ImageNet-100 images. We do not change the
+dataset with width because that would confound model scaling with data scaling.
+We repeat the final transferred configuration on ImageNet-1K.
+
+\paragraph{Metric.}
+We fit scaling curves for held-out prediction loss and frozen linear-probe
+error. Prediction loss measures optimization. Probe error measures
+representation quality. Neither metric alone is sufficient. Prediction loss
+can improve without semantic features, while probe error can hide unstable
+training behind supervised evaluation.
+
+\paragraph{Training and evaluation.}
+We tune the base learning rate and $\lambda$ only at width 192. We train widths
+$\{192,256,384,512\}$ and fit
+\[
+    E(N)=E_\infty+A N^{-\alpha},
+\]
+where $N$ is the parameter count. We reserve width 768 as an out-of-sample
+test. We fix the number of examples and updates across widths and report both
+parameter count and measured training FLOPs.
+
+\paragraph{Result.}
+The experiment supports zero-shot scaling if transferred \muP{} remains close
+to oracle \muP{}, improves monotonically with width, and predicts the held-out
+width within the fitted uncertainty interval. A gap between transferred SP and
+oracle SP would show that standard parametrization loses performance through
+hyperparameter drift rather than insufficient model capacity.
+
+\subsection{From controlled width scaling to practical ViT scaling}
+\label{sec:exp-practical-scale}
+
+This experiment separates the theorem from its practical extension. The
+controlled study changes width at fixed depth. The practical study asks whether
+the resulting recipe remains useful when a standard model family also changes
+depth.
+
+\paragraph{Baseline.}
+We first apply the transferred recipe to ViT-Ti, ViT-S, and ViT-B. These models
+all have depth 12 and therefore form a practical width ladder. We then apply
+the same recipe to ViT-L as a depth-transfer stress test.
+
+\paragraph{Dataset.}
+We use ImageNet-1K for this experiment. This is the principal large-scale
+pretraining dataset in \lejepa{} and I-JEPA.
+
+\paragraph{Metric.}
+We report frozen linear-probe accuracy, pretraining loss components, training
+FLOPs, and wall-clock time. We run full fine-tuning only for the smallest and
+largest selected checkpoints. Linear probing remains the primary metric
+because it isolates representation quality.
+
+\paragraph{Training and evaluation.}
+We tune on the smallest ImageNet-1K model and transfer the recipe without
+retuning. We report ViT-L separately because its larger depth lies outside the
+controlled width theorem. If transfer fails only at ViT-L, we attribute the
+failure to depth scaling rather than rejecting the width result.
+
+\paragraph{Result.}
+The fixed-depth ladder tests the main claim of the paper. The ViT-L result
+tests its practical boundary. A successful ViT-L transfer would provide
+evidence for empirical depth robustness, but it would not establish a
+theoretical depth guarantee.

@@ -1,0 +1,92 @@
+\section{Supporting experiment checks}
+\label{app:experiment-checks}
+
+The main experiments test transfer and practical scaling.
+This appendix tests the two mechanisms behind those results.
+The first check verifies that our implementation preserves \muP{} feature
+updates.
+The second check tests the remaining predictions of the \sigreg{} coefficient
+rule.
+
+\subsection{\muP{} implementation check}
+\label{app:exp-dynamics}
+
+This experiment asks whether one optimizer step has the same effect at every
+width.
+Standard initialization can stabilize the forward pass without stabilizing
+training.
+\muP{} must also keep the relative feature update
+\[
+    \frac{\norm{\Delta h_\ell}_2}{\norm{h_\ell}_2}
+\]
+non-vanishing and non-exploding as width grows.
+
+\textbf{Baseline.}
+We compare SP, spectral initialization alone, canonical \muP{}, and our full
+parametrization.
+The initialization-only arm tests whether spectral initialization is
+sufficient.
+The canonical \muP{} arm adds per-layer learning-rate scaling.
+The full arm also adds trace calibration and the \sigreg{} rule.
+
+\textbf{Dataset.}
+We use a fixed subset of ImageNet-100.
+The check needs only a short training trajectory because it measures local
+updates rather than final accuracy.
+
+\textbf{Metric.}
+At each layer, we record the weight norm, update norm, activation norm, and
+relative feature update.
+We normalize each quantity by the width scaling in \cref{par:final}.
+A correct implementation should produce curves that remain stable across
+widths.
+
+\textbf{Training and evaluation.}
+We use the fixed-depth ViT ladder from \cref{sec:exp-transfer}.
+Each model sees the same batches for the same number of optimizer steps.
+We repeat the check over a logarithmic grid of base learning rates.
+
+\textbf{Result.}
+This check supports the implementation if the normalized \muP{} curves remain
+stable with width.
+It rejects an initialization-only explanation if spectral initialization
+still produces width-dependent updates without the \muP{} learning rates.
+This result verifies the mechanism used by the main transfer experiment.
+
+\subsection{Additional \sigreg{} scaling controls}
+\label{app:exp-lambda}
+
+The main experiment tests proportional scaling, where $d/n$, $B$, and $M$
+remain fixed.
+In that regime, \cref{eq:masterrule} predicts
+$\lambda^*=\Theta(1)$.
+Two control regimes test whether this flat optimum comes from the derived rule
+rather than a broad insensitive range.
+
+\textbf{Baseline.}
+All conditions use the same \muP{} backbone, trace-calibrated projector,
+optimizer, and training budget.
+Only $n$, $d$, and the tested value of $\lambda$ change.
+This design isolates the exponent in \cref{eq:masterrule}.
+
+\textbf{Dataset.}
+We use ImageNet-100 for the final controls.
+The existing CIFAR-10 ladder serves as a low-cost pilot.
+
+\textbf{Metric.}
+We report the complete linear-probe response curve over $\lambda$.
+We also report the instability boundary, embedding trace, and effective rank.
+The full curve distinguishes a moving optimum from a coarse shared grid cell.
+
+\textbf{Training and evaluation.}
+The first control fixes $d$ and increases $n$.
+It predicts $\lambda^*=\Theta(n^{-1/2})$.
+The second control fixes $n$ and increases $d$.
+It predicts $\lambda^*=\Theta(\sqrt d)$.
+We fit both exponents from the response curves and report confidence intervals.
+
+\textbf{Result.}
+The controls support the master rule if the fitted slopes agree with $-1/2$
+and $1/2$.
+Together with the flat proportional-width result, they test three distinct
+specializations of one equation.

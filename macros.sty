@@ -51,15 +51,29 @@
 \usepackage[capitalize,noabbrev,nameinlink]{cleveref}
 
 \usepackage{parskip}
-\usepackage[numbers,square,compress, sort]{natbib}
-\usepackage{hypernat} 
+% \usepackage[numbers,square,compress, sort]{natbib}
+% \usepackage{hypernat} 
 
 \usepackage{tcolorbox}
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 % THEOREMS
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+% \newtheoremstyle{mystyle}
+%   {6pt}        % space above
+%   {6pt}        % space below
+%   {\itshape}   % body font
+%   {}           % indent amount
+%   {\bfseries}  % theorem head font
+%   {.}          % punctuation after theorem head
+%   {0.5em}      % space after theorem head
+%   {}           % theorem head specification
+
+% \theoremstyle{mystyle}
+
 \theoremstyle{plain}
+
 \newtheorem{theorem}{Theorem}
 \newmdtheoremenv{boxedtheorem}{Theorem}
 \newtheorem{proposition}{Proposition}

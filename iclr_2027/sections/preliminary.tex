@@ -1,0 +1,194 @@
+\section{Preliminaries}
+\label{sec:prelim}
+
+We use the notation of the spectral condition for feature learning
+\citep{yang2023spectral} wherever possible, so that the correspondence with the supervised theory is transparent (\cref{sec:derivation}).
+
+\subsection{Notation}
+
+\textbf{Scaling notation.}
+We will use the usual big-$O$ notation and variants to make statements about how various quantities scale with network width. Intuitively speaking:
+\begin{itemize}
+    \item $f(\width) = O(g(\width))$ means that $f(\width)$ ``scales no faster than'' $g(\width)$,
+    \item $f(\width) = \Theta(g(\width))$ means that $f(\width)$ ``scales like'' or ``is order'' $g(\width)$,
+    \item $f(\width) = \Omega(g(\width))$ means that $f(\width)$ ``scales at least as fast as'' $g(\width)$.
+\end{itemize}
+Formally, $f(\width) = \Theta(g(\width))$ is equivalent to the statement that there exist constants $c, C > 0$ such that $c \cdot g(\width) \le f(\width) \le C \cdot g(\width)$ for all sufficiently large $d$.
+The weaker statements $f(\width) = O(g(\width))$ and $f(\width) = \Omega(g(\width))$ entail only the upper and lower bounds, respectively.
+% \greg{We should say that all dependences on things (e.g., training time, depth) other than width are hidden by the big-O notation.}
+
+We will \textit{only} be concerned with scaling with respect to layer widths in this paper.
+Big-$O$ notation will hide any dependence on other factors --- such as depth, dataset size, learning rate schedule, a global learning rate prefactor --- and our statements purely concern how quantities will or should scale with model width.
+
+\textbf{Vector and matrix norms.}
+We will use the standard $\ell^2$-norm $\norm{\cdot}_2$ to assess the size of a vector.
+For matrices, we will principally use the \textit{spectral norm} $\norm{\cdot}_*$ (a.k.a.~\textit{operator norm}) defined as follows:
+
+
+\begin{definition}[Spectral norm]
+\label{def:specnorm}
+    The spectral norm of a matrix $\mA \in \R^{m\times n}$ is
+    \[
+    \norm{\mA}_{*} \coloneqq
+    \max_{\vv \in \R^{n} \setminus \{ \vzero \} }
+    \frac{\norm{\mA \vv}_2}{\norm{\vv}_2}.
+    \]
+\end{definition}
+
+For a symmetric positive semidefinite matrix $\mA$ we write
+\[
+\reff(\mA) \coloneqq \frac{(\trace \mA)^2}{\norm{\mA}_F^2} \in [1, \rank \mA],
+\qquad
+\srank(\mA) \coloneqq \frac{\norm{\mA}_F^2}{\norm{\mA}_*^2}
+\]
+for its \emph{effective rank} (participation ratio) and \emph{stable rank},
+respectively. Given a matrix $\mS$ we write
+$\mS_{\tf} \coloneqq \mS - \tfrac{\trace \mS}{d}\,\mI$ for its \emph{traceless}
+(shape) part. Throughout, $\Theta(\cdot)$ hides constants that are independent of
+the layer widths $n_\ell$, the embedding dimension $d$, the batch size $B$, and
+the number of sketch directions $M$.
+
+
+\textbf{Properties of the spectral norm.}
+Let $\mA, \mB \in \R^{m \times n}$ be arbitrary matrices and $\vv \in \R^n$ be an arbitrary vector. As with all norms, the spectral norm is \textit{subadditive}, meaning that it obeys the \textit{triangle inequality} $\norm{\mA + \mB}_* \leq \norm{\mA}_* + \norm{\mB}_*$.
+The spectral norm is also \textit{submultiplicative} in the sense that $\norm{\mA \vv}_* \le \norm{\mA}_* \cdot \norm{\vv}_2$ and $\norm{\mA \mB}_* \le \norm{\mA}_* \cdot \norm{\mB}_*$.
+% $\Big| \norm{\mA + \mB}_* - \norm{\mB}_* \Big| \le \norm{\mB}_*$.
+% \begin{equation}
+% \Big| \norm{\mA + \mB}_* - \norm{\mB}_* \Big| \le \norm{\mB}_*.
+% \end{equation}
+% The Frobenius norm bounds the spectral norm: $\norm{\mA}_* \le \norm{\mA}_F$.
+If we interpret a vector $\vv \in \R^n$ as a $1\times n$ matrix, then the $\ell^2$, spectral and Frobenius norms are equivalent: $\norm{\vv}_2 = \norm{\vv}_* = \norm{\vv}_F$.
+
+\textbf{Special cases of the spectral norm.}
+For a \textit{rank-one} matrix $\mA$, which can be written as an outer-product $\mA = \vu \vv\T$, it holds that $\norm{\mA}_* = \norm{\mA}_F = \norm{\vu}_2 \cdot \norm{\vv}_2$. A matrix $\mB \in \R^{m \times n}$ is \textit{semi-orthogonal} if either $\mB\T \mB = \mI_n$ or $\mB \mB\T = \mI_m$.
+A semi-orthogonal matrix has unit spectral norm: $\norm{\mB}_* = 1$.
+
+
+\subsection{The \lejepa{} objective and \sigreg{}}
+\label{sec:sigreg}
+
+Let $f: \R^{n_0} \rightarrow \R^d$ to be an encoder.
+Given an input $\vx \in \R^{n_0}$ with $\norm{\vx}_2 = \Theta(\sqrt{n_0})$, the \emph{embedding} is the output $f(\vx) \in \R^d$.
+% \dennis{In the later sections, we discuss spectral conditions of different $f$.}
+\lejepa{} \citep{balestriero2025lejepa} is a self-supervised learning framework that optimizes the encoder $f$ with two objectives: the prediction loss and the \sigreg{} (Sketched Isotropic Gaussian Regularization) loss.
+
+\paragraph{\lejepa{} objective.}
+Let $B>0$ be the batch size, where each batch consists of $ \{ ( \vx_i, \vx_i^\prime) \}_{i=1}^B$.
+At each step, one draws $M$ directions $\va_m \sim \Unif(\sphere^{d-1})$, and projects the embeddings onto each direction,
+\begin{equation}
+\label{eq:projection}
+    s_{m,i} \coloneqq \va_m^\top \vz_i \in \R,
+    \qquad m = 1, \dots, M,\ i = 1, \dots, B,
+\end{equation}
+and scores each one-dimensional projected sample against $\normal(0, \sigma^2)$
+with a univariate statistic $T$ (a characteristic-function / Epps--Pulley
+distance; see \cref{app:ep}). The \lejepa{} objective is
+\begin{equation}
+\label{eq:objective}
+    \L = \Lpred + \lambda\, \Lsig,
+    \qquad
+    \Lsig = \frac{1}{M} \sum_{m=1}^{M}
+        T\!\left( \{ \va_m^\top \vz_i \}_{i=1}^{B} \right),
+        \qquad
+        \L_{\text{pred}}
+        =
+        \frac{1}{B}
+        \sum_{i=1}^B
+        \norm{ \vz_i - \vz^\prime_i }_2,
+\end{equation}
+where $\Lpred$ aligns the embeddings of paired views.
+For convenience, we write the learning rate of the \sigreg{} loss as $\eta_{\text{SIG}} \coloneqq \eta \lambda$ for the \emph{effective \sigreg{} step size}, since the base learning rate $\eta$
+and $\lambda$ enter the \sigreg{} update only through their product.
+
+\paragraph{Anisotropy gap.}
+The isotropy target is a statement about the empirical embedding covariance
+\begin{equation}
+\label{eq:covariance}
+    \hSig \coloneqq \frac{1}{B}\, \mZ \mZ^\top \in \R^{d \times d},
+\end{equation}
+where $\mZ \in \R^{d \times B}$ is a matrix with $\vz_i$ at its $i$-th column for $i=1,\cdots, B$.
+We track its deviation from isotropy through the \emph{anisotropy gap} and its
+rank,
+\begin{equation}
+\label{eq:gap}
+    \mG \coloneqq \hSig - \sigma^2 \mI_d,
+    \qquad
+    r \coloneqq \rank(\mG),
+\end{equation}
+which vanishes exactly at the target ($\hSig = \sigma^2 \mI_d \iff \mG = 0$). 
+The gap rank $r$, equivalently the shape deficiency $d - \reff(\hSig)$, is the
+\emph{order parameter} of the analysis: it counts the embedding directions not yet
+matched to the target. 
+\dennis{need to think about whether we really need to define $\Lambda$ here or even in the main text.}
+Note $\mG_{\tf} = \hSig_{\tf}$, since $\mG$ and $\hSig$
+differ only by a multiple of the identity. Finally, at each layer we write
+\begin{equation}
+\label{eq:inputgram}
+    \mLambda_{\ell-1} \coloneqq \mH_{\ell-1} \mH_{\ell-1}^\top \in \R^{n_{\ell-1} \times n_{\ell-1}}
+\end{equation}
+for the (unnormalized) input second-moment matrix seen by layer $\ell$.
+
+
+
+\subsection{Maximal update parameterization}
+
+
+Here we introduce the background of maximal update parameterization ($\mu$P).
+On a high-level, $\mu$P parameterizes neural networks so that feature learning is ensured throughout training.
+We start with the definition of feature learning.
+\begin{tcolorbox}[colback=white, colframe=black, boxrule=1pt, arc=0pt]
+%   \begin{desired}[Feature learning] \label{des:scaling} Let $\vh_\ell(\vx) \in\R^{\width_\ell}$ denote the features of input $\vx$ at layer $\ell$ of a neural network, and let $\Delta \vh_\ell(\vx)\in\R^{\width_\ell}$ denote their change after a gradient step. We desire that:
+%     \begin{align*}
+%         \norm{\vh_\ell}_2 = \Theta (\sqrt{\width_\ell})
+%         \quad \text{and} \quad
+%         \norm{\Delta \vh_\ell}_2 = \Theta (\sqrt{\width_\ell}),
+%      \quad \text{ at layers } \ell=1,...,L\!-\!1.
+%     \end{align*}
+% \end{desired}
+\begin{desired}[Feature learning]\label{des:feature-learning}
+    Let $\vh_\ell(\vx)\in\R^{\width_\ell}$ denote the features at layer $\ell$, and $\Delta\vh_\ell(\vx)$ their change after one gradient step. 
+    We say that feature learning occurs if
+    \[
+    \norm{\vh_{\ell}(\vx)}
+    =\Theta(\sqrt{\width_{\ell}}),
+    \;\;
+    \text{and}
+    \;\;
+    \norm{\Delta \vh_{\ell}(\vx)}
+    =
+    \Theta (\sqrt{\width_{\ell}}),
+    \quad 
+    \text{with }
+    \ell = 1, \cdots, L-1.
+    \]
+\end{desired}
+\end{tcolorbox}
+
+\cref{des:feature-learning} tells us that the magnitude of both the feature and its update scales with the squared-root of its dimension.
+In other words, a typical entry of both $\vh_{\ell}(\vx)$ and $\Delta \vh_{\ell}(\vx)$ remains of order $O(1)$ as the width grows. 
+This scaling is desirable because it ensures that feature updates remain non-vanishing at large width.
+Based on studies by \citep{chizat2019lazy, geiger2020disentangling}, this allows the network to learn and adapt its internal representations rather than converging to a lazy-training regime, where the features are effectively frozen.
+
+
+
+\citet{yang2023spectral} later provides an equivalent characterization of $\mu$P in terms of the spectral norms of the weight matrices and their updates. In particular, they propose the spectral condition
+\begin{tcolorbox}[colback=white, colframe=black, boxrule=1pt, arc=0pt]
+\begin{condition}[Spectral condition]\label{cond:feature-learning}
+    Let $\Delta\mW_\ell \in\R^{\width_\ell \times \width_{\ell-1}}$ be the gradient update to the $\ell$-th weight matrix $\mW_\ell \in\R^{\width_\ell \times \width_{\ell-1}}$    
+    We say the spectral condition of feature learning is satisfied if
+    \[
+    \norm{\mW_{\ell}}_{*}
+    = \Theta\left(\sqrt{\frac{n_{\ell}}{n_{\ell-1}}}\right),
+    \qquad
+    \norm{\Delta \mW_{\ell}}_{*}
+    = \Theta\left(\sqrt{\frac{n_{\ell}}{n_{\ell-1}}}\right),
+    \]
+    where $\norm{\cdot}_{*}$ denotes the spectral norm.
+\end{condition}
+\end{tcolorbox}
+This condition ensures that applying either the weight matrix or its update to a normalized input produces an output of the appropriate scale, thereby yielding \red{non-trivial} feature learning as the network width grows. 
+Moreover, \citet{yang2023spectral} show that the spectral condition leads directly to the scaling rules of the maximal update parametrization ($\mu$P).
+Thus, it provides a simpler perspective on $\mu$P.
+Based on the analysis in \citep{yang2023spectral}, the required initialization and update scalings can be derived by ensuring that the spectral norms of the weight matrices and their updates remain appropriately scaled with width.
+
+% Moreover, \citet{yang2023spectral} show that, among stable $abc$-parametrizations, $\mu$P is the unique parametrization satisfying this spectral condition. Thus, the spectral perspective provides a simpler characterization of $\mu$P: rather than directly tracking the width dependence of initialization and learning-rate scales, one may derive these scalings by requiring the weight matrices and their updates to have the appropriate spectral norms.

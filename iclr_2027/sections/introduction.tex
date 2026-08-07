@@ -1,0 +1,31 @@
+\section{Introduction}\label{sec:intro}
+
+We study zero-shot hyperparameter transfer in self-supervised learning.
+Specifically, we derive the maximal update parameterization ($\mu$P) for notable methods such as LeJEPA, VICREG and VISREG.
+\dennis{To be finished...}
+
+
+
+A key challenge when training networks with large width is to ensure that \emph{feature learning} occurs at all layers of the network.
+This means that both the feature and their update upon a step of gradient descent must be the proper size.
+Specifically, we want each entry in the feature vectors and updates to be $\Theta(1)$, invariant with network width.
+
+
+
+
+\dennis{This means that XXX.}
+Theoretically, $\mu$P XXX so that \emph{feature learning} YYY.
+\citet{yang2023spectral} shows that this phenomenon is captured by the spectral condition of feature learning.
+
+
+Let $\vh_{\ell}(\vx) \in \R^{\width_{\ell}}$ be the hidden feature of the $\ell$-th layer with input $\vx$.
+The spectral condition of feature learning implies that (1) each layer propagates forward features of the
+correct size, $\|h_\ell(x)\|_2 = \Theta(\sqrt{n_\ell})$, so that activations neither explode nor vanish with width; and (2) each gradient step induces a feature update of maximal stable size,
+$\|\Delta h_\ell(x)\|_2 = \Theta(\sqrt{n_\ell})$, so that representations continue to evolve non-trivially at arbitrarily large width. 
+Equivalently, satisfying the spectral condition at every layer recovers $\mu$P \citep{yang2023spectral}, and in particular enables zero-shot transfer of optimal hyperparameters from narrow proxy models to wide target models \citep{yang2021tp5}.
+
+Let XXX, the spectral condition of feature learning is defined in ...
+This condition implies 
+(1) AAA
+(2) BBB.
+

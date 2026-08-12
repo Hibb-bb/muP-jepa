@@ -9,7 +9,142 @@ Next, we will show our main results in a more general setting.
 There are two highlights in this subsection.
 First, we explain why the existing $\mu$P does not ...
 
+We begin with the simplest setting: a deep \emph{linear} encoder trained by SGD on the \lejepa{} objective
+\eqref{eq:objective}. 
+
+\paragraph{Model.}
+We first consider a deep linear encoder of depth $L$ with widths
+$n_0, n_1, \dots, n_L$, and write $d \coloneqq n_L$ for the \emph{embedding
+dimension}. Given an input $\vx \in \R^{n_0}$ with
+$\norm{\vx}_2 = \Theta(\sqrt{n_0})$, the hidden representations follow the
+recursion
+\begin{equation}
+\label{eq:forward}
+    \vh_0(\vx) = \vx,
+    \qquad
+    \vh_{\ell}(\vx) = \mW_{\ell}\, \vh_{\ell-1}(\vx),
+    \quad \ell = 1, \dots, L,
+    \qquad
+    \mW_\ell \in \R^{n_\ell \times n_{\ell-1}},
+\end{equation}
+and the \emph{embedding} is the output $\vz(\vx) \coloneqq \vh_L(\vx) \in \R^{d}$.
+We train on batches of $B$ inputs $\vx_1, \dots, \vx_B$ and collect the
+per-layer activations into matrices
+\[
+\mX = [\vx_1, \dots, \vx_B] \in \R^{n_0 \times B},
+\qquad
+\mH_\ell = [\vh_\ell^{(1)}, \dots, \vh_\ell^{(B)}] \in \R^{n_\ell \times B},
+\qquad
+\mZ = \mH_L \in \R^{d \times B},
+\]
+writing $\vh_\ell^{(i)} \coloneqq \vh_\ell(\vx_i)$ and $\vz_i \coloneqq \vz(\vx_i)$.
+
+% \paragraph{Upper Jacobian.}
+% The map from an intermediate representation to the embedding is linear; we denote
+% its matrix by
+% \begin{equation}
+% \label{eq:jacobian}
+%     \mJ_\ell \coloneqq \mW_L \mW_{L-1} \cdots \mW_{\ell+1} \in \R^{d \times n_\ell},
+%     \qquad
+%     \mJ_L = \mI_d,
+%     \qquad
+%     \mJ_{\ell-1} = \mJ_\ell \mW_\ell,
+% \end{equation}
+% so that $\vz = \mJ_\ell\, \vh_\ell$ in the forward pass and backpropagation to
+% layer $\ell$ multiplies the output gradient by $\mJ_\ell^\top$.
+
+% \begin{remark}[Role of the linear model]
+% \label{rem:linear}
+% The deep linear encoder makes the layer-to-layer propagation explicit. All results
+% stated at the \emph{final} layer $\ell = L$ (\cref{cor:finallayer,lem:drift}) are
+% unaffected by elementwise nonlinearities, since $\mJ_L = \mI_d$ regardless of the
+% activations; this is also the layer at which \sigreg{} attaches.
+% \end{remark}
+
+\paragraph{Update decomposition.}
+A gradient step on \eqref{eq:objective} splits by loss term,
+\begin{equation}
+\label{eq:split}
+    \DW_\ell \;=\; \DW_\ell^{\mathrm{pred}} + \DW_\ell^{\mathrm{SIG}},
+\end{equation}
+and we write $\Delta\vh_\ell^{\mathrm{SIG}}$ for the change in $\vh_\ell$
+produced by the \sigreg{} components $\{\DW_k^{\mathrm{SIG}}\}_{k \le \ell}$
+alone. 
+% The prediction component is a supervised-type gradient and inherits the
+% supervised alignment equality (\cref{sec:spectralcond}); every question
+% specific to \lejepa{} concerns the \sigreg{} component.
+
+\begin{definition}[Healthy state]\label{ass:trace-match}
+The encoder is in the \emph{healthy state} if the embedding covariance
+$\hSig$ \eqref{eq:covariance} satisfies
+\begin{equation}
+\label{eq:healthy}
+    \underbrace{\text{tr}(\mG) \,\approx\, 0}_{\text{scale matched}},
+    \qquad
+    \underbrace{\hSig = \Theta(\sigma^2)\,\mI_d}_{\text{no collapsed directions}},
+    \qquad
+    \underbrace{\norm{\mG_{\tf}}_F
+    \cdot d^{-\nicefrac{1}{2}} = \Theta(1)}_{\text{active anisotropy}},
+\end{equation}
+where the middle condition means every eigenvalue of $\hSig$ is
+$\Theta(\sigma^2)$.
+\end{definition}
+
+
+
+
 \dennis{define MLP, mention SGD.}
+
+Following the proof strategy in \citep{yang2023spectral}, we will prove the following two claims that will lead to \red{something}.
+
+
+\begin{claim}\label{claim:align}
+Suppose the features satisfy \eqref{eq:des-scaling} and the encoder is in the
+healthy state (\cref{ass:trace-match}), with a trace-calibrated head. Then,
+with high probability over the fresh sketch draw, at every layer $\ell$,
+\begin{equation}
+\label{eq:claim-align}
+    \norm{\DW_\ell^{\mathrm{SIG}}\, \vh_{\ell-1}}_2
+    \;=\;
+    \alpha_\ell \cdot
+    \norm{\DW_\ell^{\mathrm{SIG}}}_{*}\, \norm{\vh_{\ell-1}}_2 ,
+\end{equation}
+where for batch-centered features of generic $O(1/\sqrt B)$
+coherence, $\alpha_\ell = \Theta\big(\sqrt{\srank(\mP)/B}\big) = \tilde\Theta\big(\sqrt{M/B}\big)$, which at proportional batch $B = \Theta(d)$ reads $\tilde\Theta(\sqrt{M/d})$; for mean-coherent features (e.g.\ post-ReLU activations, as trained in practice), $\alpha_\ell = \Theta(1)$. 
+In supervised learning, $\alpha \equiv 1$ \cite{yang2023spectral}.
+\end{claim}
+
+The second claim \red{says something}.
+\begin{claim}\label{claim:transmit}
+Under the hypotheses of \cref{claim:align}, with $\Theta(1)$-conditioned
+hidden layers, at every layer $\ell$ (including the head),
+\begin{equation}
+\label{eq:claim-transmit}
+    \norm{\mW_\ell\, \Delta\vh_{\ell-1}^{\mathrm{SIG}}}_2
+    \;=\;
+    \Theta\big( \norm{\mW_\ell}_{*}\, \norm{\Delta\vh_{\ell-1}^{\mathrm{SIG}}}_2 \big).
+\end{equation}
+\end{claim}
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\textwidth]{figures/align_check}
+    \caption{The claims, measured on the experiments' actual model (depth-$4$
+    ReLU MLP of \cref{sec:experiment}, spectral init, calibrated head,
+    $d = 64$, $B = 256$).
+    \textbf{(a)} Per-layer alignment ratio $\alpha_\ell$ vs.\ width: flat in
+    $n$ at every layer (\cref{claim:align}'s width-freeness); the levels sit
+    in the mean-coherent regime $\Theta(1)$, above the centered-model value
+    $\sqrt{M/(d\log M)}$ (dotted).
+    \textbf{(b)} $\alpha_L$ vs.\ $M$: flat --- the sketch dilution cancels
+    between numerator and spectral norm, and survives only in the
+    \emph{useful fraction} \eqref{eq:snr}.
+    \textbf{(c)} Per-layer relative \sigreg{} force vs.\ $n$: hidden layers
+    carry the $\sqrt n$ growth (fitted $+0.48$) while the input layer is
+    suppressed and the calibrated head sits orders of magnitude below ---
+    the corrected force bookkeeping of \cref{cor:layerceil}.}
+    \label{fig:align}
+\end{figure}
 
 
 \subsection{$\mu$P for LeJEPA}

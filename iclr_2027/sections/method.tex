@@ -1,23 +1,38 @@
-\section{$\mu$P-transfer}
+\section{$\mu$P for \lejepa{}}
+\label{sec:method}
 
-We start with a warmup on the derivation of $\mu$P for deep linear MLP under LeJEPA.
-Next, we will show our main results in a more general setting.
+This section derives the parametrization in two steps, mirroring the structure
+of the supervised spectral condition \citep{yang2023spectral}. First
+(\cref{sec:warmup}), in a deep linear warmup we expose the structure of the
+\sigreg{} gradient, state the healthy-state hypothesis, and formulate two
+claims --- the \lejepa{} counterparts of the alignment claims on which the
+supervised theory rests. The warmup ends with the failure they expose: at
+fixed $\lambda$, the regularizer's relative force on the weights grows like
+$\sqrt{n/d}$ with backbone width, so the $\lambda$ that stabilizes a narrow
+proxy destabilizes a wide target. Second (\cref{sec:parametrization}), we
+price this force layer by layer and repair it, arriving at the full
+parametrization (\cref{par:final}) --- $\mu$P plus a closed-form scaling rule
+for $\lambda$ --- and the transfer statement (\cref{prop:transfer}). Proofs
+are deferred to \cref{app:claims}; the main text follows the convention of
+\citet{yang2023spectral} and argues each claim in prose.
 
+\subsection{Warmup: deep linear encoder, one step of SGD, on a single batch}
+\label{sec:warmup}
 
-\subsection{Warmup: Deep linear MLP}
-
-There are two highlights in this subsection.
-First, we explain why the existing $\mu$P does not ...
-
-We begin with the simplest setting: a deep \emph{linear} encoder trained by SGD on the \lejepa{} objective
-\eqref{eq:objective}. 
+We begin with the simplest setting that exhibits the full phenomenon. The
+supervised warmup of \citet{yang2023spectral} is one step of SGD on a single
+\emph{example}; ours is one step on a single \emph{batch}, because the
+smallest unit \lejepa{} sees is a batch --- \sigreg{} is a statistic of the
+batch \eqref{eq:objective} --- and this substitution is precisely where the
+new width dependence will enter. Linearity makes every propagation step
+explicit; the objects introduced here (the healthy state and the two claims)
+carry over to the general case unchanged, only their derivations lengthen.
 
 \paragraph{Model.}
-We first consider a deep linear encoder of depth $L$ with widths
-$n_0, n_1, \dots, n_L$, and write $d \coloneqq n_L$ for the \emph{embedding
-dimension}. Given an input $\vx \in \R^{n_0}$ with
-$\norm{\vx}_2 = \Theta(\sqrt{n_0})$, the hidden representations follow the
-recursion
+A deep linear encoder of depth $L$ with widths $n_0, n_1, \dots, n_L$, where
+$d \coloneqq n_L$ is the embedding dimension. Given an input
+$\vx \in \R^{n_0}$ with $\norm{\vx}_2 = \Theta(\sqrt{n_0})$, the hidden
+representations follow the recursion
 \begin{equation}
 \label{eq:forward}
     \vh_0(\vx) = \vx,
@@ -27,39 +42,19 @@ recursion
     \qquad
     \mW_\ell \in \R^{n_\ell \times n_{\ell-1}},
 \end{equation}
-and the \emph{embedding} is the output $\vz(\vx) \coloneqq \vh_L(\vx) \in \R^{d}$.
-We train on batches of $B$ inputs $\vx_1, \dots, \vx_B$ and collect the
-per-layer activations into matrices
-\[
-\mX = [\vx_1, \dots, \vx_B] \in \R^{n_0 \times B},
-\qquad
-\mH_\ell = [\vh_\ell^{(1)}, \dots, \vh_\ell^{(B)}] \in \R^{n_\ell \times B},
-\qquad
-\mZ = \mH_L \in \R^{d \times B},
-\]
-writing $\vh_\ell^{(i)} \coloneqq \vh_\ell(\vx_i)$ and $\vz_i \coloneqq \vz(\vx_i)$.
-
-% \paragraph{Upper Jacobian.}
-% The map from an intermediate representation to the embedding is linear; we denote
-% its matrix by
-% \begin{equation}
-% \label{eq:jacobian}
-%     \mJ_\ell \coloneqq \mW_L \mW_{L-1} \cdots \mW_{\ell+1} \in \R^{d \times n_\ell},
-%     \qquad
-%     \mJ_L = \mI_d,
-%     \qquad
-%     \mJ_{\ell-1} = \mJ_\ell \mW_\ell,
-% \end{equation}
-% so that $\vz = \mJ_\ell\, \vh_\ell$ in the forward pass and backpropagation to
-% layer $\ell$ multiplies the output gradient by $\mJ_\ell^\top$.
-
-% \begin{remark}[Role of the linear model]
-% \label{rem:linear}
-% The deep linear encoder makes the layer-to-layer propagation explicit. All results
-% stated at the \emph{final} layer $\ell = L$ (\cref{cor:finallayer,lem:drift}) are
-% unaffected by elementwise nonlinearities, since $\mJ_L = \mI_d$ regardless of the
-% activations; this is also the layer at which \sigreg{} attaches.
-% \end{remark}
+and the embedding is the output $\vz(\vx) \coloneqq \vh_L(\vx) \in \R^{d}$.
+On a batch $\vx_1, \dots, \vx_B$ we collect activations into
+$\mH_\ell = [\vh_\ell^{(1)}, \dots, \vh_\ell^{(B)}] \in \R^{n_\ell \times B}$
+and write $\mZ = \mH_L \in \R^{d \times B}$. The map from layer $\ell$ to the
+output is the upper Jacobian
+\begin{equation}
+\label{eq:jacobian}
+    \mJ_\ell \coloneqq \mW_L \mW_{L-1} \cdots \mW_{\ell+1} \in \R^{d \times n_\ell},
+    \qquad
+    \mJ_L = \mI_d,
+\end{equation}
+so that $\vz = \mJ_\ell\, \vh_\ell$ and backpropagation to layer $\ell$
+multiplies the output gradient by $\mJ_\ell^\top$.
 
 \paragraph{Update decomposition.}
 A gradient step on \eqref{eq:objective} splits by loss term,
@@ -68,18 +63,55 @@ A gradient step on \eqref{eq:objective} splits by loss term,
     \DW_\ell \;=\; \DW_\ell^{\mathrm{pred}} + \DW_\ell^{\mathrm{SIG}},
 \end{equation}
 and we write $\Delta\vh_\ell^{\mathrm{SIG}}$ for the change in $\vh_\ell$
-produced by the \sigreg{} components $\{\DW_k^{\mathrm{SIG}}\}_{k \le \ell}$
-alone. 
-% The prediction component is a supervised-type gradient and inherits the
-% supervised alignment equality (\cref{sec:spectralcond}); every question
-% specific to \lejepa{} concerns the \sigreg{} component.
+produced by the \sigreg{} components alone. The prediction component is a
+supervised-type gradient and is governed by the supervised theory unchanged;
+every question specific to \lejepa{} concerns the \sigreg{} component.
+
+\paragraph{Structure of the \sigreg{} gradient.}
+Because the Epps--Pulley statistic is minimized at the target, it is
+stationary there, and expanding it to second order about a matched projected
+variance linearizes each direction's contribution: writing
+$q_m \coloneqq \va_m^\top \hSig\, \va_m$ for the projected variance along
+sketch direction $\va_m$,
+\begin{equation}
+\label{eq:beta}
+    \beta_m \coloneqq 2\kappa\,(q_m - \sigma^2),
+    \qquad
+    \kappa = \tfrac12 T''(\sigma^2) = \Theta(1),
+\end{equation}
+where $\kappa$ is the curvature of $T$ at the Gaussian target (closed form in
+\cref{app:ep}; it depends on $\sigma, \rho$ but not on $d, B, M$). The
+one-step \sigreg{} update then takes a factored form at \emph{every} layer:
+\begin{equation}
+\label{eq:sandwich}
+    \DW_\ell^{\mathrm{SIG}}
+    \;=\; -\frac{2\,\etasig}{B}\; \mJ_\ell^\top\, (\mP \mZ)\, \mH_{\ell-1}^\top,
+    \qquad
+    \mP \coloneqq \frac{1}{M} \sum_{m=1}^{M} \beta_m\, \va_m \va_m^\top
+    \in \R^{d \times d},
+\end{equation}
+equivalently $\DW_\ell^{\mathrm{SIG}} = -(2\etasig/B)\, \mJ_\ell^\top \mP
+\mJ_\ell\, \mW_\ell\, \mLambda_{\ell-1}$ with the input second moment
+$\mLambda_{\ell-1}$ of \eqref{eq:inputgram}. This factorization organizes
+everything that follows. The layer widths enter through exactly one factor,
+the input activations, $\norm{\mH_{\ell-1}}_* = \Theta(\sqrt{n_{\ell-1}})$;
+the training state enters through exactly one factor, the $d \times d$
+\emph{gap sketch} $\mP$, whose spectrum is a function of $\mathrm{spec}(\mG)$ alone;
+and the remaining factors ($\mJ_\ell$, $\mZ$) are $\Theta(1)$ plumbing
+whenever the parametrization below holds. Width never touches $\mP$, and the
+regularizer never touches the $\sqrt{n}$ --- the two effects we must balance
+live in different factors.
+
+\paragraph{The healthy state.}
+The claims below hold not everywhere but in the state that training actually
+occupies, which we now name.
 
 \begin{definition}[Healthy state]\label{ass:trace-match}
 The encoder is in the \emph{healthy state} if the embedding covariance
 $\hSig$ \eqref{eq:covariance} satisfies
 \begin{equation}
 \label{eq:healthy}
-    \underbrace{\text{tr}(\mG) \,\approx\, 0}_{\text{scale matched}},
+    \underbrace{\trace(\mG) \,\approx\, 0}_{\text{scale matched}},
     \qquad
     \underbrace{\hSig = \Theta(\sigma^2)\,\mI_d}_{\text{no collapsed directions}},
     \qquad
@@ -90,18 +122,31 @@ where the middle condition means every eigenvalue of $\hSig$ is
 $\Theta(\sigma^2)$.
 \end{definition}
 
+The three clauses say, respectively: the single radial degree of freedom (the
+total scale $\trace\hSig$) has already equilibrated to the target; no
+embedding direction has collapsed; and the remaining $\sim d^2/2$ \emph{shape}
+degrees of freedom are still order-one unresolved. This is the phase in which
+\sigreg{} performs its work, and --- because the radial channel equilibrates
+in $O(1/\eta\lambda)$ steps while the shape channel needs $\Omega(d^2/M)$ ---
+it is the phase in which training spends essentially its entire horizon. It
+is a statement about the current state, not about convergence: the \sigreg{}
+loss is $\Theta(1)$ from its minimum here. Note also that all three clauses
+are statements about $\mathrm{spec}(\mG)$, hence checkable at $d \times d$ cost at
+any point of training.
 
+\paragraph{The two claims.}
+In the supervised theory, the per-example gradient is rank one with right
+singular vector \emph{exactly} $\vh_{\ell-1}$, so the submultiplicative bound
+$\norm{\DW \vh} \le \norm{\DW}_* \norm{\vh}$ holds with equality --- the
+alignment constant is $1$, and weight-norm control transfers to
+feature-update control with no slack. The \sigreg{} update \eqref{eq:sandwich}
+is rank $M$ with \emph{random} singular directions, so only the inequality
+survives a priori. The two claims quantify what replaces the equality.
 
-
-\dennis{define MLP, mention SGD.}
-
-Following the proof strategy in \citep{yang2023spectral}, we will prove the following two claims that will lead to \red{something}.
-
-
-\begin{claim}\label{claim:align}
-Suppose the features satisfy \eqref{eq:des-scaling} and the encoder is in the
-healthy state (\cref{ass:trace-match}), with a trace-calibrated head. Then,
-with high probability over the fresh sketch draw, at every layer $\ell$,
+\begin{claim}[Width-free alignment]\label{claim:align}
+Suppose the features satisfy \cref{des:feature-learning} and the encoder is
+in the healthy state (\cref{ass:trace-match}), with a trace-calibrated head.
+Then, with high probability over the fresh sketch draw, at every layer $\ell$,
 \begin{equation}
 \label{eq:claim-align}
     \norm{\DW_\ell^{\mathrm{SIG}}\, \vh_{\ell-1}}_2
@@ -109,13 +154,28 @@ with high probability over the fresh sketch draw, at every layer $\ell$,
     \alpha_\ell \cdot
     \norm{\DW_\ell^{\mathrm{SIG}}}_{*}\, \norm{\vh_{\ell-1}}_2 ,
 \end{equation}
-where for batch-centered features of generic $O(1/\sqrt B)$
-coherence, $\alpha_\ell = \Theta\big(\sqrt{\srank(\mP)/B}\big) = \tilde\Theta\big(\sqrt{M/B}\big)$, which at proportional batch $B = \Theta(d)$ reads $\tilde\Theta(\sqrt{M/d})$; for mean-coherent features (e.g.\ post-ReLU activations, as trained in practice), $\alpha_\ell = \Theta(1)$. 
-In supervised learning, $\alpha \equiv 1$ \cite{yang2023spectral}.
+where the alignment coefficient $\alpha_\ell$ is \emph{independent of the
+layer widths $n_\ell$}. Its value is set by the feature statistics: for
+batch-centered features of generic $O(1/\sqrt B)$ coherence,
+$\alpha_\ell = \Theta\big(\sqrt{\srank(\mP)/B}\big) =
+\tilde\Theta\big(\sqrt{M/B}\big)$; for mean-coherent features (e.g.\
+post-ReLU activations, as trained in practice), $\alpha_\ell = \Theta(1)$.
+The supervised equality is the case $\alpha \equiv 1$.
 \end{claim}
 
-The second claim \red{says something}.
-\begin{claim}\label{claim:transmit}
+Why this is true, in one paragraph. The sketch spreads the update's energy
+over $M$ random directions, which \emph{dilutes} the numerator of
+\eqref{eq:claim-align} by the update's stable rank --- but the spectral norm
+in the denominator is diluted by exactly the same factor, and the two cancel.
+What survives is width-free: only the batch geometry (how coherently the
+$\vh_{\ell-1}^{(i)}$ overlap the update's row space) sets the constant, which
+is why $\alpha_\ell$ splits by feature statistics but never by $n$. The
+dilution itself does not disappear --- it moves into the \emph{useful
+fraction} of the update (the per-step signal-to-noise ratio
+$\sqrt{2M}/d$), where it prices the isotropization budget
+(\cref{par:final}(v)) rather than the norms.
+
+\begin{claim}[Self-aligned transmission]\label{claim:transmit}
 Under the hypotheses of \cref{claim:align}, with $\Theta(1)$-conditioned
 hidden layers, at every layer $\ell$ (including the head),
 \begin{equation}
@@ -126,26 +186,222 @@ hidden layers, at every layer $\ell$ (including the head),
 \end{equation}
 \end{claim}
 
+Here the reason is structural rather than probabilistic: by
+\eqref{eq:sandwich}, the \sigreg{} feature change
+$\Delta\vh_{\ell-1}^{\mathrm{SIG}}$ is manufactured inside the image of
+$\mJ_{\ell-1}^\top$ --- the very row spaces it subsequently propagates through
+--- and under spectral initialization those spaces are
+$\Theta(1)$-conditioned, so no cancellation is available. Whereas the
+supervised counterparts of these claims are supported empirically, the
+probability in \cref{claim:align} is over the algorithm's \emph{own} fresh
+randomness, independent of the training state. Both claims are verified on
+the experiments' actual (nonlinear) architecture in \cref{fig:align}.
+
 \begin{figure}[t]
     \centering
     \includegraphics[width=\textwidth]{figures/align_check}
-    \caption{The claims, measured on the experiments' actual model (depth-$4$
-    ReLU MLP of \cref{sec:experiment}, spectral init, calibrated head,
-    $d = 64$, $B = 256$).
+    \caption{\textbf{The claims hold on the real architecture.} Measured on
+    the depth-$4$ ReLU MLP of \cref{sec:experiment} (spectral init,
+    calibrated head, $d = 64$, $B = 256$).
     \textbf{(a)} Per-layer alignment ratio $\alpha_\ell$ vs.\ width: flat in
     $n$ at every layer (\cref{claim:align}'s width-freeness); the levels sit
     in the mean-coherent regime $\Theta(1)$, above the centered-model value
-    $\sqrt{M/(d\log M)}$ (dotted).
+    (dotted).
     \textbf{(b)} $\alpha_L$ vs.\ $M$: flat --- the sketch dilution cancels
-    between numerator and spectral norm, and survives only in the
-    \emph{useful fraction} \eqref{eq:snr}.
+    between numerator and spectral norm, surviving only in the useful
+    fraction of the update.
     \textbf{(c)} Per-layer relative \sigreg{} force vs.\ $n$: hidden layers
-    carry the $\sqrt n$ growth (fitted $+0.48$) while the input layer is
-    suppressed and the calibrated head sits orders of magnitude below ---
-    the corrected force bookkeeping of \cref{cor:layerceil}.}
+    carry the $\sqrt n$ growth (fitted slope $+0.48$) while the input layer
+    is suppressed and the calibrated head sits orders of magnitude below ---
+    the force bookkeeping of \cref{cor:layerceil}.}
     \label{fig:align}
 \end{figure}
 
+\paragraph{Key intuitions.}
+Two lessons leave the warmup. \textbf{Width enters the \sigreg{} update
+exactly once}, through the input-activation norm
+$\norm{\mH_{\ell-1}}_* = \Theta(\sqrt n)$ in \eqref{eq:sandwich} --- not
+through the sketch, not through the state. \textbf{The training state enters
+exactly once}, through $\mathrm{spec}(\mP)$, which the healthy state pins at
+$\norm{\mP}_* = \tilde\Theta\big(\kappa \check g / (M\sqrt d)\big)$, where
+$\check g \coloneqq \norm{\mG_\tf}_F/\sqrt d = \Theta(1)$ is the
+per-direction anisotropy. Combining the two: with $(\lambda, B, d, M)$ held
+fixed, the ratio of the \sigreg{} force to the prediction force on a hidden
+weight grows like
+\begin{equation}
+\label{eq:failure}
+    \frac{\text{\sigreg{} force}}{\text{pred force}}
+    \;\propto\; \lambda \sqrt{\frac{n}{d}}
+\end{equation}
+--- a factor of $8$ over a $64\times$ width ladder. Keeping $\lambda$
+constant while widening therefore \emph{breaks}
+\cref{cond:feature-learning}: the regularizer that was a stabilizing
+$10\%$ of the update on the proxy becomes the dominant term on the target.
+This is the failure the next subsection prices exactly, then repairs.
 
-\subsection{$\mu$P for LeJEPA}
+\subsection{The parametrization and the transfer theorem}
+\label{sec:parametrization}
 
+\paragraph{Relative force of the regularizer.}
+The factorization \eqref{eq:sandwich} holds at every layer with the same
+$\mP \mZ$ core, so the force bookkeeping is layer-uniform:
+
+\begin{corollary}[Layer-uniform force]
+\label{cor:layerceil}
+In the calibrated healthy state, the \sigreg{} force stresses every layer
+with width-$n$ input uniformly:
+\begin{equation}
+\label{eq:layerceil}
+    \frac{\norm{\DW_\ell^{\mathrm{SIG}}}_*}{\norm{\mW_\ell}_*}
+    = \tilde\Theta\!\left(
+        \frac{\etasig\, \kappa\, \check g\, \sigma^2 \sqrt{n}}{M \sqrt{Bd}}
+      \right)
+    \qquad (\ell \ge 2, \text{ including the head}),
+\end{equation}
+driven by the feature-Gram growth $\norm{\mH_{\ell-1}}_* = \Theta(\sqrt n)$
+against width-free calibrated weight norms; the input layer is
+$\Theta(n^{-1/2})$-suppressed.
+\end{corollary}
+
+Two design consequences follow. Because the exponent is layer-uniform, the
+single global $\lambda$ that \lejepa{} prescribes is the right design --- no
+per-layer $\lambda_\ell$ schedule is needed (empirically the deepest hidden
+layer binds first, by constant factors only; \cref{fig:align}c). And because
+\eqref{eq:layerceil} scales as $\sqrt{n/d}$, requiring the \sigreg{} share to
+stay a bounded fraction of the $\mu$P update budget caps the regularizer
+weight at a width-dependent ceiling, $\lambda_{\max} \propto \sqrt{d/n}$ ---
+the quantitative form of \eqref{eq:failure}.
+
+\paragraph{The parametrization.}
+Inverting \eqref{eq:layerceil} for the $\lambda$ that keeps the \sigreg{}
+share width-invariant, and combining it with the supervised spectral scalings
+for the prediction term, yields the paper's deliverable:
+
+\begin{parametrization}[$\mu$P for \lejepa{}]
+\label{par:final}
+Widths $n_0$ (input), $n$ (hidden), $d$ (embedding); batch $B$, sketches
+$M$, target scale $\sigma$; reference point $(n_{\mathrm{ref}},
+d_{\mathrm{ref}}, B_{\mathrm{ref}})$ at which $(\eta, \lambda_{\mathrm{ref}})$
+are tuned.
+\begin{enumerate}[(i)]
+    \item \emph{Init:} spectral, $\Theta(1)$-conditioned:
+    $\norm{\mW_\ell}_* = \Theta(\sqrt{n_\ell/n_{\ell-1}})$ for $\ell < L$.
+    \item \emph{Head:} trace-calibrated, $\norm{\mW_L}_F^2 = d\sigma^2$
+    (hence $\norm{\mW_L}_* = \Theta(\sigma)$, width-free) --- \emph{not} the
+    classic $\mu$P output scaling, which is inconsistent with the healthy
+    state at fixed $d$.
+    \item \emph{Per-layer learning rates:} SGD
+    $\eta_\ell = \eta \cdot n_\ell/n_{\ell-1}$; Adam
+    $\eta_\ell = \eta \cdot n_{\mathrm{ref}}/n_{\ell-1}$.
+    \item \emph{Regularizer weight (master rule):}
+    \begin{equation}
+    \label{eq:masterrule}
+        \lambda(n, d, B)
+        \;=\; \lambda_{\mathrm{ref}}
+        \sqrt{ \frac{B\,d/n}
+                    {B_{\mathrm{ref}}\, d_{\mathrm{ref}}/n_{\mathrm{ref}}} },
+        \qquad
+        \lambda_{\max} = \tilde\Theta\!\left(
+            \frac{M\sqrt{Bd}}{\kappa\,\check g\,\sqrt n} \right),
+    \end{equation}
+    which specializes to every rule of \cref{tab:prescriptions}: $\lambda
+    \propto \sqrt{n_{\mathrm{ref}}/n}$ at fixed $d$; width-flat at
+    proportional $(n, B) \propto d$; $\propto \sqrt d$ at fixed $n$;
+    $\propto \sqrt B$; and $\propto M$ up to logarithmic factors.
+    \item \emph{Budget:} $MT \gtrsim d^2$ (grow $M$ with $d^2$ to hold the
+    per-step $\mathrm{SNR} = \sqrt{2M}/d$).
+    \item \emph{Practice:} batch-center the embeddings before the
+    \sigreg{} statistic (the centered-feature hypothesis of
+    \cref{claim:align}); no $\lambda$ warmup is needed when (ii) holds at
+    initialization.
+\end{enumerate}
+\end{parametrization}
+
+\begin{restatable}[Transfer for the total update]{proposition}{proptransfer}
+\label{prop:transfer}
+Under \cref{par:final} in the healthy state, with probability
+$\ge 1 - e^{-cM\log(1/\varepsilon)} - e^{-cM}$ over each fresh sketch, the
+chain \emph{alignment (\cref{claim:align}) $\to$ transmission
+(\cref{claim:transmit}) $\to$ force bookkeeping \eqref{eq:layerceil}} yields,
+at every layer, width-uniformly,
+\[
+    \frac{\norm{\DW_\ell^{\mathrm{tot}}}_*}{\norm{\mW_\ell}_*}
+    = \Theta(\eta),
+    \qquad \text{with \sigreg{} share} \quad
+    \tilde\Theta\!\left(
+        \frac{\eta\lambda\,\kappa\check g\,\sigma^2\sqrt n}{M\sqrt{Bd}}
+    \right),
+\]
+i.e.\ \cref{cond:feature-learning} holds for the total update if and only if
+$\lambda \le \lambda_{\max}$ of \eqref{eq:masterrule}, the constraint binding
+at the deepest hidden layer. (Proof: \cref{app:claims}.)
+\end{restatable}
+
+Under \cref{prop:transfer}, the stable learning-rate window and the optimal
+learning rate become width-invariant: tune $(\eta, \lambda_{\mathrm{ref}})$
+once on a narrow proxy, transfer both by rules (iii)--(iv), and train the
+wide model in one shot. \Cref{tab:prescriptions} expands \cref{par:final}
+into the reference-table format of $\mu$P: the upper block is inherited
+unchanged from the supervised spectral condition and governs the prediction
+term; the lower block has no supervised analogue --- it is the
+\sigreg-specific column that a distributional regularizer adds to the
+$\mu$P recipe.
+
+\begin{table}[t]
+\centering
+\caption{$\mu$P-style scaling prescriptions for \lejepa{} under SGD. Layer
+$\ell$ has fan-in $n_{\ell-1}$ and fan-out $n_\ell$; $d = n_L$ is the
+embedding dimension, $B$ the batch size, $M$ the number of sketch directions,
+and $\check g = \norm{\mG_\tf}_F/\sqrt d$ the per-direction anisotropy of the
+current state. Lower-block entries hold in the healthy state with
+$B \le n_{\ell-1}$ and give \emph{scalings only}: absolute values of
+$\lambda$ are loss-normalization conventions and do not transfer across
+codebases, while the scalings do. Derivations in \cref{app:claims}.}
+\label{tab:prescriptions}
+\vspace{0.5em}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lll}
+\toprule
+hyperparameter & supervised $\mu$P \citep{yang2023spectral} & \lejepa{} (this work) \\
+\midrule
+init.\ std.\ $\sigma_\ell$
+  & $\dfrac{\sqrt{n_\ell/n_{\ell-1}}}{\sqrt{n_{\ell-1}}+\sqrt{n_\ell}}$
+  & inherited unchanged \\[1ex]
+per-layer SGD lr $\eta_\ell$
+  & $\Theta(n_\ell / n_{\ell-1})$
+  & inherited unchanged (for $\Lpred$) \\[0.5ex]
+embedding/readout scale at init
+  & readout initialized small
+  & trace-calibrated: $\trace\hSig = d\sigma^2$ \\
+\midrule
+$\lambda$ vs.\ width, $n \propto d$
+  & --- & $\Theta(1)$: \textbf{width-invariant} \\
+$\lambda$ vs.\ width, $d$ fixed
+  & --- & $\lambda_{\mathrm{ref}}\sqrt{n_{\mathrm{ref}}/n}$ \\
+$\lambda$ vs.\ embedding dim., $n$ fixed
+  & --- & $\Theta(\sqrt d)$ \\
+$\lambda$ vs.\ batch size
+  & --- & $\propto \sqrt B$ \\
+$\lambda$ vs.\ sketch count
+  & --- & $\propto M$ \\
+sketch count $M$
+  & --- & grow with scale ($MT \gtrsim d^2$) \\
+target scale $\sigma$, bandwidth $\rho$
+  & --- & $\Theta(1)$, $d$-independent \\
+Adam per-layer lr
+  & $\Theta(1/n_{\ell-1})$
+  & open for \sigreg{} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\Cref{prop:transfer} is conditional on the healthy state, and deliberately
+so: the healthy state is not an assumption to be granted but a region that
+training itself maintains --- \sigreg{} contracts deviations in both spectral
+channels of $\mG$ at known rates --- which closes the loop: $\mu$P keeps the
+force calibrated, the calibrated force keeps the state healthy, and the
+healthy state is exactly the hypothesis under which the force calculation
+was performed.
+\dennis{Persistence statements (contraction + trace-OU) become \S3.3; decide
+how much goes in the main text vs.\ the appendix.}

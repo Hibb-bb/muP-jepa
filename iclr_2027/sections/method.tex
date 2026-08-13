@@ -149,3 +149,42 @@ hidden layers, at every layer $\ell$ (including the head),
 
 \subsection{$\mu$P for LeJEPA}
 
+\begin{parametrization}[\muP{} for \lejepa]
+\label{par:final}
+Widths $n_0$ (input), $n$ (hidden), $d$ (embedding); batch $B$, sketches
+$M$, target scale $\sigma$; reference point $(n_{\mathrm{ref}},
+d_{\mathrm{ref}}, B_{\mathrm{ref}})$ at which $(\eta, \lambda_{\mathrm{ref}})$
+are tuned.
+\begin{enumerate}[(i)]
+    \item \emph{Init:} spectral, $\Theta(1)$-conditioned:
+    $\norm{\mW_\ell}_* = \Theta(\sqrt{n_\ell/n_{\ell-1}})$ for $\ell < L$.
+    \item \emph{Head:} trace-calibrated, $\norm{\mW_L}_F^2 = d\sigma^2$
+    (hence $\norm{\mW_L}_* = \Theta(\sigma)$, width-free) --- \emph{not} the
+    classic \muP{} output scaling, which is inconsistent with the healthy
+    state at fixed $d$ (\cref{ass:generic}(i)).
+    \item \emph{Per-layer learning rates:} Adam
+    $\eta_\ell = \eta \cdot n_{\mathrm{ref}}/n_{\ell-1}$; SGD
+    $\eta_\ell = \eta \cdot n_\ell/n_{\ell-1}$.
+    \item \emph{Regularizer weight (master rule):}
+    \begin{equation}
+    \label{eq:masterrule}
+        \lambda(n, d, B)
+        \;=\; \lambda_{\mathrm{ref}}
+        \sqrt{ \frac{B\,d/n}
+                    {B_{\mathrm{ref}}\, d_{\mathrm{ref}}/n_{\mathrm{ref}}} },
+        \qquad
+        \lambda_{\max} = \tilde\Theta\!\left(
+            \frac{M\sqrt{Bd}}{\kappa\,\check g\,\sqrt n} \right),
+    \end{equation}
+    which specializes to every rule of \cref{tab:prescriptions}: $\lambda
+    \propto \sqrt{n_{\mathrm{ref}}/n}$ at fixed $d$; width-flat at
+    proportional $(n, B) \propto d$; $\propto \sqrt d$ at fixed $n$;
+    $\propto \sqrt B$; and $\propto M/\sqrt{\log M}$.
+    \item \emph{Budget:} $MT \gtrsim d^2$ (grow $M$ with $d^2$ to hold the
+    per-step $\mathrm{SNR} = \sqrt{2M}/d$).
+    \item \emph{Practice:} batch-center the embeddings before the
+    \sigreg{} statistic (the centered-feature hypothesis of
+    \cref{claim:align}); no $\lambda$ warmup is needed when (ii) holds at
+    initialization.
+\end{enumerate}
+\end{parametrization}

@@ -1,13 +1,15 @@
 \section{$\mu$P for \lejepa{}}
 \label{sec:method}
 
-This section derives the parametrization in two steps, mirroring the structure
-of the supervised spectral condition \citep{yang2023spectral}. First
-(\cref{sec:warmup}), in a deep linear warmup we expose the structure of the
-\sigreg{} gradient, state the healthy-state hypothesis, and formulate two
-claims --- the \lejepa{} counterparts of the alignment claims on which the
-supervised theory rests. The warmup ends with the failure they expose: at
-fixed $\lambda$, the regularizer's relative force on the weights grows like
+
+This section derives the parametrization in two steps. 
+We first identify the spectral condition under the \sigreg loss.
+Next, we introduce the derived parametrization.
+
+
+
+This section derives the parametrization in two steps, mirroring the structure of the supervised spectral condition \citep{yang2023spectral}. 
+First (\cref{sec:warmup}), in a deep linear warmup we expose the structure of the \sigreg{} gradient, state the healthy-state hypothesis, and formulate two claims --- the \lejepa{} counterparts of the alignment claims on which the supervised theory rests. The warmup ends with the failure they expose: at fixed $\lambda$, the regularizer's relative force on the weights grows like
 $\sqrt{n/d}$ with backbone width, so the $\lambda$ that stabilizes a narrow
 proxy destabilizes a wide target. Second (\cref{sec:parametrization}), we
 price this force layer by layer and repair it, arriving at the full

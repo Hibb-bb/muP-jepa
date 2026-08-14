@@ -101,7 +101,7 @@ For convenience, we write the learning rate of the \sigreg{} loss as $\eta_{\tex
 and $\lambda$ enter the \sigreg{} update only through their product.
 
 \paragraph{Anisotropy gap.}
-The isotropy target is a statement about the empirical embedding covariance
+In order to observe how close the empirical embedding is to isotropy Gaussian, we define the following quantity: 
 \begin{equation}
 \label{eq:covariance}
     \hSig \coloneqq \frac{1}{B}\, \mZ \mZ^\top \in \R^{d \times d},
@@ -115,10 +115,10 @@ rank,
     \qquad
     r \coloneqq \rank(\mG),
 \end{equation}
-which vanishes exactly at the target ($\hSig = \sigma^2 \mI_d \iff \mG = 0$). 
-The gap rank $r$, equivalently the shape deficiency $d - \reff(\hSig)$, is the
+which vanishes exactly at $\hSig = \sigma^2 \mI_d$, if and only if $\mG = 0$.
+\dennis{This is correct, but idk if we want to say this. Maybe something more clear like some facts about this rank. The gap rank $r$, equivalently the shape deficiency $d - \reff(\hSig)$, is the
 \emph{order parameter} of the analysis: it counts the embedding directions not yet
-matched to the target. 
+matched to the target.} 
 \dennis{need to think about whether we really need to define $\Lambda$ here or even in the main text.}
 Note $\mG_{\tf} = \hSig_{\tf}$, since $\mG$ and $\hSig$
 differ only by a multiple of the identity. Finally, at each layer we write

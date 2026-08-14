@@ -94,6 +94,18 @@ n)$ factor that the supervised update does not have, and whether
 \cref{cond:feature-learning} can still hold depends on the size of
 $\mathrm{spec}(\mP)$ --- a property of the training \emph{state}, which we
 must therefore pin down before any width-scaling statement is meaningful.
+Indeed, the supervised scalings already size every outer factor ---
+$\norm{\mJ_\ell^\top}_* = \Theta(1)$ (spectral products and the calibrated
+head), $\norm{\mZ}_* = \Theta(\sigma\sqrt B)$ (healthy state), and
+$\norm{\mH_{\ell-1}}_* = \Theta(\sqrt n)$ (\cref{des:feature-learning}) ---
+so that
+\begin{equation}
+\label{eq:reduction}
+    \norm{\DW_\ell^{\mathrm{SIG}}}_*
+    \;=\; \Theta\big(\etasig\, \sigma \sqrt{n/B}\big) \cdot \norm{\mP}_*:
+\end{equation}
+the one quantity standard $\mu$P cannot size is $\norm{\mP}_*$, and the
+entire \sigreg{}-specific analysis is the pricing of this single factor.
 
 \paragraph{The healthy state.}
 The state that training actually occupies, and in which all statements below
@@ -203,7 +215,12 @@ against width-free calibrated weight norms; the input layer is
 $\Theta(n^{-1/2})$-suppressed.
 \end{corollary}
 
-Because the exponent is layer-uniform, the single global $\lambda$ that
+The bound is two-sided (\cref{thm:force}): submultiplicativity gives the
+upper half through \eqref{eq:reduction}, and the matching lower half is
+obtained by transporting the top sketch direction of $\mP$ backwards through
+the chain --- every outer factor is well-conditioned, so the top of
+$\mathrm{spec}(\mP)$ has a reachable pre-image in input space. Because the
+exponent is layer-uniform, the single global $\lambda$ that
 \lejepa{} prescribes is the right design --- no per-layer $\lambda_\ell$
 schedule is needed (empirically the deepest hidden layer binds first, by
 constant factors only). Measured against the goal, \eqref{eq:layerceil} is

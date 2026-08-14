@@ -99,12 +99,148 @@ To be filled.
 \tfrac{3\sqrt\pi}{16}(\sigma^2 + \tfrac{1}{2\rho^2})^{-5/2}$, and its
 $d$-independence. Port from the main manuscript.}
 
-\section{Proofs of the claims and derivations}
+\section{Proof of the spectral condition}
 \label{app:claims}
+
+The goal of this appendix is the \emph{two-sided force law}
+(\cref{thm:force}): matching upper and lower bounds on
+$\norm{\DW_\ell^{\mathrm{SIG}}}_*$, from which \cref{cor:layerceil},
+\cref{prop:faithful}, and \cref{prop:transfer} follow. The proof is
+assembled from three reusable components: a conditioning ledger for the
+outer factors of \eqref{eq:sandwich} (\cref{lem:outer}), the sketch-ensemble
+law controlling $\mathrm{spec}(\mP)$ (\cref{lem:specP}), and a fair-share
+bound for the action of a fresh sketch on a fixed vector
+(\cref{lem:fairshare}). The division of labor: the ledger says every outer
+factor is near-isometric up to scale, so the product's spectral norm is the
+product of the norms and the entire problem reduces to $\mathrm{spec}(\mP)$
+\eqref{eq:reduction}; the ensemble law prices $\norm{\mP}_*$; the fair-share
+bound handles the case where the test vector is \emph{imposed} (the feature
+itself) rather than chosen, which is where the alignment coefficient
+$\alpha < 1$ of \cref{prop:faithful} originates. Throughout this appendix
+the target-scale constants $\sigma, \rho$ (hence $\kappa$) are $\Theta(1)$
+and are absorbed into $\tilde\Theta(\cdot)$ except where instructive.
+
+\subsection{Components}
+
+\begin{lemma}[Conditioning ledger]\label{lem:outer}
+In the healthy state, under spectral initialization with a trace-calibrated
+head, for a generic batch with $B \le n_{\ell-1}$:
+\begin{enumerate}[(i)]
+    \item all singular values of $\mH_{\ell-1}$ are $\Theta(\sqrt{n_{\ell-1}})$
+    (features of size $\Theta(\sqrt n)$ by \cref{des:feature-learning}, with
+    generic $O(1/\sqrt n)$ batch coherence);
+    \item all singular values of $\mZ$ are $\Theta(\sigma\sqrt B)$
+    (equivalently $\mZ\mZ^\top = B\hSig = \Theta(\sigma^2 B)\,\mI_d$: this is
+    exactly the no-collapse clause of \cref{ass:trace-match});
+    \item all singular values of $\mJ_\ell$ are $\Theta(1)$ (the hidden
+    spectral products telescope to $\Theta(1)$ at equal widths, times the
+    calibrated head $\Theta(\sigma)$).
+\end{enumerate}
+\end{lemma}
+
+\dennis{Proof port: (i) feature-norm + coherence bound; (ii) immediate from
+clause 2; (iii) path-genericity lemma of the main manuscript.}
+
+\begin{lemma}[Sketch-ensemble law]\label{lem:specP}
+In the healthy state, over the fresh draw $\va_m \sim \Unif(\sphere^{d-1})$
+and for $\log M \ll d$: the $\beta_m = 2\kappa\, \va_m^\top \mG\, \va_m$ are
+i.i.d.\ with mean $\tfrac{2\kappa}{d}\trace\mG \approx 0$ (clause 1),
+standard deviation $s_\beta = \Theta(\kappa\check g/\sqrt d)$ (clause 3),
+and Gaussian shape (clause 2: no eigenvalue of $\mG$ dominates). With high
+probability,
+\[
+    \norm{\mP}_* = \big(1 \pm O(\sqrt{M/d})\big)\,\frac{\max_m |\beta_m|}{M}
+    = \tilde\Theta\!\left(\frac{\kappa\check g}{M\sqrt d}\right),
+    \qquad
+    \norm{\mP}_F = \Theta\!\left(\frac{\kappa\check g}{\sqrt{Md}}\right),
+    \qquad
+    \srank(\mP) = \Theta\!\left(\frac{M}{\log M}\right).
+\]
+The lower bound on $\norm{\mP}_*$ is by the test vector $\va_{m^*}$ (the
+maximizing direction): $\va_{m^*}^\top \mP\, \va_{m^*} \ge |\beta_{m^*}|/M -
+O(\sqrt{M/d})\cdot s_\beta$, the cross-terms being controlled by the
+$O(1/\sqrt d)$ coherence of independent uniform directions; the upper bound
+is by moment control and the Gaussian extreme-value law
+$\max_m|\beta_m| = s_\beta\sqrt{2\log M}\,(1+o(1))$.
+\end{lemma}
+
+\dennis{Proof port: $\beta$-law (isotropy $\Rightarrow$ law depends on
+$\mathrm{spec}(\mG)$ only), Hanson--Wright for the quadratic forms, EVT step.}
+
+\begin{lemma}[Fair share]\label{lem:fairshare}
+Fix a unit vector $\vw \in \R^d$, then draw the sketch fresh. Then
+\[
+    \mathbb{E}\,\norm{\mP\vw}_2^2 = \frac{\norm{\mP}_F^2}{d}\,\chi(\vw),
+    \qquad
+    \chi(\vw) \in [\,1 - O(1/d),\; 5\,]
+    \ \text{under clauses 2--3},
+\]
+and with probability $\ge 1 - e^{-cM\log(1/\varepsilon)} - e^{-cM}$,
+$\norm{\mP\vw}_2^2 = \Theta(\norm{\mP}_F^2/d)$: a fresh isotropic sketch
+gives every fixed direction its fair $1/d$ share of the Frobenius mass, and
+the healthy state bounds the anisotropy correction $\chi$ in both
+directions.
+\end{lemma}
+
+\dennis{Proof port: transmission lemma of the main manuscript (exact
+$\chi$ formula $\propto (1 + 4\norm{\mG\vw}^2/\norm{\mG}_F^2)$, tail
+bound).}
+
+\subsection{The two-sided force law}
+
+\begin{theorem}[Two-sided force law]\label{thm:force}
+In the healthy state, under spectral initialization with a trace-calibrated
+head and $B \le n_{\ell-1}$, with high probability over each fresh sketch,
+for every $\ell \ge 2$ including the head,
+\[
+    \norm{\DW_\ell^{\mathrm{SIG}}}_*
+    \;=\; \Theta\big(\etasig\,\sigma\sqrt{n/B}\big)\cdot\norm{\mP}_*
+    \;=\; \tilde\Theta\!\left(
+        \frac{\etasig\,\kappa\,\check g\,\sqrt n}{M\sqrt{Bd}} \right),
+\]
+which is \cref{cor:layerceil} upon dividing by
+$\norm{\mW_\ell}_* = \Theta(1)$.
+\end{theorem}
+
+\begin{proof}[Proof sketch]
+\emph{Upper bound.} Submultiplicativity on \eqref{eq:sandwich} with
+\cref{lem:outer}(i)--(iii) for the outer factors and \cref{lem:specP} for
+$\norm{\mP}_*$.
+
+\emph{Lower bound (pre-image test vector).} A product can cancel, so the
+lower bound must exhibit one input vector that survives the whole chain. We
+transport the known top direction of $\mP$ backwards: by
+\cref{lem:outer}(ii), $\mZ$ has full row rank with
+$\sigma_{\min}(\mZ) = \Theta(\sigma\sqrt B)$, so there is $\vy \in \R^B$
+with $\mZ\vy = \va_{m^*}$ and $\norm{\vy} = O(1/(\sigma\sqrt B))$; by
+\cref{lem:outer}(i), $\mH_{\ell-1}^\top$ is surjective with
+$\sigma_{\min} = \Theta(\sqrt n)$, so there is $\vv$ with
+$\mH_{\ell-1}^\top \vv = \vy$ and $\norm{\vv} = O(\norm{\vy}/\sqrt n)$.
+Then $\DW_\ell^{\mathrm{SIG}}\vv = -\tfrac{2\etasig}{B}\, \mJ_\ell^\top
+\mP\, \va_{m^*}$: the test-vector step of \cref{lem:specP} gives
+$\norm{\mP\va_{m^*}} = \Theta(\norm{\mP}_*)$, and \cref{lem:outer}(iii)
+(with genericity of the fresh draw relative to the fixed $\mJ_\ell$) gives
+$\norm{\mJ_\ell^\top \mP \va_{m^*}} = \Theta(\norm{\mP\va_{m^*}})$.
+Dividing by $\norm{\vv} = O\big(1/(\sigma\sqrt{B}\sqrt{n})\big)$ matches
+the upper bound. Note where each hypothesis is spent: clause 2 buys the
+pre-image under $\mZ$ (under collapse, the top of $\mathrm{spec}(\mP)$ can
+become unreachable from input space and the lower bound genuinely fails);
+spectral initialization buys $\mJ$ and $\mH$; freshness buys
+non-conspiracy of the sketch.
+\end{proof}
+
+\subsection{Faithfulness: action on the features}
 
 \Cref{prop:faithful} of the main text compresses the following two lemmas,
 the \lejepa{} counterparts of the alignment claims on which the supervised
-spectral condition rests \citep{yang2023spectral}.
+spectral condition rests \citep{yang2023spectral}. The difference from
+\cref{thm:force} is that the test vector is now \emph{imposed} --- the
+update acts on the actual feature $\vh_{\ell-1}$ --- so the pre-image
+construction is unavailable and the fair-share mechanism
+(\cref{lem:fairshare}) takes its place; the gap between the fair share
+$\norm{\mP}_F/\sqrt d$ and the maximum $\norm{\mP}_*$ is exactly the
+alignment coefficient $\alpha = \Theta(\sqrt{\srank(\mP)/B})$ of the
+centered-feature branch.
 
 \begin{lemma}[Width-free alignment]\label{claim:align}
 Suppose the features satisfy \cref{des:feature-learning} and the encoder is
@@ -154,11 +290,28 @@ the supervised counterparts of these lemmas are supported empirically, the
 probability in \cref{claim:align} is over the algorithm's \emph{own} fresh
 randomness, independent of the training state.
 
+\subsection{Transfer}
+
 \proptransfer*
 
-\dennis{Proofs of \cref{claim:align,claim:transmit,prop:faithful,prop:transfer}
-and the gradient-norm law behind \eqref{eq:layerceil}. Port from the main
-manuscript's appendix; the empirical verification figure
+\begin{proof}[Proof sketch]
+The prediction share is $\Theta(\eta)$ at every layer by the supervised
+theory under \cref{par:final}(i)--(iii). The \sigreg{} share is
+$\lambda/\eta$ times the force of \cref{thm:force}, giving the displayed
+$\tilde\Theta$ expression; it is $O(\eta)$ --- and the total update
+therefore satisfies \cref{cond:feature-learning} --- if and only if
+$\lambda \le \lambda_{\max}$ of \eqref{eq:masterrule}. Feature-update
+control (\cref{des:feature-learning}) then follows from
+\cref{prop:faithful}, whose two halves are
+\cref{claim:align,claim:transmit}. The failure probability accumulates
+only the fair-share and ensemble tails of
+\cref{lem:specP,lem:fairshare}.
+\end{proof}
+
+\dennis{Detailed proofs to port from the main manuscript's appendix:
+\cref{lem:outer,lem:specP,lem:fairshare}, the cross-term bookkeeping in
+\cref{thm:force}, and the $\alpha$ accounting in
+\cref{claim:align}. The empirical verification figure
 (\texttt{figures/align\_check}) can be included here if desired.}
 
 

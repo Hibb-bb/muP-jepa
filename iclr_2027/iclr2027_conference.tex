@@ -102,11 +102,64 @@ $d$-independence. Port from the main manuscript.}
 \section{Proofs of the claims and derivations}
 \label{app:claims}
 
+\Cref{prop:faithful} of the main text compresses the following two lemmas,
+the \lejepa{} counterparts of the alignment claims on which the supervised
+spectral condition rests \citep{yang2023spectral}.
+
+\begin{lemma}[Width-free alignment]\label{claim:align}
+Suppose the features satisfy \cref{des:feature-learning} and the encoder is
+in the healthy state (\cref{ass:trace-match}), with a trace-calibrated head.
+Then, with high probability over the fresh sketch draw, at every layer $\ell$,
+\begin{equation}
+\label{eq:claim-align}
+    \norm{\DW_\ell^{\mathrm{SIG}}\, \vh_{\ell-1}}_2
+    \;=\;
+    \alpha_\ell \cdot
+    \norm{\DW_\ell^{\mathrm{SIG}}}_{*}\, \norm{\vh_{\ell-1}}_2 ,
+\end{equation}
+where the alignment coefficient $\alpha_\ell$ is independent of the layer
+widths $n_\ell$. Its value is set by the feature statistics: for
+batch-centered features of generic $O(1/\sqrt B)$ coherence,
+$\alpha_\ell = \Theta\big(\sqrt{\srank(\mP)/B}\big) =
+\tilde\Theta\big(\sqrt{M/B}\big)$; for mean-coherent features (e.g.\
+post-ReLU activations, as trained in practice), $\alpha_\ell = \Theta(1)$.
+The supervised equality is the case $\alpha \equiv 1$.
+\end{lemma}
+
+The mechanism: the sketch spreads the update's energy over $M$ random
+directions, which dilutes the numerator of \eqref{eq:claim-align} by the
+update's stable rank --- but the spectral norm in the denominator is diluted
+by exactly the same factor, and the two cancel. What survives is width-free:
+only the batch geometry (how coherently the $\vh_{\ell-1}^{(i)}$ overlap the
+update's row space) sets the constant, which is why $\alpha_\ell$ splits by
+feature statistics but never by $n$.
+
+\begin{lemma}[Self-aligned transmission]\label{claim:transmit}
+Under the hypotheses of \cref{claim:align}, with $\Theta(1)$-conditioned
+hidden layers, at every layer $\ell$ (including the head),
+\begin{equation}
+\label{eq:claim-transmit}
+    \norm{\mW_\ell\, \Delta\vh_{\ell-1}^{\mathrm{SIG}}}_2
+    \;=\;
+    \Theta\big( \norm{\mW_\ell}_{*}\, \norm{\Delta\vh_{\ell-1}^{\mathrm{SIG}}}_2 \big).
+\end{equation}
+\end{lemma}
+
+Here the reason is structural rather than probabilistic: by
+\eqref{eq:sandwich}, the \sigreg{} feature change is manufactured inside the
+image of $\mJ_{\ell-1}^\top$ --- the very row spaces it subsequently
+propagates through --- and under spectral initialization those spaces are
+$\Theta(1)$-conditioned, so no cancellation is available. Note that whereas
+the supervised counterparts of these lemmas are supported empirically, the
+probability in \cref{claim:align} is over the algorithm's \emph{own} fresh
+randomness, independent of the training state.
+
 \proptransfer*
 
-\dennis{Proofs of \cref{claim:align,claim:transmit,prop:transfer} and the
-gradient-norm law behind \eqref{eq:layerceil}. Port from the main
-manuscript's appendix.}
+\dennis{Proofs of \cref{claim:align,claim:transmit,prop:faithful,prop:transfer}
+and the gradient-norm law behind \eqref{eq:layerceil}. Port from the main
+manuscript's appendix; the empirical verification figure
+(\texttt{figures/align\_check}) can be included here if desired.}
 
 
 \end{document}

@@ -518,11 +518,14 @@ B_{\mathrm{ref}})$:
     re-measuring $\reff(\hSig)$ on the target run repeats the hypothesis
     check of \cref{lem:refftest} where it matters.
 \end{enumerate}
-Two failure signatures and their meaning: if no $\lambda$ on the grid
-reaches the stated range before training becomes unstable, the admissible
-interval of $\lambda$ is too narrow at the current sketch count --- raise
-$M$, which raises $\lambda_{\max}$ \eqref{eq:masterrule} without moving the
-equilibrium; if $\reff(\hSig)$ declines along a width ladder at fixed
+Two failure signatures and their meaning: if the equilibrium $\reff(\hSig)$
+increases ever more slowly in $\lambda$ and levels off \emph{below} the
+stated range, the level of that plateau is set by the sketch count, not by
+$\lambda$ --- each update carries sampling noise from its $M$ random
+directions, and since this noise and the restoring force both scale with
+$\eta\lambda$, their ratio is independent of $\lambda$; the remedy is to
+raise $M$, which both lifts the plateau and raises $\lambda_{\max}$
+\eqref{eq:masterrule}; if $\reff(\hSig)$ declines along a width ladder at fixed
 $(B, d)$, this is the predicted consequence of the master rule's
 $\sqrt{Bd/n}$ dependence --- co-scale $B$ with $n$, or accept operation
 below the range and outside the guarantee of \cref{prop:transfer}.

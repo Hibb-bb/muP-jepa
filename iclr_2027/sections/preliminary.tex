@@ -6,6 +6,9 @@ We use the notation of the spectral condition for feature learning
 
 \subsection{Notation}
 
+
+\dennis{Notation should not be here.}
+
 \textbf{Scaling notation.}
 We will use the usual big-$O$ notation and variants to make statements about how various quantities scale with network width. Intuitively speaking:
 \begin{itemize}
@@ -73,19 +76,22 @@ Given an input $\vx \in \R^{n_0}$ with $\norm{\vx}_2 = \Theta(\sqrt{n_0})$, the 
 \lejepa{} \citep{balestriero2025lejepa} is a self-supervised learning framework that optimizes the encoder $f$ with two objectives: the prediction loss and the \sigreg{} (Sketched Isotropic Gaussian Regularization) loss.
 
 \paragraph{\lejepa{} objective.}
-Let $B>0$ be the batch size, where each batch consists of $ \{ ( \vx_i, \vx_i^\prime) \}_{i=1}^B$.
+Let $B>0$ be the batch size.
+Each batch consists of $ \{ ( \vx_i, \vx_i^\prime) \}_{i=1}^B$, where $\vx_i^\prime$ denotes $\vx_i$ under a different view. \footnote{We assume there is no local views and 2 global views for simplicity.}
+Let $\vz_i = f(\vx_i)$ be the embedding of input $\vx_i$.
 At each step, one draws $M$ directions $\va_m \sim \Unif(\sphere^{d-1})$, and projects the embeddings onto each direction,
+\red{Dennis: Technically we never use the below equation.}
 \begin{equation}
 \label{eq:projection}
     s_{m,i} \coloneqq \va_m^\top \vz_i \in \R,
     \qquad m = 1, \dots, M,\ i = 1, \dots, B,
 \end{equation}
-and scores each one-dimensional projected sample against $\normal(0, \sigma^2)$
-with a univariate statistic $T$ (a characteristic-function / Epps--Pulley
-distance; see \cref{app:ep}). The \lejepa{} objective is
+and scores each one-dimensional projected sample against $\mathcal N(0, \sigma^2)$ with a univariate statistic $T$ (a characteristic-function / Epps--Pulley distance; see \cref{app:ep}). 
+The \lejepa{} objective is
 \begin{equation}
 \label{eq:objective}
-    \L = \Lpred + \lambda\, \Lsig,
+    \L =         ( 1 - \lambda)\cdot
+\Lpred + \lambda\, \Lsig,
     \qquad
     \Lsig = \frac{1}{M} \sum_{m=1}^{M}
         T\!\left( \{ \va_m^\top \vz_i \}_{i=1}^{B} \right),
@@ -94,19 +100,25 @@ distance; see \cref{app:ep}). The \lejepa{} objective is
         =
         \frac{1}{B}
         \sum_{i=1}^B
-        \norm{ \vz_i - \vz^\prime_i }_2,
+        \norm{ \vz_i - \vz^\prime_i }_2.
 \end{equation}
-where $\Lpred$ aligns the embeddings of paired views.
-For convenience, we write the learning rate of the \sigreg{} loss as $\eta_{\text{SIG}} \coloneqq \eta \lambda$ for the \emph{effective \sigreg{} step size}, since the base learning rate $\eta$
-and $\lambda$ enter the \sigreg{} update only through their product.
+For convenience, we write the learning rate of $\Lsig$ as $\eta_{\text{SIG}} \coloneqq \eta \lambda$ for the \emph{effective \sigreg{} step size}.
 
 \paragraph{Anisotropy gap.}
 In order to observe how close the empirical embedding is to isotropy Gaussian, we define the following quantity: 
 \begin{equation}
 \label{eq:covariance}
     \hSig \coloneqq \frac{1}{B}\, \mZ \mZ^\top \in \R^{d \times d},
+    \qquad 
+        \mG \coloneqq \hSig - \sigma^2 \mI_d,
+    \qquad
+    r \coloneqq \rank(\mG),
 \end{equation}
-where $\mZ \in \R^{d \times B}$ is a matrix with $\vz_i$ at its $i$-th column for $i=1,\cdots, B$.
+where $\mZ \in \R^{d \times B}$ is a matrix with $\vz_i$ being its $i$-th column vector for $i=1,\cdots, B$.
+The gap $\mG = 0$ vanishes exactly at $\hSig = \sigma^2 \mI_d$, \red{which means the embedding distribution is an isotropy Gaussian.}
+
+\dennis{We should put the healthy state here. Below should be removed.}
+
 We track its deviation from isotropy through the \emph{anisotropy gap} and its
 rank,
 \begin{equation}
@@ -132,9 +144,8 @@ for the (unnormalized) input second-moment matrix seen by layer $\ell$.
 
 \subsection{Maximal update parameterization}
 
-
-Here we introduce the background of maximal update parameterization ($\mu$P).
-On a high-level, $\mu$P parameterizes neural networks so that feature learning is ensured throughout training.
+Here we introduce the maximal update parameterization ($\mu$P).
+On a high-level, $\mu$P parametrizes neural networks so that feature learning is ensured throughout training.
 We start with the definition of feature learning.
 \begin{tcolorbox}[colback=white, colframe=black, boxrule=1pt, arc=0pt]
 %   \begin{desired}[Feature learning] \label{des:scaling} Let $\vh_\ell(\vx) \in\R^{\width_\ell}$ denote the features of input $\vx$ at layer $\ell$ of a neural network, and let $\Delta \vh_\ell(\vx)\in\R^{\width_\ell}$ denote their change after a gradient step. We desire that:

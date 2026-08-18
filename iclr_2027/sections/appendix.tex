@@ -1,0 +1,542 @@
+\section{The Epps--Pulley statistic}
+\label{app:ep}
+
+\dennis{Definition of $T$, the curvature constant $\kappa =
+\tfrac{3\sqrt\pi}{16}(\sigma^2 + \tfrac{1}{2\rho^2})^{-5/2}$, and its
+$d$-independence. Port from the main manuscript.}
+
+
+\section{The Epps--Pulley statistic and the curvature $\kappa$}
+\label{app:ep}
+
+\sigreg{} scores each projected sample against $\mathcal N(0,\sigma^2)$ with an Epps--Pulley-type statistic: the $L^2$ distance between empirical and target characteristic functions under a Gaussian weight $w(t) = e^{-t^2/(2\rho^2)}$, with bandwidth parameter $\rho > 0$. 
+At the population level, for a projected law $\mathcal N(0, q)$ (variance $q$), a Gaussian integral evaluates the statistic in closed form:
+\begin{equation}
+\label{eq:epclosed}
+    T(q)
+    = \rho\sqrt{2\pi}\, \big( 1 + 2 q \rho^2 \big)^{-1/2}
+    - 2\sqrt{2\pi}\, \big( v + q \big)^{-1/2}
+    + C_w,
+    \qquad v \coloneqq \sigma^2 + \rho^{-2},
+\end{equation}
+where the first and second terms exhibit $T$ as a squared MMD with an RBF kernel of bandwidth $1/\rho$, and the constant $C_w$ is fixed by $T(\sigma^2) = 0$. 
+The empirical statistic on $B$ samples equals \eqref{eq:epclosed} up to $O(B^{-1})$ corrections, and its per-sample gradient is uniformly bounded, $|t_j| = O(1/B)$ (\sigreg's bounded-gradient property).
+
+\begin{lemma}[Curvature at the target]
+\label{lem:kappa}
+The statistic \eqref{eq:epclosed} satisfies $T(\sigma^2) = T'(\sigma^2) = 0$ and
+\[
+    \kappa \coloneqq \tfrac12 T''(\sigma^2)
+    = \frac{3\sqrt{\pi}}{16} \left( \sigma^2 + \frac{1}{2\rho^2} \right)^{-5/2},
+\]
+which depends only on $(\sigma, \rho)$ --- not on $d$, $B$, or $M$. Hence
+\cref{ass:surrogate} holds for the actual \sigreg{} statistic with
+$\kappa = \Theta_{d,B,M}(1)$.
+\end{lemma}
+
+\begin{proof}
+Write $u \coloneqq \sigma^2 + \tfrac{1}{2\rho^2}$, so that
+$1 + 2\sigma^2\rho^2 = 2\rho^2 u$ and $v + \sigma^2 = 2u$. Differentiating
+\eqref{eq:epclosed},
+\[
+    T'(q) = -\sqrt{2\pi}\,\rho^3 (1 + 2q\rho^2)^{-3/2}
+            + \sqrt{2\pi}\,(v + q)^{-3/2},
+\]
+and at $q = \sigma^2$ both terms equal $\mp\tfrac{\sqrt\pi}{2} u^{-3/2}$, so
+$T'(\sigma^2) = 0$. Differentiating again,
+\[
+    T''(q) = 3\sqrt{2\pi}\,\rho^5 (1 + 2q\rho^2)^{-5/2}
+             - \tfrac{3}{2}\sqrt{2\pi}\,(v + q)^{-5/2},
+\]
+and at $q = \sigma^2$: the first term is
+$3\sqrt{2\pi}\,\rho^5 (2\rho^2 u)^{-5/2} = \tfrac{3\sqrt\pi}{4} u^{-5/2}$ and the
+second is $-\tfrac32 \sqrt{2\pi}\,(2u)^{-5/2} = -\tfrac{3\sqrt\pi}{8} u^{-5/2}$,
+so $T''(\sigma^2) = \tfrac{3\sqrt\pi}{8} u^{-5/2}$ and
+$\kappa = \tfrac{3\sqrt\pi}{16} u^{-5/2}$.
+\end{proof}
+
+Consequently $\beta_m = 2\kappa(\va_m^\top \hSig\, \va_m - \sigma^2) = \Theta(1)$
+exactly when the projected variance is an $\Theta(1)$ distance from $\sigma^2$,
+vanishing smoothly at isotropy. Two remarks. \emph{Bandwidth caveat:} if $\rho$
+is chosen $d$-dependent (e.g.\ to keep the kernel resolving structure as $d$
+grows), $\kappa$ inherits that $d$-dependence and every downstream exponent
+shifts; the scaling set is then $(\lambda, M, d, \rho)$. \emph{Collapse is a
+repeller:} at exact collapse ($s_j \equiv 0$) the per-sample gradient vanishes,
+a critical point --- but the population force pushes the projected variance back
+toward $\sigma^2$, so collapse is unstable for the flow, consistent with
+\lejepa{} training stably without stop-gradient or EMA.
+
+
+
+
+
+\section{Proof of the spectral condition}
+\label{app:claims}
+
+The goal of this appendix is the \emph{two-sided force law}
+(\cref{thm:force}): matching upper and lower bounds on
+$\norm{\DW_\ell^{\mathrm{SIG}}}_*$, from which \cref{cor:layerceil},
+\cref{prop:faithful}, and \cref{prop:transfer} follow. The proof is
+assembled from three reusable components: a conditioning ledger for the
+outer factors of \eqref{eq:sandwich} (\cref{lem:outer}), the sketch-ensemble
+law controlling $\mathrm{spec}(\mP)$ (\cref{lem:specP}), and a fair-share
+bound for the action of a fresh sketch on a fixed vector
+(\cref{lem:fairshare}). The division of labor: the ledger says every outer
+factor is near-isometric up to scale, so the product's spectral norm is the
+product of the norms and the entire problem reduces to $\mathrm{spec}(\mP)$
+\eqref{eq:reduction}; the ensemble law prices $\norm{\mP}_*$; the fair-share
+bound handles the case where the test vector is \emph{imposed} (the feature
+itself) rather than chosen, which is where the alignment coefficient
+$\alpha < 1$ of \cref{prop:faithful} originates. Throughout this appendix
+the target-scale constants $\sigma, \rho$ (hence $\kappa$) are $\Theta(1)$
+and are absorbed into $\tilde\Theta(\cdot)$ except where instructive.
+
+\subsection{Components}
+
+The lemmas of this subsection are used as follows: \cref{lem:outer} and
+\cref{lem:specP} enter both bounds of \cref{thm:force};
+\cref{lem:fairshare} is used only for the faithfulness statements
+(\cref{claim:align,claim:transmit}), where the test vector is imposed
+rather than chosen.
+
+\begin{lemma}[Conditioning ledger]\label{lem:outer}
+In the healthy state, under spectral initialization with a trace-calibrated
+head, for a generic batch with $B \le n_{\ell-1}$:
+\begin{enumerate}[(i)]
+    \item all singular values of $\mH_{\ell-1}$ are $\Theta(\sqrt{n_{\ell-1}})$
+    (features of size $\Theta(\sqrt n)$ by \cref{des:feature-learning}, with
+    generic $O(1/\sqrt n)$ batch coherence);
+    \item all singular values of $\mZ$ are $\Theta(\sigma\sqrt B)$
+    (equivalently $\mZ\mZ^\top = B\hSig = \Theta(\sigma^2 B)\,\mI_d$: this is
+    exactly the no-collapse clause of \cref{ass:trace-match});
+    \item all singular values of $\mJ_\ell$ are $\Theta(1)$ (the hidden
+    spectral products telescope to $\Theta(1)$ at equal widths, times the
+    calibrated head $\Theta(\sigma)$).
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(ii) is immediate: $\mZ\mZ^\top = B\hSig$ by \eqref{eq:covariance}, and the
+no-collapse clause of \cref{ass:trace-match} says every eigenvalue of
+$\hSig$ is $\Theta(\sigma^2)$, so every singular value of $\mZ$ is
+$\Theta(\sigma\sqrt B)$.
+
+For (i), write the Gram matrix as
+\begin{equation}
+    \mH_{\ell-1}^\top \mH_{\ell-1} = \Theta(n)\,\mI_B + \mE,
+    \qquad
+    \mE_{ij} = \langle \vh^{(i)}, \vh^{(j)} \rangle,\ i \neq j,
+\end{equation}
+where the diagonal is $\norm{\vh^{(i)}}^2 = \Theta(n)$ by
+\cref{des:feature-learning} and the off-diagonal entries are
+$O(n/\sqrt n) = O(\sqrt n)$ by the generic $O(1/\sqrt n)$ coherence. A
+Marchenko--Pastur-type estimate for such near-orthogonal column ensembles
+gives $\norm{\mE}_* = O(\sqrt{nB})$, which for $B \le cn$ is at most a
+$\sqrt c$-fraction of the diagonal scale $n$; taking $c$ a sufficiently
+small constant, all $B$ eigenvalues of the Gram remain $\Theta(n)$ and all
+singular values of $\mH_{\ell-1}$ are $\Theta(\sqrt n)$.
+
+For (iii), the upper bound telescopes by submultiplicativity:
+$\norm{\mJ_\ell}_* \le \norm{\mW_L}_* \prod_{k=\ell+1}^{L-1}
+\norm{\mW_k}_* = \Theta(\sigma) \prod_k \Theta(\sqrt{n_k/n_{k-1}})
+= \Theta(\sigma)$ at equal hidden widths, with constants compounding as
+$C^{L-\ell} = \Theta(1)$ at fixed depth. For the lower bound, the healthy
+state itself forces the conditioning: by (i)--(ii),
+$\hSig = \mJ_\ell\, (\mLambda_\ell/B)\, \mJ_\ell^\top$ with
+$\mLambda_\ell/B$ acting as $\Theta(n/B)\cdot$(orthogonal projector onto
+the explored subspace), so $\hSig = \Theta(\sigma^2)\mI_d$ (no-collapse
+clause) forces $\mJ_\ell \mJ_\ell^\top$ to have $d$ comparable eigenvalues;
+at spectral initialization the explored subspace is generic relative to the
+row space of $\mJ_\ell$ (path genericity: $\srank(\mJ_\ell) = \Theta(d)$
+with high probability at fixed depth, confirmed numerically at
+$\srank(\mJ_\ell)/d \in [0.18, 0.36]$ flat over $d \in [64, 1024]$), and
+all $d$ nonzero singular values of $\mJ_\ell$ are $\Theta(\sigma)
+= \Theta(1)$.
+\end{proof}
+
+\begin{lemma}[Sketch-ensemble law]\label{lem:specP}
+In the healthy state, over the fresh draw $\va_m \sim \Unif(\sphere^{d-1})$
+and for $\log M \ll d$: the $\beta_m = 2\kappa\, \va_m^\top \mG\, \va_m$ are
+i.i.d.\ with mean $\tfrac{2\kappa}{d}\trace\mG \approx 0$ (clause 1),
+standard deviation $s_\beta = \Theta(\kappa\check g/\sqrt d)$ (clause 3),
+and Gaussian shape (clause 2: no eigenvalue of $\mG$ dominates). With high
+probability,
+\[
+    \norm{\mP}_* = \big(1 \pm O(\sqrt{M/d})\big)\,\frac{\max_m |\beta_m|}{M}
+    = \tilde\Theta\!\left(\frac{\kappa\check g}{M\sqrt d}\right),
+    \qquad
+    \norm{\mP}_F = \Theta\!\left(\frac{\kappa\check g}{\sqrt{Md}}\right),
+    \qquad
+    \srank(\mP) = \Theta\!\left(\frac{M}{\log M}\right).
+\]
+The lower bound on $\norm{\mP}_*$ is by the test vector $\va_{m^*}$ (the
+maximizing direction): $\va_{m^*}^\top \mP\, \va_{m^*} \ge |\beta_{m^*}|/M -
+O(\sqrt{M/d})\cdot s_\beta$, the cross-terms being controlled by the
+$O(1/\sqrt d)$ coherence of independent uniform directions; the upper bound
+is by moment control and the Gaussian extreme-value law
+$\max_m|\beta_m| = s_\beta\sqrt{2\log M}\,(1+o(1))$.
+\end{lemma}
+
+\begin{proof}
+\emph{Step 1 (law of a single $\beta_m$).} By rotation invariance of the
+uniform direction, the law of $\beta_m = 2\kappa\,\va_m^\top\mG\,\va_m$
+depends on $\mG$ only through its eigenvalues $\{\gamma_i\}$: writing
+$\va \overset{d}{=} \vg/\norm{\vg}$ for Gaussian $\vg$,
+$\va^\top\mG\va = \sum_i \gamma_i g_i^2 / \norm{\vg}^2$. The sphere moments
+give exactly
+\begin{align}
+    \mathbb{E}[\beta_m]
+    &= \frac{2\kappa}{d}\,\trace\mG \;\approx\; 0
+    &&\text{(clause 1)},\\
+    s_\beta^2 = \mathrm{Var}(\beta_m)
+    &= \frac{8\kappa^2}{d(d+2)}
+       \Big( \norm{\mG}_F^2 - \tfrac{(\trace\mG)^2}{d} \Big)
+     = \Theta\!\Big(\frac{\kappa^2\check g^2}{d}\Big)
+    &&\text{(clause 3, using } \norm{\mG_\tf}_F = \check g\sqrt d\text{)}.
+\end{align}
+For the shape: $\sum_i \gamma_i g_i^2$ is a weighted sum of independent
+$\chi^2_1$ variables, and clause 2 bounds every weight,
+$|\gamma_i| = O(\sigma^2)$, while clause 3 keeps $\Theta(d)$ of them
+active --- so no single term carries more than an $O(1/d)$ fraction of the
+variance, the Lindeberg condition holds, and the normalized law is Gaussian
+to depth $o(d^{1/4})$; Hanson--Wright supplies the sub-exponential tails
+beyond that depth. This is the only place clause 2 enters this lemma, and
+it is what licenses the extreme-value step below at depth
+$\sqrt{2\log M}$, hence the standing hypothesis $\log M \ll d$.
+
+\emph{Step 2 (Frobenius norm).} Since
+$\langle \va_m\va_m^\top, \va_{m'}\va_{m'}^\top\rangle_F =
+(\va_m^\top\va_{m'})^2$,
+\begin{equation}
+    \norm{\mP}_F^2
+    = \frac{1}{M^2}\sum_m \beta_m^2
+      + \frac{1}{M^2}\sum_{m\neq m'} \beta_m\beta_{m'}(\va_m^\top\va_{m'})^2 ,
+\end{equation}
+and $\mathbb{E}(\va_m^\top\va_{m'})^2 = 1/d$ suppresses the off-diagonal
+sum by $O(M/d)$ relative to the diagonal; the law of large numbers over the
+$M$ independent $\beta_m^2$ gives
+$\norm{\mP}_F^2 = (1+o(1))\, s_\beta^2/M$ with high probability, which is
+the stated $\norm{\mP}_F = \Theta(\kappa\check g/\sqrt{Md})$.
+
+\emph{Step 3 (spectral norm, upper).} The Gram matrix of
+$\{\va_m\}_{m\le M}$ is $\mI_M + \mE$ with
+$\norm{\mE}_* = O(\sqrt{M/d})$ with high probability (near-orthogonality
+of $M \ll d$ uniform directions), so $\mathrm{spec}(\mP) =
+\{\beta_m/M\} \pm O(\sqrt{M/d}) \cdot \max_m|\beta_m|/M$ and
+\begin{equation}
+    \norm{\mP}_*
+    = \big(1 \pm O(\sqrt{M/d})\big)\, \frac{\max_m |\beta_m|}{M}.
+\end{equation}
+By Step 1 the $\beta_m$ are i.i.d.\ Gaussian-shaped with scale $s_\beta$,
+so the extreme-value law gives
+$\max_m|\beta_m| = s_\beta\sqrt{2\log M}\,(1+o(1))$, whence
+$\norm{\mP}_* = \tilde\Theta(\kappa\check g/(M\sqrt d))$ and
+$\srank(\mP) = \norm{\mP}_F^2/\norm{\mP}_*^2 = \Theta(M/\log M)$.
+
+\emph{Step 4 (spectral norm, lower --- test vector).} Let
+$m^* \in \arg\max_m |\beta_m|$. Then
+\begin{align}
+    \big|\va_{m^*}^\top \mP\, \va_{m^*}\big|
+    &\ge \frac{|\beta_{m^*}|}{M}
+      - \frac{1}{M}\sum_{m\neq m^*} |\beta_m|\,(\va_m^\top\va_{m^*})^2 \\
+    &\ge \frac{|\beta_{m^*}|}{M}
+      - \frac{\max_m|\beta_m|}{M}\cdot O\!\Big(\frac{M}{d}\Big)
+    \;=\; \frac{|\beta_{m^*}|}{M}\,\big(1 - O(M/d)\big),
+\end{align}
+using $\sum_{m\neq m^*}(\va_m^\top\va_{m^*})^2 = O(M/d)$ with high
+probability. The quadratic form lower-bounds $\norm{\mP}_*$, matching
+Step 3 up to $(1\pm o(1))$.
+\end{proof}
+
+\begin{lemma}[Fair share]\label{lem:fairshare}
+Fix a unit vector $\vw \in \R^d$, then draw the sketch fresh. Then
+\[
+    \mathbb{E}\,\norm{\mP\vw}_2^2 = \frac{\norm{\mP}_F^2}{d}\,\chi(\vw),
+    \qquad
+    \chi(\vw) \in [\,1 - O(1/d),\; 5\,]
+    \ \text{under clauses 2--3},
+\]
+and with probability $\ge 1 - e^{-cM\log(1/\varepsilon)} - e^{-cM}$,
+$\norm{\mP\vw}_2^2 = \Theta(\norm{\mP}_F^2/d)$: a fresh isotropic sketch
+gives every fixed direction its fair $1/d$ share of the Frobenius mass, and
+the healthy state bounds the anisotropy correction $\chi$ in both
+directions.
+\end{lemma}
+
+\begin{proof}
+\emph{Step 1 (exact second moment).} For Gaussian $\vg$ the degree-six
+Wick contractions give, in basis-free form,
+$\mathbb{E}\big[(\vg^\top\mG\vg)^2\, \vg\vg^\top\big]
+= \big((\trace\mG)^2 + 2\norm{\mG}_F^2\big)\mI + 4\trace(\mG)\,\mG
++ 8\mG^2$; normalizing to the sphere (division by $d(d+2)(d+4)$) and
+summing the $M$ diagonal slices yields
+\begin{equation}
+    \mathbb{E}\,\norm{\mP\vw}^2
+    = \frac{4\kappa^2}{M\,d(d+2)(d+4)}
+      \Big[ \big(2\norm{\mG}_F^2 + (\trace\mG)^2\big)
+        + 4\,\trace(\mG)\,\vw^\top\mG\vw + 8\norm{\mG\vw}^2 \Big]
+      + \frac{M-1}{M}\,\norm{\mathbb{E}[\mP]\,\vw}^2
+\end{equation}
+for unit $\vw$; the cross term is $O(M\norm{\mG}_*^2/(d\norm{\mG}_F^2))$-
+suppressed for $M \ll d$. Dividing by $\mathbb{E}\norm{\mP}_F^2/d$ and
+setting $\trace\mG \approx 0$ (clause 1) gives the direction-dependence
+factor
+\begin{equation}
+    \chi(\vw)
+    = \frac{1 + 4\norm{\mG\vw}^2/\norm{\mG}_F^2}{1 + 4/d},
+\end{equation}
+which lies in $[\,1-O(1/d),\,5\,]$ for \emph{any} unit $\vw$ and traceless
+$\mG$ (the ceiling $5$ is attained by a spiked $\mG$ with $\vw$ the
+spike), and equals $1 + O(1/d)$ in the delocalized healthy state.
+
+\emph{Step 2 (lower tail).} Write
+$\norm{\mP\vw}^2 = M^{-2}\sum_m \beta_m^2 \langle\va_m,\vw\rangle^2 +
+\text{cross}$, the cross terms being $1/\sqrt d$-suppressed. The $M$
+slices are independent, each a product of two $\approx\chi^2_1$ factors;
+the sum falls below an $\varepsilon^2$ fraction of its mean only if
+essentially all $M$ slices are simultaneously small, an event of
+probability $(C\varepsilon\log(1/\varepsilon))^{\Theta(M)}$. Together with
+the upper tail from Step 1's moments this gives the stated probability.
+
+Two hypotheses cannot be dropped: $\vw$ must be fixed independently of the
+draw ($\dim\ker\mP = d - M$, so an adversarial $\vw$ can be annihilated),
+and high probability in $d$ requires $M \gtrsim \log d$.
+\end{proof}
+
+\subsection{The two-sided force law}
+
+\begin{theorem}[Two-sided force law]\label{thm:force}
+In the healthy state, under spectral initialization with a trace-calibrated
+head and $B \le n_{\ell-1}$, with high probability over each fresh sketch,
+for every $\ell \ge 2$ including the head,
+\[
+    \norm{\DW_\ell^{\mathrm{SIG}}}_*
+    \;=\; \Theta\big(\etasig\,\sigma\sqrt{n/B}\big)\cdot\norm{\mP}_*
+    \;=\; \tilde\Theta\!\left(
+        \frac{\etasig\,\kappa\,\check g\,\sqrt n}{M\sqrt{Bd}} \right),
+\]
+which is \cref{cor:layerceil} upon dividing by
+$\norm{\mW_\ell}_* = \Theta(1)$.
+\end{theorem}
+
+We briefly summarize the idea of the proof. The upper bound is
+submultiplicativity: the ledger prices every outer factor of
+\eqref{eq:sandwich}, and \cref{lem:specP} prices $\mP$. For the lower
+bound, a product of matrices can cancel, so one must exhibit a single input
+vector that survives the whole chain; we transport the known top direction
+$\va_{m^*}$ of $\mP$ (\cref{lem:specP}, Step 4) backwards through the
+chain, which is possible because every outer factor is, by
+\cref{lem:outer}, near-isometric up to scale. Dividing the output norm by
+the constructed input norm then reproduces the upper bound.
+
+\begin{proof}
+\emph{Upper bound.} Applying submultiplicativity to \eqref{eq:sandwich}
+and citing each factor's bound,
+\begin{align}
+    \norm{\DW_\ell^{\mathrm{SIG}}}_*
+    &\le \frac{2\etasig}{B}\,
+        \norm{\mJ_\ell^\top}_*\, \norm{\mP}_*\, \norm{\mZ}_*\,
+        \norm{\mH_{\ell-1}^\top}_* \\
+    &= \frac{2\etasig}{B}\cdot \Theta(1)\cdot \norm{\mP}_*
+        \cdot \Theta(\sigma\sqrt B) \cdot \Theta(\sqrt n)
+    &&\text{(\cref{lem:outer}(iii), (ii), (i))} \\
+    &= \Theta\big(\etasig\,\sigma\sqrt{n/B}\big)\, \norm{\mP}_* .
+\end{align}
+
+\emph{Lower bound (pre-image test vector).} Let $m^* \in \arg\max_m
+|\beta_m|$ for the realized draw. We construct an input $\vv$ whose image
+under the chain is exactly $\mJ_\ell^\top \mP\,\va_{m^*}$:
+\begin{enumerate}[1.]
+    \item By \cref{lem:outer}(ii), $\mZ$ has full row rank with
+    $\sigma_{\min}(\mZ) = \Theta(\sigma\sqrt B)$; select
+    $\vy \coloneqq \mZ^\top(\mZ\mZ^\top)^{-1}\va_{m^*} \in \R^B$, so that
+    $\mZ\vy = \va_{m^*}$ and
+    $\norm{\vy} \le \norm{\va_{m^*}}/\sigma_{\min}(\mZ)
+    = O\big(1/(\sigma\sqrt B)\big)$.
+    \item By \cref{lem:outer}(i), $\mH_{\ell-1}^\top$ is surjective onto
+    $\R^B$ with $\sigma_{\min} = \Theta(\sqrt n)$; select $\vv$ with
+    $\mH_{\ell-1}^\top\vv = \vy$ and
+    $\norm{\vv} \le \norm{\vy}/\Theta(\sqrt n)
+    = O\big(1/(\sigma\sqrt{Bn})\big)$.
+    \item Evaluating \eqref{eq:sandwich} on $\vv$,
+    \begin{equation}
+        \DW_\ell^{\mathrm{SIG}}\,\vv
+        = -\frac{2\etasig}{B}\, \mJ_\ell^\top \mP\, \mZ\,
+          \mH_{\ell-1}^\top \vv
+        = -\frac{2\etasig}{B}\, \mJ_\ell^\top \mP\, \va_{m^*}.
+    \end{equation}
+    \item By \cref{lem:specP} (Step 4),
+    $\norm{\mP\va_{m^*}} \ge |\va_{m^*}^\top\mP\va_{m^*}|
+    = \Theta(\norm{\mP}_*)$; and since the fresh draw is independent of
+    the fixed $\mJ_\ell$, whose singular values are all $\Theta(1)$ by
+    \cref{lem:outer}(iii),
+    $\norm{\mJ_\ell^\top \mP\,\va_{m^*}} = \Theta(\norm{\mP\va_{m^*}})
+    = \Theta(\norm{\mP}_*)$.
+\end{enumerate}
+Combining,
+\begin{align}
+    \norm{\DW_\ell^{\mathrm{SIG}}}_*
+    \;\ge\; \frac{\norm{\DW_\ell^{\mathrm{SIG}}\vv}}{\norm{\vv}}
+    &\ge \frac{2\etasig}{B}\cdot
+        \frac{\Theta(\norm{\mP}_*)}{O\big(1/(\sigma\sqrt{Bn})\big)} \\
+    &= \Theta\big(\etasig\,\sigma\sqrt{n/B}\big)\, \norm{\mP}_* ,
+\end{align}
+matching the upper bound. Inserting
+$\norm{\mP}_* = \tilde\Theta(\kappa\check g/(M\sqrt d))$ from
+\cref{lem:specP} completes the theorem.
+
+Note where each hypothesis is spent: the no-collapse clause buys the
+pre-image under $\mZ$ in step 1 (under collapse, the top of
+$\mathrm{spec}(\mP)$ can become unreachable from input space and the lower
+bound genuinely fails); spectral initialization buys steps 2 and 4 through
+$\mH$ and $\mJ$; freshness of the sketch buys non-conspiracy in step 4.
+\end{proof}
+
+\subsection{Faithfulness: action on the features}
+
+\Cref{prop:faithful} of the main text compresses the following two lemmas,
+the \lejepa{} counterparts of the alignment claims on which the supervised
+spectral condition rests \citep{yang2023spectral}. The difference from
+\cref{thm:force} is that the test vector is now \emph{imposed} --- the
+update acts on the actual feature $\vh_{\ell-1}$ --- so the pre-image
+construction is unavailable and the fair-share mechanism
+(\cref{lem:fairshare}) takes its place; the gap between the fair share
+$\norm{\mP}_F/\sqrt d$ and the maximum $\norm{\mP}_*$ is exactly the
+alignment coefficient $\alpha = \Theta(\sqrt{\srank(\mP)/B})$ of the
+centered-feature branch.
+
+\begin{lemma}[Width-free alignment]\label{claim:align}
+Suppose the features satisfy \cref{des:feature-learning} and the encoder is
+in the healthy state (\cref{ass:trace-match}), with a trace-calibrated head.
+Then, with high probability over the fresh sketch draw, at every layer $\ell$,
+\begin{equation}
+\label{eq:claim-align}
+    \norm{\DW_\ell^{\mathrm{SIG}}\, \vh_{\ell-1}}_2
+    \;=\;
+    \alpha_\ell \cdot
+    \norm{\DW_\ell^{\mathrm{SIG}}}_{*}\, \norm{\vh_{\ell-1}}_2 ,
+\end{equation}
+where the alignment coefficient $\alpha_\ell$ is independent of the layer
+widths $n_\ell$. Its value is set by the feature statistics: for
+batch-centered features of generic $O(1/\sqrt B)$ coherence,
+$\alpha_\ell = \Theta\big(\sqrt{\srank(\mP)/B}\big) =
+\tilde\Theta\big(\sqrt{M/B}\big)$; for mean-coherent features (e.g.\
+post-ReLU activations, as trained in practice), $\alpha_\ell = \Theta(1)$.
+The supervised equality is the case $\alpha \equiv 1$.
+\end{lemma}
+
+\begin{proof}[Proof (head layer; hidden layers via \cref{claim:transmit})]
+Write $\DW_L^{\mathrm{SIG}}\vh = -(2\etasig/B)\,\mP\,\vu$ with
+$\vu \coloneqq \mW_L\mLambda_{L-1}\vh$, so that
+\begin{equation}
+    \alpha_L
+    = \frac{\norm{\DW_L^{\mathrm{SIG}}\vh}}
+           {\norm{\DW_L^{\mathrm{SIG}}}_*\norm{\vh}}
+    = \frac{\norm{\mP\vu}}
+           {\norm{\mP\,\mW_L\mLambda_{L-1}}_*\,\norm{\vh}} .
+\end{equation}
+Both the numerator and the denominator contain one factor of $\mP$ applied
+to vectors fixed independently of the fresh draw, so \cref{lem:fairshare}
+applies to both, and \emph{the sketch dilution cancels in the ratio}: each
+contributes the same $\norm{\mP}_F/\sqrt d$ scale. What remains is the
+feature-side alignment of $\vh$ with the top of $\mW_L\mLambda_{L-1}$. For
+batch-centered features of generic $O(1/\sqrt B)$ coherence, a single
+feature excites a $\sqrt{d/B}$ fraction of
+$\norm{\mW_L\mLambda_{L-1}}_*$, giving
+\begin{equation}
+    \alpha_L
+    = \Theta\Big(\sqrt{\tfrac{\srank(\mP)}{d}}\Big)\cdot\sqrt{\tfrac{d}{B}}
+    = \Theta\Big(\sqrt{\tfrac{\srank(\mP)}{B}}\Big)
+    = \tilde\Theta\Big(\sqrt{\tfrac{M}{B}}\Big):
+\end{equation}
+the $d$ cancels exactly, and all $n$-dependence cancels through the
+calibrated head (measured $0.154$ vs.\ predicted $0.150$ at $d=64$,
+$B=256$, $M=16$, $n=2048$). For mean-coherent features (a common mean
+direction, as post-ReLU activations have), the mean spike aligns $\vh$
+with the top of $\mLambda_{L-1}$ and $\alpha_L = \Theta(1)$. In both
+regimes $\alpha$ is independent of $n$. The dilution itself does not
+disappear --- it survives in the useful fraction of the update, the
+per-step $\mathrm{SNR} = \sqrt{2M}/d$, which prices the budget
+(\cref{par:final}(v)) rather than the norms.
+\end{proof}
+
+\begin{lemma}[Self-aligned transmission]\label{claim:transmit}
+Under the hypotheses of \cref{claim:align}, with $\Theta(1)$-conditioned
+hidden layers, at every layer $\ell$ (including the head),
+\begin{equation}
+\label{eq:claim-transmit}
+    \norm{\mW_\ell\, \Delta\vh_{\ell-1}^{\mathrm{SIG}}}_2
+    \;=\;
+    \Theta\big( \norm{\mW_\ell}_{*}\, \norm{\Delta\vh_{\ell-1}^{\mathrm{SIG}}}_2 \big).
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+\emph{Step 1 (exact factoring).} At first order in $\etasig$, the change
+in $\vh_{\ell-1}$ caused by the \sigreg{} update to $\mW_k$
+($k \le \ell - 1$) is
+\begin{equation}
+    \Delta\vh_{\ell-1}^{(k)}
+    = \mM_k \mM_k^\top\, \mJ_{\ell-1}^\top\, \vv_k,
+    \qquad
+    \mM_k \coloneqq \mW_{\ell-1}\cdots\mW_{k+1},
+    \quad
+    \vv_k \coloneqq -\tfrac{2\etasig}{B}\,
+        \mP\,\mJ_k\mW_k\mLambda_{k-1}\vh_{k-1} \in \R^d,
+\end{equation}
+so $\Delta\vh_{\ell-1}^{\mathrm{SIG}} = \sum_k \Delta\vh_{\ell-1}^{(k)}$
+is \emph{confined} to $\sum_k \mM_k\mM_k^\top\,
+\mathrm{row}(\mJ_{\ell-1})$: a $\Theta(1)$-conditioned image
+(\cref{lem:outer}(iii)) of the $d$-dimensional row space of
+$\mJ_{\ell-1}$, not a generic direction of $\R^{n_{\ell-1}}$.
+
+\emph{Step 2 (conditioning).} For hidden $\ell$, with
+$\Theta(1)$-conditioned layers, $\norm{\mW_\ell\vv} =
+\Theta(\norm{\mW_\ell}_*\norm{\vv})$ holds deterministically for
+\emph{every} $\vv$, and the claim follows. For the head, a generic vector
+of $\R^{n_{L-1}}$ would lose a factor $\sqrt{\srank(\mW_L)/n} =
+\Theta(\sqrt{d/n})$; the confinement of Step 1 eliminates exactly this
+loss, because the calibrated head is balanced on the row spaces the
+perturbation lives in. The $k$-indexed terms share the common sketch
+factor $\mP$ and add near-coherently (measured cancellation factor
+$0.976$--$0.998$); adversarially chosen coefficients \emph{can} cancel
+($\mW_L\Delta\vh = 0$ with $\Delta\vh \neq 0$ is achievable), so the head
+case is a with-high-probability statement over the sketch, not a
+deterministic one.
+\end{proof}
+
+Note that whereas the supervised counterparts of these lemmas are
+supported empirically, the probability in \cref{claim:align} is over the
+algorithm's \emph{own} fresh randomness, independent of the training
+state.
+
+\subsection{Transfer}
+
+\proptransfer*
+
+\begin{proof}[Proof sketch]
+The prediction share is $\Theta(\eta)$ at every layer by the supervised
+theory under \cref{par:final}(i)--(iii). The \sigreg{} share is
+$\lambda/\eta$ times the force of \cref{thm:force}, giving the displayed
+$\tilde\Theta$ expression; it is $O(\eta)$ --- and the total update
+therefore satisfies \cref{cond:feature-learning} --- if and only if
+$\lambda \le \lambda_{\max}$ of \eqref{eq:masterrule}. Feature-update
+control (\cref{des:feature-learning}) then follows from
+\cref{prop:faithful}, whose two halves are
+\cref{claim:align,claim:transmit}. The failure probability accumulates
+only the fair-share and ensemble tails of
+\cref{lem:specP,lem:fairshare}.
+\end{proof}
+
+\dennis{Remaining detail-level gaps, flagged inline above: the MP-type
+estimate in \cref{lem:outer}(i), the path-genericity step in
+\cref{lem:outer}(iii), and Berry--Esseen constants in \cref{lem:specP}
+Step 1 are stated at sketch level; everything else is complete. The
+empirical verification figure (\texttt{figures/align\_check}) can be
+included here if desired.}
+
+
+
+
+
+

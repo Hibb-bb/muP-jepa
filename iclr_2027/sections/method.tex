@@ -137,6 +137,17 @@ where the middle condition means every eigenvalue of $\hSig$ is
 $\Theta(\sigma^2)$.
 \end{definition}
 
+
+\red{I need to verify how heuristic these are.
+The notation of the second needs to be changed.
+All 3 of them will happen at optimal, but idk whether we have a good reason to say we want training to always be in this state.
+From the optimization point of view, we just need training to reach this point, not always stay in this point.
+}
+
+\dennis{It is the best that we also have a paragraph discussing what will happen if we are not in healthy state, or we keep switching states.
+I know that the distribution of $\mP$'s spectral norm will change bc of $\max_m\beta_m$.
+}
+
 The three clauses say, respectively: the single radial degree of freedom (the
 total scale $\trace\hSig$) has already equilibrated to the target; no
 embedding direction has collapsed; and the remaining $\sim d^2/2$ \emph{shape}

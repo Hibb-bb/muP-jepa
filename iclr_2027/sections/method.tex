@@ -59,20 +59,17 @@ $\Theta(\sqrt{n_\ell/n_{\ell-1}})$ at every width} --- and what does that
 demand of $\lambda$?
 
 \paragraph{Structure of the \sigreg{} gradient.}
-Because the Epps--Pulley statistic is minimized at the target, it is
-stationary there, and expanding it to second order about a matched projected
-variance linearizes each direction's contribution: writing
-$q_m \coloneqq \va_m^\top \hSig\, \va_m$ for the projected variance along
-sketch direction $\va_m$,
+Because the Epps--Pulley statistic is minimized at the target, it is stationary at the target.
+Define the projected variance along some sketch direction $\va_m$ as $q_m \coloneqq \va_m^\top \hSig\, \va_m$.
+Expanding the Epps--Pulley statistic to second order:
 \begin{equation}
 \label{eq:beta}
     \beta_m \coloneqq 2\kappa\,(q_m - \sigma^2),
     \qquad
     \kappa = \tfrac12 T''(\sigma^2) = \Theta(1),
 \end{equation}
-where $\kappa$ is the curvature of $T$ at the Gaussian target (closed form in
-\cref{app:ep}; it depends on $\sigma, \rho$ but not on $d, B, M$). The
-one-step \sigreg{} update then takes a factored form at \emph{every} layer:
+where $\kappa$ is the curvature of $T$ at the Gaussian target (closed form in \cref{app:ep}; it depends on $\sigma, \rho$ but not on $d, B, M$). 
+The one-step \sigreg{} update then takes a factored form at \emph{every} layer:
 \begin{equation}
 \label{eq:sandwich}
     \DW_\ell^{\mathrm{SIG}}
@@ -81,15 +78,24 @@ one-step \sigreg{} update then takes a factored form at \emph{every} layer:
     \mP \coloneqq \frac{1}{M} \sum_{m=1}^{M} \beta_m\, \va_m \va_m^\top
     \in \R^{d \times d},
 \end{equation}
-equivalently $\DW_\ell^{\mathrm{SIG}} = -(2\etasig/B)\, \mJ_\ell^\top \mP
-\mJ_\ell\, \mW_\ell\, \mLambda_{\ell-1}$ with the input second moment
-$\mLambda_{\ell-1}$ of \eqref{eq:inputgram}. The layer widths enter through
+equivalently $\DW_\ell^{\mathrm{SIG}} = -(2\etasig/B)\, \mJ_\ell^\top \mP \mJ_\ell\, \mW_\ell\, \mLambda_{\ell-1}$ with the input second moment $\mLambda_{\ell-1}$ of \eqref{eq:inputgram}. 
+\dennis{From here, we see the first difference that departs our analysis from \cite{yang2023spectral}, where $\mP$ is a new term.
+}
+\dennis{In Yang et al., the update decomposition was XXX.}
+The challenge here is that $\mP$ is a random variable that depends on each randomly drawn sketches $\va_m$.
+Next, the spectrum of $\mP$ is also a random variable that depends on YYY.
+The layer widths enter through
 exactly one factor, the input activations,
 $\norm{\mH_{\ell-1}}_* = \Theta(\sqrt{n_{\ell-1}})$; the training state
 enters through exactly one factor, the $d \times d$ \emph{gap sketch} $\mP$,
 whose spectrum is a function of $\mathrm{spec}(\mG)$ alone; and the remaining
 factors ($\mJ_\ell$, $\mZ$) are $\Theta(1)$ plumbing under the
-parametrization below. For the goal, this factorization locates the threat
+parametrization below. 
+\dennis{This part could be a paragraph: "Why does existing muP do not apply?" And the result is the gradient update now is a random variable and also depends on hyperparameters (width).
+If we directly plug in muP here, we get...
+so the ultimate goal is to bound the distribution of the spectral norm of P.
+}
+For the goal, this factorization locates the threat
 precisely: $\norm{\DW_\ell^{\mathrm{SIG}}}_*$ will inherit a $\Theta(\sqrt
 n)$ factor that the supervised update does not have, and whether
 \cref{cond:feature-learning} can still hold depends on the size of
@@ -107,11 +113,14 @@ so that
 \end{equation}
 the one quantity standard $\mu$P cannot size is $\norm{\mP}_*$, and the
 entire \sigreg{}-specific analysis is the pricing of this single factor.
+\dennis{Can this be an informal proposition? Or just a claim maybe?}
 
 \paragraph{The healthy state.}
+\dennis{To ensure the spectral norm of $\mP$ is controlled, we define the following 
+}
+\red{The above might not be totally correct.}
 The state that training actually occupies, and in which all statements below
 hold, is the following.
-
 \begin{definition}[Healthy state]\label{ass:trace-match}
 The encoder is in the \emph{healthy state} if the embedding covariance
 $\hSig$ \eqref{eq:covariance} satisfies
@@ -156,6 +165,7 @@ update \eqref{eq:sandwich} is rank $M$ with \emph{random} singular
 directions, so a priori only the inequality survives --- a norm condition
 might overstate what the update actually does to the features. The following
 proposition rules this out.
+\dennis{Under the healthy state, we have the following decomposition:}
 
 \begin{proposition}[Norm control is faithful]
 \label{prop:faithful}

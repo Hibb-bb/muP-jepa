@@ -500,7 +500,10 @@ B_{\mathrm{ref}})$:
 \begin{enumerate}[1.]
     \item Train a grid of $\lambda$ (spacing $2\times$) at two or three
     learning rates inside the stable range, recording $\reff(\hSig)$ on
-    held-out data at regular intervals.
+    held-out data at regular intervals. Since the equilibrium is independent
+    of $\eta$ but the equilibration time scales as $1/(\eta\lambda)$, run
+    the sweep at the largest stable learning rate --- the tuning run's
+    learning rate need not match the target run's.
     \item \emph{Equilibration check:} accept a run only if $\reff$ agrees
     across the last two intervals to a few percent. The equilibration time
     of the anisotropy scales as $d^2/(\kappa\eta\lambda\sigma^2)$ (the rate

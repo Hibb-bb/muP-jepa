@@ -1,3 +1,49 @@
+\section{Notation and standard facts}
+\label{app:notation}
+
+\textbf{Scaling notation.}
+We will use the usual big-$O$ notation and variants to make statements about how various quantities scale with network width. Intuitively speaking:
+\begin{itemize}
+    \item $f(\width) = O(g(\width))$ means that $f(\width)$ ``scales no faster than'' $g(\width)$,
+    \item $f(\width) = \Theta(g(\width))$ means that $f(\width)$ ``scales like'' or ``is order'' $g(\width)$,
+    \item $f(\width) = \Omega(g(\width))$ means that $f(\width)$ ``scales at least as fast as'' $g(\width)$.
+\end{itemize}
+Formally, $f(\width) = \Theta(g(\width))$ is equivalent to the statement that there exist constants $c, C > 0$ such that $c \cdot g(\width) \le f(\width) \le C \cdot g(\width)$ for all sufficiently large $d$.
+The weaker statements $f(\width) = O(g(\width))$ and $f(\width) = \Omega(g(\width))$ entail only the upper and lower bounds, respectively.
+% \greg{We should say that all dependences on things (e.g., training time, depth) other than width are hidden by the big-O notation.}
+
+We will \textit{only} be concerned with scaling with respect to layer widths in this paper.
+Big-$O$ notation will hide any dependence on other factors --- such as depth, dataset size, learning rate schedule, a global learning rate prefactor --- and our statements purely concern how quantities will or should scale with model width.
+
+\textbf{Vector and matrix norms.}
+We will use the standard $\ell^2$-norm $\norm{\cdot}_2$ to assess the size of a vector.
+For matrices, we will principally use the \textit{spectral norm} $\norm{\cdot}_*$ (a.k.a.~\textit{operator norm}) defined as follows:
+
+
+\begin{definition}[Spectral norm]
+\label{def:specnorm}
+    The spectral norm of a matrix $\mA \in \R^{m\times n}$ is
+    \[
+    \norm{\mA}_{*} \coloneqq
+    \max_{\vv \in \R^{n} \setminus \{ \vzero \} }
+    \frac{\norm{\mA \vv}_2}{\norm{\vv}_2}.
+    \]
+\end{definition}
+
+\textbf{Properties of the spectral norm.}
+Let $\mA, \mB \in \R^{m \times n}$ be arbitrary matrices and $\vv \in \R^n$ be an arbitrary vector. As with all norms, the spectral norm is \textit{subadditive}, meaning that it obeys the \textit{triangle inequality} $\norm{\mA + \mB}_* \leq \norm{\mA}_* + \norm{\mB}_*$.
+The spectral norm is also \textit{submultiplicative} in the sense that $\norm{\mA \vv}_* \le \norm{\mA}_* \cdot \norm{\vv}_2$ and $\norm{\mA \mB}_* \le \norm{\mA}_* \cdot \norm{\mB}_*$.
+% $\Big| \norm{\mA + \mB}_* - \norm{\mB}_* \Big| \le \norm{\mB}_*$.
+% \begin{equation}
+% \Big| \norm{\mA + \mB}_* - \norm{\mB}_* \Big| \le \norm{\mB}_*.
+% \end{equation}
+% The Frobenius norm bounds the spectral norm: $\norm{\mA}_* \le \norm{\mA}_F$.
+If we interpret a vector $\vv \in \R^n$ as a $1\times n$ matrix, then the $\ell^2$, spectral and Frobenius norms are equivalent: $\norm{\vv}_2 = \norm{\vv}_* = \norm{\vv}_F$.
+
+\textbf{Special cases of the spectral norm.}
+For a \textit{rank-one} matrix $\mA$, which can be written as an outer-product $\mA = \vu \vv\T$, it holds that $\norm{\mA}_* = \norm{\mA}_F = \norm{\vu}_2 \cdot \norm{\vv}_2$. A matrix $\mB \in \R^{m \times n}$ is \textit{semi-orthogonal} if either $\mB\T \mB = \mI_n$ or $\mB \mB\T = \mI_m$.
+A semi-orthogonal matrix has unit spectral norm: $\norm{\mB}_* = 1$.
+
 \section{The Epps--Pulley statistic}
 \label{app:ep}
 
@@ -30,8 +76,8 @@ The statistic \eqref{eq:epclosed} satisfies $T(\sigma^2) = T'(\sigma^2) = 0$ and
     = \frac{3\sqrt{\pi}}{16} \left( \sigma^2 + \frac{1}{2\rho^2} \right)^{-5/2},
 \]
 which depends only on $(\sigma, \rho)$ --- not on $d$, $B$, or $M$. Hence
-\cref{ass:surrogate} holds for the actual \sigreg{} statistic with
-$\kappa = \Theta_{d,B,M}(1)$.
+the quadratic expansion behind \eqref{eq:beta} holds for the actual
+\sigreg{} statistic with $\kappa = \Theta_{d,B,M}(1)$.
 \end{lemma}
 
 \begin{proof}

@@ -78,49 +78,56 @@ The one-step \sigreg{} update then takes a factored form at \emph{every} layer:
     \mP \coloneqq \frac{1}{M} \sum_{m=1}^{M} \beta_m\, \va_m \va_m^\top
     \in \R^{d \times d},
 \end{equation}
-equivalently $\DW_\ell^{\mathrm{SIG}} = -(2\etasig/B)\, \mJ_\ell^\top \mP \mJ_\ell\, \mW_\ell\, \mLambda_{\ell-1}$ with the input second moment $\mLambda_{\ell-1}$ of \eqref{eq:inputgram}. 
-\dennis{From here, we see the first difference that departs our analysis from \cite{yang2023spectral}, where $\mP$ is a new term.
-}
-\dennis{In Yang et al., the update decomposition was XXX.}
-The challenge here is that $\mP$ is a random variable that depends on each randomly drawn sketches $\va_m$.
-Next, the spectrum of $\mP$ is also a random variable that depends on YYY.
-The layer widths enter through
-exactly one factor, the input activations,
-$\norm{\mH_{\ell-1}}_* = \Theta(\sqrt{n_{\ell-1}})$; the training state
-enters through exactly one factor, the $d \times d$ \emph{gap sketch} $\mP$,
-whose spectrum is a function of $\mathrm{spec}(\mG)$ alone; and the remaining
-factors ($\mJ_\ell$, $\mZ$) are $\Theta(1)$ plumbing under the
-parametrization below. 
-\dennis{This part could be a paragraph: "Why does existing muP do not apply?" And the result is the gradient update now is a random variable and also depends on hyperparameters (width).
-If we directly plug in muP here, we get...
-so the ultimate goal is to bound the distribution of the spectral norm of P.
-}
-For the goal, this factorization locates the threat
-precisely: $\norm{\DW_\ell^{\mathrm{SIG}}}_*$ will inherit a $\Theta(\sqrt
-n)$ factor that the supervised update does not have, and whether
+equivalently $\DW_\ell^{\mathrm{SIG}} = -(2\etasig/B)\, \mJ_\ell^\top \mP \mJ_\ell\, \mW_\ell\, \mLambda_{\ell-1}$ with the input second moment $\mLambda_{\ell-1} \coloneqq \mH_{\ell-1}\mH_{\ell-1}^\top$. 
+\paragraph{Why the supervised condition does not directly apply.}
+Contrast \eqref{eq:sandwich} with the supervised case, where the
+per-example gradient is a rank-one outer product,
+\begin{equation}
+\label{eq:supervised}
+    \nabla_{\mW_\ell} \L^{\mathrm{sup}} = \vg_\ell\, \vh_{\ell-1}^\top,
+    \qquad \vg_\ell \coloneqq \partial \L^{\mathrm{sup}}/\partial \vh_\ell,
+\end{equation}
+deterministic given the data, with right singular vector \emph{exactly}
+$\vh_{\ell-1}$. The \sigreg{} update replaces this with the rank-$M$ form
+\eqref{eq:sandwich}, whose new factor $\mP$ is a \emph{random matrix}: it
+depends on the fresh sketch draw $\{\va_m\}$ and, through the coefficients
+$\beta_m$, on the training state $\hSig$. Plugging the supervised scalings
+into \eqref{eq:sandwich} prices every factor except this one: the layer
+widths enter through exactly one factor, the input activations
+($\norm{\mH_{\ell-1}}_* = \Theta(\sqrt{n_{\ell-1}})$); the training state
+and the sketch randomness enter through exactly one factor, the
+$d \times d$ \emph{gap sketch} $\mP$; and the remaining factors
+($\mJ_\ell$, $\mZ$) are $\Theta(1)$ under the parametrization below. For
+the goal, this factorization locates the threat precisely:
+$\norm{\DW_\ell^{\mathrm{SIG}}}_*$ inherits a $\Theta(\sqrt n)$ factor
+that the supervised update does not have, and whether
 \cref{cond:feature-learning} can still hold depends on the size of
-$\mathrm{spec}(\mP)$ --- a property of the training \emph{state}, which we
-must therefore pin down before any width-scaling statement is meaningful.
+$\mathrm{spec}(\mP)$ --- so the problem the supervised theory never faces,
+and the goal of the rest of this section, is to control the
+\emph{distribution} of $\norm{\mP}_*$.
 Indeed, the supervised scalings already size every outer factor ---
 $\norm{\mJ_\ell^\top}_* = \Theta(1)$ (spectral products and the calibrated
 head), $\norm{\mZ}_* = \Theta(\sigma\sqrt B)$ (healthy state), and
 $\norm{\mH_{\ell-1}}_* = \Theta(\sqrt n)$ (\cref{des:feature-learning}) ---
-so that
+so that the reduction can be stated as follows.
+\begin{proposition}[Reduction; informal]
+\label{prop:reduction}
+In the healthy state defined below, at every layer $\ell \ge 2$,
 \begin{equation}
 \label{eq:reduction}
     \norm{\DW_\ell^{\mathrm{SIG}}}_*
-    \;=\; \Theta\big(\etasig\, \sigma \sqrt{n/B}\big) \cdot \norm{\mP}_*:
+    \;=\; \Theta\big(\etasig\, \sigma \sqrt{n/B}\big) \cdot \norm{\mP}_* .
 \end{equation}
-the one quantity standard $\mu$P cannot size is $\norm{\mP}_*$, and the
+(The formal two-sided version is \cref{thm:force}.)
+\end{proposition}
+The one quantity standard $\mu$P cannot size is $\norm{\mP}_*$; the
 entire \sigreg{}-specific analysis is the pricing of this single factor.
-\dennis{Can this be an informal proposition? Or just a claim maybe?}
 
 \paragraph{The healthy state.}
-\dennis{To ensure the spectral norm of $\mP$ is controlled, we define the following 
-}
-\red{The above might not be totally correct.}
-The state that training actually occupies, and in which all statements below
-hold, is the following.
+$\mathrm{spec}(\mP)$ --- and the two state-dependent outer factors of
+\eqref{eq:sandwich} --- depend on training only through $\hSig$. We now
+name the state in which all of them are pinned; it is the state that
+training actually occupies, and in which all statements below hold.
 \begin{definition}[Healthy state]\label{ass:trace-match}
 The encoder is in the \emph{healthy state} if the embedding covariance
 $\hSig$ \eqref{eq:covariance} satisfies
@@ -128,25 +135,16 @@ $\hSig$ \eqref{eq:covariance} satisfies
 \label{eq:healthy}
     \underbrace{\trace(\mG) \,\approx\, 0}_{\text{scale matched}},
     \qquad
-    \underbrace{\hSig = \Theta(\sigma^2)\,\mI_d}_{\text{no collapsed directions}},
+    \underbrace{c\,\sigma^2 \mI_d \,\preceq\, \hSig \,\preceq\, C\,\sigma^2 \mI_d}_{\text{no collapsed or dominant directions}},
     \qquad
     \underbrace{\norm{\mG_{\tf}}_F
     \cdot d^{-\nicefrac{1}{2}} = \Theta(1)}_{\text{active anisotropy}},
 \end{equation}
-where the middle condition means every eigenvalue of $\hSig$ is
-$\Theta(\sigma^2)$.
+for absolute constants $0 < c \le C$: the middle condition says every
+eigenvalue of $\hSig$ is $\Theta(\sigma^2)$ --- a two-sided bound on the
+\emph{ends} of the spectrum, not equality with $\sigma^2 \mI_d$.
 \end{definition}
 
-
-\red{I need to verify how heuristic these are.
-The notation of the second needs to be changed.
-All 3 of them will happen at optimal, but idk whether we have a good reason to say we want training to always be in this state.
-From the optimization point of view, we just need training to reach this point, not always stay in this point.
-}
-
-\dennis{It is the best that we also have a paragraph discussing what will happen if we are not in healthy state, or we keep switching states.
-I know that the distribution of $\mP$'s spectral norm will change bc of $\max_m\beta_m$.
-}
 
 The three clauses say, respectively: the single radial degree of freedom (the
 total scale $\trace\hSig$) has already equilibrated to the target; no
@@ -166,6 +164,42 @@ $\norm{\DW^{\mathrm{SIG}}}_*$ through $\lambda$ becomes possible at all.
 (All three clauses are statements about $\mathrm{spec}(\mG)$, hence checkable
 at $d \times d$ cost at any point of training.)
 
+Three facts keep this definition from being a convenient fiction. It is
+\emph{checkable}: all three clauses are functions of the eigenvalues of
+$\hSig$, measurable on held-out data at any point of training
+(\cref{sec:lambdaselect} turns this into a selection procedure). It is
+\emph{typical}: even a perfectly isotropic Gaussian population satisfies
+all three clauses on finite batches once $B = \Theta(d)$ --- the empirical
+eigenvalues of $\hSig$ then spread over a Marchenko--Pastur bulk of
+constant relative width (the variance of the relative eigenvalue deviations
+is $\approx d/B$; for instance $\check g \approx 0.71\,\sigma^2$ at
+$d = 128$, $B = 256$) --- so the healthy state contains both mid-training
+and the finite-batch view of the optimum itself. And it is \emph{needed
+throughout training, not only at convergence}:
+\cref{cond:feature-learning} is a per-step requirement, so the hypothesis
+under which the \sigreg{} force is calibrated must hold along the
+trajectory --- a state reached only at the end would certify only the last
+step. The clauses cooperate on this point: while the task is being learned,
+its updates continuously inject anisotropy and sustain the third clause;
+in the opposite limit, where all sources of spread (task, batch, sketch)
+vanish at once, the \sigreg{} force vanishes with them, and every statement
+it appears in holds vacuously.
+
+\paragraph{Outside the healthy state.}
+The definition also says what goes wrong beyond its boundary, since
+$\norm{\mP}_*$ is governed by $\max_m |\beta_m|$. If the spectrum is
+\emph{spiked} --- a mean direction from uncentered features, a dominant
+cluster direction, or a heavy-tailed eigenvalue decay --- then
+$\beta_m \approx 2\kappa\,\gamma_{\mathrm{spike}}\,(\va_m^\top \vv)^2$ is
+heavy-tailed over the draw, $\max_m|\beta_m|$ is set by the few directions
+that graze the spike, and both the extreme-value constant behind
+$\lambda_{\max}$ and the force's direction (now concentrated on the spike)
+change. If directions have \emph{collapsed}, the lower bounds of
+\cref{thm:force} fail as well. Consequently, when training moves between
+states, the force per unit $\lambda$ recalibrates with it --- which is
+precisely why $\lambda$ cannot be selected by loss values alone
+(\cref{sec:lambdaselect}).
+
 \paragraph{Norm control remains faithful.}
 Before pricing the force, we must check that spectral norms are still the
 right currency for the goal. In the supervised theory the per-example
@@ -176,7 +210,7 @@ update \eqref{eq:sandwich} is rank $M$ with \emph{random} singular
 directions, so a priori only the inequality survives --- a norm condition
 might overstate what the update actually does to the features. The following
 proposition rules this out.
-\dennis{Under the healthy state, we have the following decomposition:}
+Under the healthy state, the following two-sided control holds.
 
 \begin{proposition}[Norm control is faithful]
 \label{prop:faithful}

@@ -594,6 +594,7 @@ def main(args: argparse.Namespace) -> None:
         "resolved_warmup_steps": warmup_steps,
         "slurm_cpus_per_task": int(os.environ.get("SLURM_CPUS_PER_TASK", 0)),
         "slurm_job_id": os.environ.get("SLURM_JOB_ID", ""),
+        "experiment_git_commit": os.environ.get("LEJEPA_EXPERIMENT_COMMIT", ""),
         "stable_pretraining_commit": STABLE_PRETRAINING_COMMIT,
         "lejepa_commit": LEJEPA_COMMIT,
     }

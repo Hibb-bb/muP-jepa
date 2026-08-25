@@ -5,6 +5,7 @@
 #SBATCH --cpus-per-task=8
 #SBATCH --mem=48G
 #SBATCH --time=01:00:00
+#SBATCH --requeue
 #SBATCH --job-name=lejepa
 #SBATCH --output=/projects/p32626/muP-jepa/experiments/logs/%x-%j.out
 
@@ -38,6 +39,7 @@ export MKL_NUM_THREADS=${MKL_NUM_THREADS:-1}
 
 mkdir -p "${HF_DATASETS_CACHE}" "${WANDB_DIR}" "${TORCH_HOME}"
 cd "${REPO_ROOT}"
+export LEJEPA_EXPERIMENT_COMMIT=${LEJEPA_EXPERIMENT_COMMIT:-$(git rev-parse HEAD)}
 
 output_dir=""
 args=("$@")

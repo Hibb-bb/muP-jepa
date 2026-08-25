@@ -589,7 +589,7 @@ included here if desired.}
 
 
 
-\section{Step-by-step derivation of the main results}
+\section{Derivation of the main results}
 \label{app:steps}
 
 This appendix rebuilds the results of \cref{sec:method} from first
@@ -699,8 +699,8 @@ so $\rank\big(\nabla_{\mW_\ell}\Lsig\big) \le M$.
 Write $\vg_i^{(\ell)} \coloneqq \partial\Lsig/\partial\vh_\ell^{(i)}$. In
 the linear stack, backpropagation telescopes through
 \eqref{eq:jacobian}: $\vg_i^{(\ell)} = \mW_{\ell+1}^\top \vg_i^{(\ell+1)}
-= \mJ_\ell^\top\, (\partial\Lsig/\partial\vz_i)$. Since each weight enters
-the forward pass once per sample, the gradient is the sum of per-sample
+= \mJ_\ell^\top\, (\partial\Lsig/\partial\vz_i)$. 
+Since each weight enters the forward pass once per sample, the gradient is the sum of per-sample
 outer products, and
 \begin{align}
     \nabla_{\mW_\ell} \Lsig

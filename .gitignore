@@ -1,2 +1,6 @@
 .DS_Store
+__pycache__/
+*.pyc
 experiments/cifar_data/
+experiments/logs/
+wandb/

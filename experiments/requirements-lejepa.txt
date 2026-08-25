@@ -1,0 +1,2 @@
+git+https://github.com/galilai-group/stable-pretraining.git@9aa93f8b6153eebb73f57d4853ccf8a13d848310
+git+https://github.com/galilai-group/lejepa.git@c293d291ca87cd4fddee9d3fffe4e914c7272052

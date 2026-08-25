@@ -586,3 +586,210 @@ included here if desired.}
 
 
 
+
+\section{Step-by-step derivation of the main results}
+\label{app:steps}
+
+This appendix rebuilds the results of \cref{sec:method} from first
+principles, in the order of the derivation's four steps: (1) decompose the
+\sigreg{} gradient and isolate the factor that carries the state and the
+randomness; (2) price the remaining factors with the supervised scalings
+(\cref{prop:reduction}); (3) pin the isolated factor's spectrum under the
+healthy state; (4) invert the resulting force bound for $\lambda$. The
+present section carries step 1.
+
+\subsection{Step 1: decomposition of the \sigreg{} gradient}
+\label{app:step1}
+
+\paragraph{Notation.}
+We work in the deep linear encoder of \cref{sec:speccond}: widths
+$n_0, \dots, n_L$ with $d = n_L$, forward recursion \eqref{eq:forward},
+batch activation matrices $\mH_\ell \in \R^{n_\ell \times B}$ with
+$\mZ = \mH_L$, upper Jacobians $\mJ_\ell$ of \eqref{eq:jacobian}, and input
+second moments $\mLambda_{\ell-1} = \mH_{\ell-1}\mH_{\ell-1}^\top$. The
+\sigreg{} term of \eqref{eq:objective} is
+\begin{equation}
+\label{eq:lsig-app}
+    \Lsig = \frac{1}{M}\sum_{m=1}^{M} T_m,
+    \qquad
+    T_m \coloneqq T\big(\{s_{m,i}\}_{i=1}^B\big),
+    \qquad
+    s_{m,i} = \va_m^\top \vz_i,
+\end{equation}
+and we write
+\begin{equation}
+\label{eq:tmi}
+    t_{m,i} \coloneqq \frac{\partial T_m}{\partial s_{m,i}},
+    \qquad
+    \vt_m \coloneqq (t_{m,1}, \dots, t_{m,B})^\top \in \R^B,
+    \qquad
+    \vs_m \coloneqq \mZ^\top \va_m \in \R^B,
+\end{equation}
+for the statistic's per-sample sensitivities and the vector of projections.
+Two identities we will use repeatedly: the projected variance is a quadratic
+form and equals the empirical second moment of the projections,
+\begin{equation}
+\label{eq:qm-identity}
+    q_m \coloneqq \va_m^\top \hSig\, \va_m
+    = \frac{1}{B}\, \va_m^\top \mZ \mZ^\top \va_m
+    = \frac{1}{B}\sum_{i=1}^{B} s_{m,i}^2,
+\end{equation}
+using \eqref{eq:covariance}; and, from the forward recursion and
+\eqref{eq:jacobian},
+\begin{equation}
+\label{eq:z-factor}
+    \mZ = \mJ_{\ell-1}\,\mH_{\ell-1},
+    \qquad
+    \mJ_{\ell-1} = \mJ_\ell\, \mW_\ell .
+\end{equation}
+
+We briefly summarize the idea of the derivation. It has three moves. First,
+$\vz_i$ enters $\Lsig$ only through the $M$ scalars $s_{m,i}$, so the chain
+rule forces the embedding-space gradient to be a combination of the sketch
+directions alone (\cref{lem:slicedgrad}). Second, backpropagation through
+the linear stack multiplies by $\mJ_\ell^\top$ and produces an
+outer-product skeleton, so the weight gradient is a sum of $M$ rank-one
+terms (\cref{lem:rankM-app}). Third, expanding $T$ to second order about
+the target linearizes the sensitivities in the projections
+(\cref{ass:varchannel}), which collapses the $M$-term sum into the factored
+form \eqref{eq:sandwich} of the main text.
+
+\begin{lemma}[Sliced gradient]
+\label{lem:slicedgrad}
+For any differentiable statistic $T$, at every sample $i$,
+\begin{equation}
+\label{eq:sliced}
+    \frac{\partial \Lsig}{\partial \vz_i}
+    = \frac{1}{M}\sum_{m=1}^{M} t_{m,i}\, \va_m .
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+$\vz_i$ enters $\Lsig$ only through $s_{1,i}, \dots, s_{M,i}$, so by the
+chain rule
+\begin{align}
+    \frac{\partial \Lsig}{\partial \vz_i}
+    &= \frac{1}{M}\sum_{m=1}^{M}
+       \frac{\partial T_m}{\partial s_{m,i}}\,
+       \frac{\partial s_{m,i}}{\partial \vz_i}
+    && \text{(only } T_m \text{ depends on } s_{m,i}\text{)} \\
+    &= \frac{1}{M}\sum_{m=1}^{M} t_{m,i}\, \va_m
+    && \text{(by \eqref{eq:tmi}; }
+       \partial s_{m,i}/\partial \vz_i = \va_m\text{)}.
+    \qedhere
+\end{align}
+\end{proof}
+
+\begin{lemma}[Rank-$M$ form]
+\label{lem:rankM-app}
+At every layer $\ell$,
+\begin{equation}
+\label{eq:rankM-app}
+    \nabla_{\mW_\ell} \Lsig
+    = \frac{1}{M}\sum_{m=1}^{M}
+      \big(\mJ_\ell^\top \va_m\big)
+      \big(\mH_{\ell-1}\, \vt_m\big)^\top,
+\end{equation}
+so $\rank\big(\nabla_{\mW_\ell}\Lsig\big) \le M$.
+\end{lemma}
+
+\begin{proof}
+Write $\vg_i^{(\ell)} \coloneqq \partial\Lsig/\partial\vh_\ell^{(i)}$. In
+the linear stack, backpropagation telescopes through
+\eqref{eq:jacobian}: $\vg_i^{(\ell)} = \mW_{\ell+1}^\top \vg_i^{(\ell+1)}
+= \mJ_\ell^\top\, (\partial\Lsig/\partial\vz_i)$. Since each weight enters
+the forward pass once per sample, the gradient is the sum of per-sample
+outer products, and
+\begin{align}
+    \nabla_{\mW_\ell} \Lsig
+    &= \sum_{i=1}^{B} \vg_i^{(\ell)}\, \big(\vh_{\ell-1}^{(i)}\big)^\top
+    && \text{(outer-product skeleton)} \\
+    &= \sum_{i=1}^{B} \mJ_\ell^\top
+       \Big(\frac{1}{M}\sum_{m} t_{m,i}\,\va_m\Big)
+       \big(\vh_{\ell-1}^{(i)}\big)^\top
+    && \text{(\cref{lem:slicedgrad})} \\
+    &= \frac{1}{M}\sum_{m=1}^{M} \big(\mJ_\ell^\top\va_m\big)
+       \Big(\sum_{i=1}^{B} t_{m,i}\, \vh_{\ell-1}^{(i)}\Big)^{\!\top}
+    && \text{(exchange the two sums)} \\
+    &= \frac{1}{M}\sum_{m=1}^{M} \big(\mJ_\ell^\top\va_m\big)
+       \big(\mH_{\ell-1}\vt_m\big)^\top .
+    && \text{(definition of } \mH_{\ell-1}, \vt_m\text{)}
+    \qedhere
+\end{align}
+\end{proof}
+
+Up to this point everything is exact for an arbitrary differentiable
+statistic. The state now enters through the sensitivities $t_{m,i}$, and one
+assumption linearizes them.
+
+\begin{assumption}[Variance channel]
+\label{ass:varchannel}
+We track $T$ through its dependence on the projected variance $q_m$
+\eqref{eq:qm-identity}. Since $T$ is minimized at the target, it is
+stationary there, and for $q$ near $\sigma^2$,
+\begin{equation}
+\label{eq:texpand}
+    T(q) = \kappa\,(q - \sigma^2)^2 + o\big((q-\sigma^2)^2\big),
+    \qquad
+    \kappa = \tfrac12\, T''(\sigma^2) = \Theta(1),
+\end{equation}
+with the closed form of $\kappa$ for the Epps--Pulley statistic given in
+\cref{app:ep} ($\kappa$ depends on $\sigma, \rho$ but not on $d, B, M$).
+This is where the analysis restricts $T$ to its second-moment
+(variance-shaping) action; the neglected $o(\cdot)$ term is not tracked
+further.
+\end{assumption}
+
+Under \cref{ass:varchannel}, the sensitivities become linear in the
+projections:
+\begin{align}
+    t_{m,i}
+    &= T'(q_m)\, \frac{\partial q_m}{\partial s_{m,i}}
+    && \text{(chain rule through } q_m\text{)} \\
+    &= 2\kappa\,(q_m - \sigma^2) \cdot \frac{2}{B}\, s_{m,i}
+    && \text{(\eqref{eq:texpand}; }
+       \partial q_m/\partial s_{m,i} = \tfrac{2}{B}s_{m,i}
+       \text{ by \eqref{eq:qm-identity})} \\
+    &= \frac{2}{B}\, \beta_m\, s_{m,i},
+    \qquad \beta_m = 2\kappa\,(q_m - \sigma^2),
+    && \text{(definition \eqref{eq:beta})}
+\label{eq:tmi-linear}
+\end{align}
+equivalently $\vt_m = \tfrac{2}{B}\,\beta_m\, \vs_m
+= \tfrac{2}{B}\,\beta_m\, \mZ^\top\va_m$.
+
+\paragraph{Assembling the decomposition.}
+Substituting \eqref{eq:tmi-linear} into \cref{lem:rankM-app} and collecting
+the sketch directions into $\mP$,
+\begin{align}
+    \nabla_{\mW_\ell} \Lsig
+    &= \frac{1}{M}\sum_{m=1}^{M} \big(\mJ_\ell^\top\va_m\big)
+       \Big(\frac{2}{B}\,\beta_m\, \mH_{\ell-1}\mZ^\top \va_m\Big)^{\!\top}
+    && \text{(\eqref{eq:tmi-linear})} \\
+    &= \frac{2}{B}\; \mJ_\ell^\top
+       \Big(\frac{1}{M}\sum_{m=1}^{M} \beta_m\, \va_m\va_m^\top\Big)
+       \mZ\, \mH_{\ell-1}^\top
+    && \text{(collect; } (\mH\mZ^\top\va)^\top = \va^\top \mZ\mH^\top
+       \text{)} \\
+    &= \frac{2}{B}\; \mJ_\ell^\top\, \mP\, \mZ\, \mH_{\ell-1}^\top,
+    && \text{(definition of } \mP \text{ in \eqref{eq:sandwich})}
+\end{align}
+and the SGD update $\DW_\ell^{\mathrm{SIG}} = -\etasig\,
+\nabla_{\mW_\ell}\Lsig$ (recall $\etasig = \eta\lambda$ absorbs the loss
+weight) is exactly the factored form \eqref{eq:sandwich} of the main text.
+For the equivalent sandwiched form, use \eqref{eq:z-factor} twice:
+$\mZ\,\mH_{\ell-1}^\top = \mJ_{\ell-1}\mH_{\ell-1}\mH_{\ell-1}^\top
+= \mJ_\ell \mW_\ell\, \mLambda_{\ell-1}$, so
+\begin{equation}
+\label{eq:sandwich-alt-app}
+    \DW_\ell^{\mathrm{SIG}}
+    = -\frac{2\etasig}{B}\,
+      \big(\mJ_\ell^\top \mP\, \mJ_\ell\big)\, \mW_\ell\, \mLambda_{\ell-1}.
+\end{equation}
+
+What step 1 accomplishes for the goal: the width enters the decomposition
+through exactly one factor ($\mH_{\ell-1}$, and $\mW_\ell\mLambda_{\ell-1}$
+in the sandwiched form), while the state and the sketch randomness enter
+through exactly one factor, the $d \times d$ matrix $\mP$. Step 2 prices
+the width-carrying factors with the supervised scalings, reducing the goal
+to the spectrum of $\mP$.

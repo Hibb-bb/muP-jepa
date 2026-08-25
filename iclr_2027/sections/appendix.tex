@@ -1,3 +1,4 @@
+\providecommand{\dd}{\mathrm{d}}
 \section{Notation and standard facts}
 \label{app:notation}
 
@@ -646,15 +647,16 @@ using \eqref{eq:covariance}; and, from the forward recursion and
 \end{equation}
 
 We briefly summarize the idea of the derivation. It has three moves. First,
-$\vz_i$ enters $\Lsig$ only through the $M$ scalars $s_{m,i}$, so the chain
-rule forces the embedding-space gradient to be a combination of the sketch
-directions alone (\cref{lem:slicedgrad}). Second, backpropagation through
-the linear stack multiplies by $\mJ_\ell^\top$ and produces an
-outer-product skeleton, so the weight gradient is a sum of $M$ rank-one
-terms (\cref{lem:rankM-app}). Third, expanding $T$ to second order about
-the target linearizes the sensitivities in the projections
-(\cref{ass:varchannel}), which collapses the $M$-term sum into the factored
-form \eqref{eq:sandwich} of the main text.
+$\Lsig$ depends on $\vz_i$ only through the $M$ scalars $s_{m,i}$, so the
+chain rule expresses the embedding-space gradient as a combination of the
+sketch directions (\cref{lem:slicedgrad}). Second, the gradient with
+respect to $\mW_\ell$ is a sum of $B$ per-sample terms, each the outer
+product of the backpropagated vector $\mJ_\ell^\top(\partial\Lsig/\partial\vz_i)$
+with the input $\vh_{\ell-1}^{(i)}$; regrouping the double sum turns it
+into a sum of $M$ rank-one matrices (\cref{lem:rankM-app}). Third,
+expanding $T$ to second order about the target linearizes the sensitivities
+in the projections (\cref{ass:varchannel}), which collapses the $M$-term
+sum into the factored form \eqref{eq:sandwich} of the main text.
 
 \begin{lemma}[Sliced gradient]
 \label{lem:slicedgrad}
@@ -667,17 +669,21 @@ For any differentiable statistic $T$, at every sample $i$,
 \end{lemma}
 
 \begin{proof}
-$\vz_i$ enters $\Lsig$ only through $s_{1,i}, \dots, s_{M,i}$, so by the
-chain rule
+By \eqref{eq:lsig-app}, $\Lsig$ is a function of $\vz_1, \dots, \vz_B$
+through the $MB$ scalars $s_{m,j} = \va_m^\top \vz_j$. The chain rule over
+all of them gives
 \begin{align}
     \frac{\partial \Lsig}{\partial \vz_i}
-    &= \frac{1}{M}\sum_{m=1}^{M}
-       \frac{\partial T_m}{\partial s_{m,i}}\,
-       \frac{\partial s_{m,i}}{\partial \vz_i}
-    && \text{(only } T_m \text{ depends on } s_{m,i}\text{)} \\
-    &= \frac{1}{M}\sum_{m=1}^{M} t_{m,i}\, \va_m
-    && \text{(by \eqref{eq:tmi}; }
-       \partial s_{m,i}/\partial \vz_i = \va_m\text{)}.
+    &= \frac{1}{M}\sum_{m=1}^{M}\sum_{j=1}^{B}
+       \frac{\partial T_m}{\partial s_{m,j}}\,
+       \frac{\partial s_{m,j}}{\partial \vz_i} \\
+    &= \frac{1}{M}\sum_{m=1}^{M}\sum_{j=1}^{B}
+       t_{m,j}\, \delta_{ij}\, \va_m
+    && \text{(} s_{m,j} = \va_m^\top\vz_j \text{ depends on } \vz_j
+       \text{ alone, so } \partial s_{m,j}/\partial\vz_i
+       = \delta_{ij}\va_m \text{)} \\
+    &= \frac{1}{M}\sum_{m=1}^{M} t_{m,i}\, \va_m .
+    && \text{(the inner sum retains only } j = i \text{)}
     \qedhere
 \end{align}
 \end{proof}
@@ -696,20 +702,77 @@ so $\rank\big(\nabla_{\mW_\ell}\Lsig\big) \le M$.
 \end{lemma}
 
 \begin{proof}
-Write $\vg_i^{(\ell)} \coloneqq \partial\Lsig/\partial\vh_\ell^{(i)}$. In
-the linear stack, backpropagation telescopes through
-\eqref{eq:jacobian}: $\vg_i^{(\ell)} = \mW_{\ell+1}^\top \vg_i^{(\ell+1)}
-= \mJ_\ell^\top\, (\partial\Lsig/\partial\vz_i)$. Since each weight enters
-the forward pass once per sample, the gradient is the sum of per-sample
-outer products, and
+Write $\vg_i^{(\ell)} \coloneqq \partial\Lsig/\partial\vh_\ell^{(i)}$. We
+establish two identities.
+
+\emph{(i) $\vg_i^{(\ell)} = \mJ_\ell^\top\,(\partial\Lsig/\partial\vz_i)$,
+by downward induction on $\ell$.} First, one layer: by \eqref{eq:forward},
+$\vh_\ell^{(i)}$ affects $\Lsig$ only through
+$\vh_{\ell+1}^{(i)} = \mW_{\ell+1}\vh_\ell^{(i)}$, so for a perturbation
+$\vh_\ell^{(i)} \to \vh_\ell^{(i)} + \dd\vv$,
+\begin{equation}
+    \dd\Lsig
+    = \big\langle \vg_i^{(\ell+1)},\ \mW_{\ell+1}\,\dd\vv \big\rangle
+    = \big\langle \mW_{\ell+1}^\top \vg_i^{(\ell+1)},\ \dd\vv \big\rangle,
+    \qquad\text{hence}\qquad
+    \vg_i^{(\ell)} = \mW_{\ell+1}^\top \vg_i^{(\ell+1)} .
+\end{equation}
+The base case $\ell = L$ is $\mJ_L = \mI_d$ and $\vh_L^{(i)} = \vz_i$, for
+which the claim is the definition of $\partial\Lsig/\partial\vz_i$. For the
+inductive step, assume the claim at layer $\ell + 1$; then
+\begin{align}
+    \vg_i^{(\ell)}
+    &= \mW_{\ell+1}^\top\, \vg_i^{(\ell+1)}
+    && \text{(one layer, just shown)} \\
+    &= \mW_{\ell+1}^\top\, \mJ_{\ell+1}^\top\,
+       \frac{\partial\Lsig}{\partial\vz_i}
+    && \text{(inductive hypothesis)} \\
+    &= \big(\mJ_{\ell+1}\,\mW_{\ell+1}\big)^{\!\top}
+       \frac{\partial\Lsig}{\partial\vz_i}
+    && \text{(} (\mA\mB)^\top = \mB^\top\mA^\top \text{)} \\
+    &= \mJ_\ell^\top\, \frac{\partial\Lsig}{\partial\vz_i} .
+    && \text{(} \mJ_\ell = \mJ_{\ell+1}\mW_{\ell+1}\text{, by
+       \eqref{eq:jacobian})}
+\end{align}
+
+\emph{(ii) $\nabla_{\mW_\ell}\Lsig
+= \sum_{i} \vg_i^{(\ell)} (\vh_{\ell-1}^{(i)})^\top$.} By
+\eqref{eq:forward}, the inputs $\vh_{\ell-1}^{(i)}$ are functions of
+$\mW_1, \dots, \mW_{\ell-1}$ only, so $\mW_\ell$ appears in the forward
+computation exactly in the $B$ products
+$\vh_\ell^{(i)} = \mW_\ell\,\vh_{\ell-1}^{(i)}$. Perturbing
+$\mW_\ell \to \mW_\ell + \dd\mW$ with all other weights fixed changes each
+of these by $\dd\vh_\ell^{(i)} = \dd\mW\, \vh_{\ell-1}^{(i)}$, and
+therefore
+\begin{align}
+    \dd\Lsig
+    &= \sum_{i=1}^{B}
+       \big\langle \vg_i^{(\ell)},\ \dd\mW\, \vh_{\ell-1}^{(i)}
+       \big\rangle \\
+    &= \sum_{i=1}^{B}
+       \trace\!\Big( \vh_{\ell-1}^{(i)}\, \big(\vg_i^{(\ell)}\big)^{\!\top}
+       \dd\mW \Big)
+    && \text{(} \vg^\top \dd\mW\, \vh
+       = \trace(\vh\,\vg^\top \dd\mW) \text{)} \\
+    &= \Big\langle \sum_{i=1}^{B}
+       \vg_i^{(\ell)} \big(\vh_{\ell-1}^{(i)}\big)^{\!\top},\ \dd\mW
+       \Big\rangle_F ,
+    && \text{(} \langle\mA, \mB\rangle_F = \trace(\mA^\top\mB)
+       \text{)}
+\end{align}
+which identifies the gradient as
+$\nabla_{\mW_\ell}\Lsig = \sum_i \vg_i^{(\ell)}
+(\vh_{\ell-1}^{(i)})^\top$.
+
+Combining (i), (ii), and \cref{lem:slicedgrad},
 \begin{align}
     \nabla_{\mW_\ell} \Lsig
     &= \sum_{i=1}^{B} \vg_i^{(\ell)}\, \big(\vh_{\ell-1}^{(i)}\big)^\top
-    && \text{(outer-product skeleton)} \\
+    && \text{(identity (ii))} \\
     &= \sum_{i=1}^{B} \mJ_\ell^\top
        \Big(\frac{1}{M}\sum_{m} t_{m,i}\,\va_m\Big)
        \big(\vh_{\ell-1}^{(i)}\big)^\top
-    && \text{(\cref{lem:slicedgrad})} \\
+    && \text{(identity (i) and \cref{lem:slicedgrad})} \\
     &= \frac{1}{M}\sum_{m=1}^{M} \big(\mJ_\ell^\top\va_m\big)
        \Big(\sum_{i=1}^{B} t_{m,i}\, \vh_{\ell-1}^{(i)}\Big)^{\!\top}
     && \text{(exchange the two sums)} \\

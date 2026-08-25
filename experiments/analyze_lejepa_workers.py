@@ -73,6 +73,12 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("run_root", type=Path)
     parser.add_argument("--run-name-contains", default="workerbench")
+    parser.add_argument(
+        "--throughput-tolerance",
+        type=float,
+        default=0.02,
+        help="Prefer fewer workers when median throughput is within this fraction of best",
+    )
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
 
@@ -84,8 +90,25 @@ def main() -> None:
         if row is not None:
             runs.append(row)
     runs.sort(key=lambda row: row["workers"])
-    selected = max(runs, key=lambda row: row["median_steps_per_second"]) if runs else None
-    result = {"runs": runs, "selected": selected}
+    if runs:
+        best_throughput = max(row["median_steps_per_second"] for row in runs)
+        near_best = [
+            row
+            for row in runs
+            if row["median_steps_per_second"]
+            >= best_throughput * (1.0 - args.throughput_tolerance)
+        ]
+        selected = min(near_best, key=lambda row: row["workers"])
+    else:
+        selected = None
+    result = {
+        "runs": runs,
+        "selected": selected,
+        "selection_rule": (
+            "fewest workers within "
+            f"{100 * args.throughput_tolerance:.1f}% of best median throughput"
+        ),
+    }
     rendered = json.dumps(result, indent=2, sort_keys=True)
     print(rendered)
     if args.output:

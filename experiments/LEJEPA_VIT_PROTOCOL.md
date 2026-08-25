@@ -90,7 +90,11 @@ ImageFolder containing `train/` and `val/`.
 The launcher records GPU utilization every five seconds.  The `workers` mode
 changes only DataLoader worker/CPU counts (4, 8, and 16), not the model, views,
 loss, batch size, or optimizer.  Use its throughput and utilization measurements
-to choose `WORKERS` before launching `refine`.
+to choose `WORKERS` before launching `refine`.  The analyzer selects the fewest
+worker count within 2% of the best median throughput, avoiding a noisily faster
+but unnecessarily CPU-heavy setting.  `refine_after_workers.sbatch` can be
+submitted with an `afterok` dependency on all worker jobs to perform this
+selection and launch the focused grid without an interactive session.
 
 Each run saves a full-state `final.ckpt`, periodic step checkpoints, and
 `last.ckpt` for SLURM requeue.  To continue a stopped run, pass the absolute

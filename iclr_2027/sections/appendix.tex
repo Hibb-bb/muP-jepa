@@ -1226,3 +1226,280 @@ $\mP\va$. What step 2 accomplishes for the goal: every factor of
 \cref{cond:feature-learning} for the \sigreg{} update is equivalent to a
 statement about $\norm{\mP}_*$ alone. Step 3 determines the distribution
 of $\norm{\mP}_*$ under the healthy state.
+
+\subsection{Step 3: the spectral norm of the gap sketch --- the beta ensemble}
+\label{app:step3}
+
+Step 2 reduced the goal to $\norm{\mP}_*$ with
+$\mP = \tfrac1M\sum_m \beta_m \va_m\va_m^\top$. We first rewrite the
+coefficients as quadratic forms of the gap: since $\norm{\va_m}_2 = 1$,
+\begin{equation}
+\label{eq:beta-gap}
+    \beta_m
+    = 2\kappa\,(q_m - \sigma^2)
+    = 2\kappa\big(\va_m^\top \hSig\,\va_m
+      - \sigma^2\,\va_m^\top\va_m\big)
+    = 2\kappa\,\va_m^\top \mG\, \va_m ,
+\end{equation}
+by \eqref{eq:covariance}. Thus $\mP$ is determined by two random objects:
+the scalars $\beta_m$ (quadratic forms of $\mG$ in uniform directions) and
+the geometry of the directions $\{\va_m\}$. We treat them in turn, then
+assemble. Throughout this step, $\sigma$ and $\rho$ (hence $\kappa$) are
+$\Theta(1)$ constants.
+
+\paragraph{Part 1: the law of a single $\beta_m$.}
+We first derive the exact low-order moments of a uniform direction.
+
+\begin{fact}[Sphere moments]
+\label{fact:sphere}
+Let $\va \sim \Unif(\sphere^{d-1})$. Then
+\begin{equation}
+\label{eq:moments24}
+    \E{}{a_i a_j} = \frac{\delta_{ij}}{d},
+    \qquad
+    \E{}{a_i a_j a_k a_l}
+    = \frac{\delta_{ij}\delta_{kl} + \delta_{ik}\delta_{jl}
+            + \delta_{il}\delta_{jk}}{d(d+2)} .
+\end{equation}
+Consequently, for any symmetric $\mA \in \R^{d\times d}$,
+\begin{equation}
+\label{eq:quadmoments}
+    \E{}{\va^\top\mA\va} = \frac{\trace\mA}{d},
+    \qquad
+    \E{}{(\va^\top\mA\va)^2}
+    = \frac{(\trace\mA)^2 + 2\norm{\mA}_F^2}{d(d+2)} .
+\end{equation}
+\end{fact}
+
+\begin{proof}
+\emph{Second moments.} By sign symmetry ($a_i \mapsto -a_i$ leaves the
+uniform law invariant), $\E{}{a_i a_j} = 0$ for $i \neq j$; by
+exchangeability the diagonal values $\E{}{a_i^2}$ are equal, and they sum
+to $\E{}{\norm{\va}_2^2} = 1$, so each equals $1/d$.
+
+\emph{Fourth moments.} By sign symmetry, $\E{}{a_i a_j a_k a_l}$ vanishes
+unless the indices pair up, and by exchangeability it then depends only on
+the pairing pattern, so it has the isotropic form
+$c\,(\delta_{ij}\delta_{kl} + \delta_{ik}\delta_{jl}
++ \delta_{il}\delta_{jk})$ for a single constant $c$. To find $c$,
+contract with $\delta_{ij}\delta_{kl}$ (set $j = i$, $l = k$, sum):
+\begin{equation}
+    1 = \E{}{\norm{\va}_2^4}
+    = \sum_{i,k} \E{}{a_i^2 a_k^2}
+    = c \sum_{i,k}\big(1 + 2\,\delta_{ik}\big)
+    = c\,(d^2 + 2d),
+    \qquad\text{so}\qquad c = \frac{1}{d(d+2)} .
+\end{equation}
+\emph{Quadratic forms.} Contracting \eqref{eq:moments24} against
+$\mA_{ij}$ and $\mA_{ij}\mA_{kl}$:
+\begin{align}
+    \E{}{\va^\top\mA\va}
+    &= \sum_{ij}\mA_{ij}\,\E{}{a_i a_j}
+    = \frac1d \sum_i \mA_{ii} = \frac{\trace\mA}{d}, \\
+    \E{}{(\va^\top\mA\va)^2}
+    &= \sum_{ijkl} \mA_{ij}\mA_{kl}\,\E{}{a_i a_j a_k a_l}
+    = \frac{(\trace\mA)^2 + \norm{\mA}_F^2 + \norm{\mA}_F^2}{d(d+2)},
+\end{align}
+the three pairing patterns contributing $(\trace\mA)^2$,
+$\sum_{ij}\mA_{ij}^2$, and $\sum_{ij}\mA_{ij}\mA_{ji} = \norm{\mA}_F^2$
+(symmetry of $\mA$) respectively.
+\end{proof}
+
+\begin{lemma}[Moments of $\beta$]
+\label{lem:betalaw}
+Under the healthy state,
+\begin{equation}
+\label{eq:betamoments}
+    \E{}{\beta_m} = \frac{2\kappa}{d}\,\trace\mG \;\approx\; 0,
+    \qquad
+    s_\beta^2 \coloneqq \Var(\beta_m)
+    = \frac{8\kappa^2}{d(d+2)}\,\norm{\mG_\tf}_F^2
+    = \Theta\!\Big(\frac{\kappa^2\check g^2}{d}\Big).
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+The mean is \eqref{eq:quadmoments} applied to $\mA = \mG$, scaled by
+$2\kappa$; clause 1 gives $\trace\mG \approx 0$. For the variance,
+\begin{align}
+    \Var(\va^\top\mG\va)
+    &= \frac{(\trace\mG)^2 + 2\norm{\mG}_F^2}{d(d+2)}
+       - \frac{(\trace\mG)^2}{d^2}
+    && \text{(\eqref{eq:quadmoments}, both parts)} \\
+    &= \frac{2}{d(d+2)}\Big(\norm{\mG}_F^2
+       - \frac{(\trace\mG)^2}{d}\Big)
+    && \text{(collect the } (\trace\mG)^2 \text{ terms:}\
+       \tfrac{1}{d(d+2)} - \tfrac{1}{d^2}
+       = -\tfrac{2}{d^2(d+2)} \text{)} \\
+    &= \frac{2}{d(d+2)}\,\norm{\mG_\tf}_F^2 ,
+    && \text{(} \norm{\mG_\tf}_F^2 = \norm{\mG}_F^2
+       - (\trace\mG)^2/d \text{, expanding the square)}
+\end{align}
+and $\Var(\beta) = 4\kappa^2\Var(\va^\top\mG\va)$. Clause 3
+($\norm{\mG_\tf}_F = \check g\sqrt d$ with $\check g = \Theta(1)$) gives
+the stated order.
+\end{proof}
+
+For the \emph{shape} of the law we import one fact, flagged: writing
+$\va \overset{d}{=} \vg/\norm{\vg}_2$ for Gaussian $\vg$, the quadratic
+form $\va^\top\mG\va$ is a normalized weighted sum of independent
+$\chi^2_1$ variables with weights $\gamma_i$ (the eigenvalues of $\mG$);
+under clause 2 no weight exceeds an $O(1/d)$ fraction of the total
+variance, and the normalized law is Gaussian to depth $o(d^{1/4})$ with
+sub-exponential tails beyond (Lindeberg CLT plus Hanson--Wright; not
+derived here). This is the only use of clause 2 in this step, and it is
+what licenses the extreme-value computation below at depth
+$\sqrt{2\log M}$, hence the standing requirement $\log M \ll d$.
+
+\paragraph{Part 2: the geometry of the directions.}
+
+\begin{lemma}[Near-orthogonality]
+\label{lem:nearorth}
+Let $\mV = [\va_1, \dots, \va_M] \in \R^{d\times M}$. For $m \neq m'$,
+$\E{}{(\va_m^\top\va_{m'})^2} = 1/d$; and with high probability the Gram
+matrix satisfies $\mV^\top\mV = \mI_M + \mE_M$ with
+$\norm{\mE_M}_* = O(\sqrt{M/d})$ (imported operator bound, of the same
+Marchenko--Pastur family as \cref{lem:hfact}, regime (b)).
+\end{lemma}
+
+\begin{proof}[Proof of the moment identity]
+Condition on $\va_{m'}$ and apply \eqref{eq:quadmoments} to the rank-one
+matrix $\mA = \va_{m'}\va_{m'}^\top$:
+$\E{}{(\va_m^\top\va_{m'})^2 \mid \va_{m'}}
+= \trace(\va_{m'}\va_{m'}^\top)/d = 1/d$.
+\end{proof}
+
+\begin{lemma}[Spectrum transfer]
+\label{lem:spectransfer}
+With high probability, every nonzero eigenvalue of $\mP$ lies within
+$O(\sqrt{M/d})\cdot \max_m|\beta_m|/M$ of a point of
+$\{\beta_m/M\}_{m=1}^{M}$, and conversely; in particular
+\begin{equation}
+\label{eq:Pnorm-transfer}
+    \norm{\mP}_*
+    = \big(1 \pm O(\sqrt{M/d})\big)\, \frac{\max_m |\beta_m|}{M} .
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Write $\mB \coloneqq \diag(\beta_1, \dots, \beta_M)$, so
+$\mP = \tfrac1M \mV\mB\mV^\top$. Let
+$\tilde\mV \coloneqq \mV(\mV^\top\mV)^{-1/2}$, which satisfies
+$\tilde\mV^\top\tilde\mV = \mI_M$ (orthonormal columns), so the symmetric
+matrix $\tfrac1M\tilde\mV\mB\tilde\mV^\top$ has eigenvalues exactly
+$\{\beta_m/M\}$ together with $d - M$ zeros. It remains to bound the
+perturbation between the two. With $\mE_M$ as in \cref{lem:nearorth},
+\begin{equation}
+    \norm{\mV - \tilde\mV}_*
+    = \norm{\tilde\mV\big((\mV^\top\mV)^{1/2} - \mI_M\big)}_*
+    \le \norm{(\mI_M + \mE_M)^{1/2} - \mI_M}_*
+    = O(\norm{\mE_M}_*) = O(\sqrt{M/d}),
+\end{equation}
+using $\norm{\tilde\mV}_* = 1$ and, for the middle step, that the scalar
+map $x \mapsto \sqrt{1+x} - 1$ satisfies $|\sqrt{1+x} - 1| \le |x|$ for
+$|x| \le 1$, applied to the eigenvalues of $\mE_M$. Then, adding and
+subtracting one factor at a time,
+\begin{align}
+    \Big\| \frac{\mV\mB\mV^\top - \tilde\mV\mB\tilde\mV^\top}{M} \Big\|_*
+    &\le \frac{1}{M}\Big(
+       \norm{(\mV - \tilde\mV)\mB\mV^\top}_*
+       + \norm{\tilde\mV\mB(\mV - \tilde\mV)^\top}_* \Big) \\
+    &\le \frac{\norm{\mB}_*}{M}\,\norm{\mV - \tilde\mV}_*\,
+       \big(\norm{\mV}_* + \norm{\tilde\mV}_*\big)
+    = O\Big(\sqrt{M/d}\Big)\cdot\frac{\max_m|\beta_m|}{M},
+\end{align}
+using $\norm{\mB}_* = \max_m|\beta_m|$ and
+$\norm{\mV}_* \le 1 + O(\sqrt{M/d}) = O(1)$. Weyl's eigenvalue
+perturbation inequality (for symmetric matrices, each eigenvalue moves by
+at most the spectral norm of the perturbation) transfers the spectrum of
+$\tfrac1M\tilde\mV\mB\tilde\mV^\top$ to that of $\mP$ within this radius,
+which is \eqref{eq:Pnorm-transfer} at the top of the spectrum.
+\end{proof}
+
+\paragraph{Part 3: the maximum of the ensemble.}
+
+\begin{lemma}[Extreme value]
+\label{lem:evt}
+Let $\beta_1, \dots, \beta_M$ be i.i.d., centered, with scale $s_\beta$
+and Gaussian law to depth $\sqrt{2\log M}$ (Part 1; requires
+$\log M \ll d$). Then with probability $1 - o(1)$,
+\begin{equation}
+\label{eq:evt}
+    \max_{1 \le m \le M} |\beta_m|
+    = s_\beta\,\sqrt{2\log M}\;\big(1 + o(1)\big).
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+It suffices to treat the Gaussian case; the depth condition transfers the
+tails. Let $Q(t) \coloneqq \mathbb{P}(\beta_1 > t\,s_\beta)$, with the standard
+Gaussian tail bounds
+$\frac{t}{1+t^2}\,\frac{e^{-t^2/2}}{\sqrt{2\pi}} \le Q(t)
+\le \frac{e^{-t^2/2}}{t\sqrt{2\pi}}$. Fix $\varepsilon \in (0,1)$ and set
+$t_\pm = \sqrt{2(1\pm\varepsilon)\log M}$. Then
+\begin{align}
+    \mathbb{P}\Big(\max_m |\beta_m| > t_+ s_\beta\Big)
+    &\le 2M\,Q(t_+)
+    \le \frac{2M\, e^{-(1+\varepsilon)\log M}}{t_+\sqrt{2\pi}}
+    = \frac{2\,M^{-\varepsilon}}{t_+\sqrt{2\pi}} \longrightarrow 0,
+    && \text{(union bound; upper tail bound)} \\
+    \mathbb{P}\Big(\max_m |\beta_m| \le t_- s_\beta\Big)
+    &= \big(1 - 2Q(t_-)\big)^M
+    \le \exp\big(-2M\,Q(t_-)\big),
+    && \text{(independence; } 1 - x \le e^{-x}\text{)}
+\end{align}
+and $M\,Q(t_-) \ge M \cdot
+\frac{t_-}{1+t_-^2}\frac{e^{-(1-\varepsilon)\log M}}{\sqrt{2\pi}}
+= \frac{t_-}{1+t_-^2}\frac{M^{\varepsilon}}{\sqrt{2\pi}}
+\to \infty$, so the second probability also vanishes. Since
+$\varepsilon$ is arbitrary, \eqref{eq:evt} follows.
+\end{proof}
+
+\paragraph{Assembly.}
+
+\begin{proposition}[Spectral norm of $\mP$]
+\label{prop:Pnorm}
+Under the healthy state, for $\log M \ll d$ and $M \le c\,d$, with high
+probability over the fresh draw,
+\begin{equation}
+\label{eq:Pnorm-final}
+    \norm{\mP}_*
+    = \big(1 + o(1)\big)\,
+      \frac{s_\beta \sqrt{2\log M}}{M}
+    = \tilde\Theta\!\Big(\frac{\kappa\,\check g}{M\sqrt d}\Big),
+\end{equation}
+where $\tilde\Theta$ hides the single factor $\sqrt{\log M}$.
+\end{proposition}
+
+\begin{proof}
+Chain the three parts:
+\begin{align}
+    \norm{\mP}_*
+    &= \big(1 \pm O(\sqrt{M/d})\big)\,\frac{\max_m|\beta_m|}{M}
+    && \text{(\cref{lem:spectransfer})} \\
+    &= \big(1 \pm O(\sqrt{M/d})\big)\big(1 + o(1)\big)\,
+       \frac{s_\beta\sqrt{2\log M}}{M}
+    && \text{(\cref{lem:evt})} \\
+    &= \big(1 + o(1)\big)\,
+       \frac{\Theta(\kappa\check g/\sqrt d)\,\sqrt{2\log M}}{M},
+    && \text{(\cref{lem:betalaw}; } M \le c\,d \text{)}
+\end{align}
+which is \eqref{eq:Pnorm-final}.
+\end{proof}
+
+What step 3 accomplishes for the goal: combined with
+\cref{prop:reduction-app}, the \sigreg{} update's spectral norm is now
+fully priced,
+\begin{equation}
+\label{eq:force-assembled}
+    \norm{\DW_\ell^{\mathrm{SIG}}}_*
+    = \Theta\big(\etasig\,\sigma\sqrt{n/B}\big)\cdot
+      \tilde\Theta\!\Big(\frac{\kappa\check g}{M\sqrt d}\Big)
+    = \tilde\Theta\!\Big(
+        \frac{\etasig\,\kappa\,\check g\,\sqrt{n}}{M\sqrt{Bd}}\Big)
+\end{equation}
+(the $\Theta(1)$ constants $\sigma, \rho$ absorbed), recovering
+\eqref{eq:layerceil} upon dividing by $\norm{\mW_\ell}_* = \Theta(1)$.
+Every width- and hyperparameter-dependence of the force is now explicit;
+step 4 inverts this expression against the $\mu$P update budget to obtain
+the rule for $\lambda$.

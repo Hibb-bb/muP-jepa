@@ -929,3 +929,269 @@ $\mZ\,\mH_{\ell-1}^\top = \mJ_{\ell-1}\mH_{\ell-1}\mH_{\ell-1}^\top
 % to the spectrum of $\mP$.
 
 
+
+\subsection{Step 2: plugging in the classic scalings --- the reduction}
+\label{app:step2}
+
+Step 1 ended with the factored update \eqref{eq:sandwich},
+$\DW_\ell^{\mathrm{SIG}} = -\tfrac{2\etasig}{B}\, \mJ_\ell^\top (\mP\mZ)
+\mH_{\ell-1}^\top$. This step prices the three outer factors under the
+classic spectral scalings and the healthy state, and derives
+\cref{prop:reduction}: at every hidden layer,
+$\norm{\DW_\ell^{\mathrm{SIG}}}_* = \Theta\big(\etasig\sigma\sqrt{n/B}\big)
+\cdot \norm{\mP}_*$, two-sidedly. Throughout, hidden widths are equal,
+$n_\ell = n$ for $1 \le \ell \le L-1$, and the depth $L$ is fixed.
+
+We first record one linear-algebra fact used repeatedly.
+
+\begin{fact}[Spectral norm and singular values]
+\label{fact:rayleigh}
+For any matrix $\mA \in \R^{p \times q}$:
+$\norm{\mA}_*^2 = \lambda_{\max}(\mA\mA^\top) =
+\lambda_{\max}(\mA^\top\mA)$, and $\norm{\mA^\top}_* = \norm{\mA}_*$.
+More generally, the singular values of $\mA$ are
+$\sigma_i(\mA) = \lambda_i(\mA\mA^\top)^{1/2}$.
+\end{fact}
+
+\begin{proof}
+By \cref{def:specnorm},
+\begin{equation}
+    \norm{\mA}_*^2
+    = \max_{\vv \neq \vzero} \frac{\norm{\mA\vv}_2^2}{\norm{\vv}_2^2}
+    = \max_{\vv \neq \vzero}
+      \frac{\vv^\top (\mA^\top\mA)\, \vv}{\vv^\top\vv}
+    = \lambda_{\max}(\mA^\top\mA),
+\end{equation}
+the last equality being the variational characterization of the largest
+eigenvalue of the symmetric matrix $\mA^\top\mA$. Since $\mA^\top\mA$ and
+$\mA\mA^\top$ have the same nonzero eigenvalues ($\mA^\top\mA\,\vv =
+\lambda\vv$ with $\lambda \neq 0$ implies $\mA\mA^\top(\mA\vv) =
+\lambda(\mA\vv)$ with $\mA\vv \neq \vzero$), the two maxima agree, and
+applying the identity to $\mA^\top$ gives $\norm{\mA^\top}_* =
+\norm{\mA}_*$.
+\end{proof}
+
+\paragraph{Standing assumptions for step 2.}
+Each item is labeled by its source.
+\begin{enumerate}[(A1)]
+    \item \emph{Classic scalings (imported: \cref{cond:feature-learning}
+    with calibrated head, \cref{par:final}(i)--(ii)):}
+    $\norm{\mW_k}_* = \Theta(\sqrt{n_k/n_{k-1}})$ for $k < L$, and
+    $\norm{\mW_L}_* = \Theta(\sigma)$.
+    \item \emph{Conditioned Jacobian (imported: \cref{lem:outer}(iii)):}
+    all $d$ singular values of $\mJ_\ell$ are $\Theta(1)$, i.e.\
+    $\sigma_{\min}(\mJ_\ell) = \Theta(1)$ as well as
+    $\norm{\mJ_\ell}_* = \Theta(1)$.
+    \item \emph{Healthy state, clause 2 (\cref{ass:trace-match}):}
+    $c\sigma^2 \mI_d \preceq \hSig \preceq C\sigma^2\mI_d$.
+    \item \emph{Generic batch (imported: \cref{lem:outer}(i)):} the
+    features satisfy \cref{des:feature-learning},
+    $\norm{\vh_{\ell-1}^{(i)}}_2 = \Theta(\sqrt n)$, with pairwise
+    normalized coherence
+    $|\langle \vh_{\ell-1}^{(i)}, \vh_{\ell-1}^{(j)}\rangle| \,/\,
+    \big(\norm{\vh_{\ell-1}^{(i)}}_2 \norm{\vh_{\ell-1}^{(j)}}_2\big)
+    = O(1/\sqrt n)$ for $i \neq j$, and $B \le c_0 n$ for a small
+    constant $c_0$.
+\end{enumerate}
+
+The three factor bounds now follow, each two-sided.
+
+\begin{lemma}[Embedding factor]
+\label{lem:zfact}
+Under (A3), every singular value of $\mZ$ lies in
+$[\sqrt{cB}\,\sigma,\ \sqrt{CB}\,\sigma]$; in particular
+$\norm{\mZ}_* = \Theta(\sigma\sqrt B)$ and
+$\sigma_{\min}(\mZ) = \Theta(\sigma\sqrt B)$.
+\end{lemma}
+
+\begin{proof}
+By \cref{fact:rayleigh} and \eqref{eq:covariance},
+\begin{equation}
+    \sigma_i(\mZ)^2
+    = \lambda_i\big(\mZ\mZ^\top\big)
+    = \lambda_i\big(B\,\hSig\big)
+    = B\,\lambda_i(\hSig)
+    \;\in\; B\,[c\sigma^2,\ C\sigma^2],
+\end{equation}
+where the inclusion is (A3) read eigenvalue-wise (the Loewner bounds
+$c\sigma^2\mI \preceq \hSig \preceq C\sigma^2\mI$ are equivalent to
+$\lambda_i(\hSig) \in [c\sigma^2, C\sigma^2]$ for every $i$). Taking
+square roots gives the claim.
+\end{proof}
+
+\begin{lemma}[Input factor]
+\label{lem:hfact}
+Under (A4), every singular value of $\mH_{\ell-1}$ is $\Theta(\sqrt n)$;
+in particular $\norm{\mH_{\ell-1}}_* = \Theta(\sqrt n)$ and, since
+$B \le c_0 n$, $\mH_{\ell-1}$ has full column rank with
+$\sigma_{\min}(\mH_{\ell-1}) = \Theta(\sqrt n)$.
+\end{lemma}
+
+\begin{proof}
+Write the Gram matrix entrywise, using (A4):
+\begin{equation}
+    \big(\mH_{\ell-1}^\top \mH_{\ell-1}\big)_{ii}
+    = \norm{\vh_{\ell-1}^{(i)}}_2^2 = \Theta(n),
+    \qquad
+    \big|\big(\mH_{\ell-1}^\top \mH_{\ell-1}\big)_{ij}\big|
+    \le O\Big(\frac{1}{\sqrt n}\Big)\cdot
+        \Theta(\sqrt n)\cdot\Theta(\sqrt n)
+    = O(\sqrt n)
+    \quad (i \neq j),
+\end{equation}
+the off-diagonal bound being the coherence times the two norms, so
+$\mH_{\ell-1}^\top\mH_{\ell-1} = \Theta(n)\,\mI_B + \mE$ with
+$\max_{ij}|\mE_{ij}| = O(\sqrt n)$. Two regimes:
+\begin{enumerate}[(a)]
+    \item If $B = o(\sqrt n)$, Gershgorin's theorem applies directly:
+    every eigenvalue of the Gram lies within
+    $\sum_{j \neq i}|\mE_{ij}| \le (B-1)\cdot O(\sqrt n)
+    = o(\sqrt n)\cdot O(\sqrt n) = o(n)$
+    of its diagonal entry $\Theta(n)$, hence all eigenvalues are
+    $\Theta(n)$.
+    \item For the full range $B \le c_0 n$, Gershgorin is insufficient;
+    the Marchenko--Pastur-type operator bound
+    $\norm{\mE}_* = O(\sqrt{nB})$ of \cref{lem:outer}(i) gives
+    eigenvalues $\Theta(n) \pm O(\sqrt{nB}) = \Theta(n)(1 \pm
+    O(\sqrt{c_0}))$, which remain $\Theta(n)$ for $c_0$ small. We import
+    this strengthening rather than derive it here.
+\end{enumerate}
+In both regimes every eigenvalue of $\mH_{\ell-1}^\top\mH_{\ell-1}$ is
+$\Theta(n)$, and \cref{fact:rayleigh} converts this to singular values
+$\Theta(\sqrt n)$.
+\end{proof}
+
+\begin{lemma}[Jacobian factor]
+\label{lem:jfact}
+Under (A1)--(A2), $\norm{\mJ_\ell^\top}_* = \norm{\mJ_\ell}_* = \Theta(1)$
+and $\norm{\mJ_\ell^\top \vu}_2 \ge \Theta(1)\cdot\norm{\vu}_2$ for every
+$\vu \in \R^d$.
+\end{lemma}
+
+\begin{proof}
+For the upper bound, apply submultiplicativity (\cref{app:notation}) to the
+definition \eqref{eq:jacobian} and then (A1):
+\begin{align}
+    \norm{\mJ_\ell}_*
+    &\le \norm{\mW_L}_* \prod_{k=\ell+1}^{L-1} \norm{\mW_k}_*
+    && \text{(submultiplicativity, } L - \ell - 1 \text{ times)} \\
+    &= \Theta(\sigma)\, \prod_{k=\ell+1}^{L-1}
+       \Theta\big(\sqrt{n_k/n_{k-1}}\big)
+    && \text{(A1)} \\
+    &= \Theta(\sigma)\,\Theta\!\left(
+       \sqrt{\frac{n_{\ell+1}}{n_\ell}\cdot
+             \frac{n_{\ell+2}}{n_{\ell+1}}\cdots
+             \frac{n_{L-1}}{n_{L-2}}}\right)
+    = \Theta(\sigma)\,\Theta\big(\sqrt{n_{L-1}/n_\ell}\big)
+    && \text{(adjacent factors cancel)} \\
+    &= \Theta(\sigma) = \Theta(1),
+    && \text{(equal hidden widths; } \sigma = \Theta(1)\text{)}
+\end{align}
+with the $\Theta$-constants compounding as $C^{L-\ell} = \Theta(1)$ at
+fixed depth. For the lower bound, (A2) states
+$\sigma_{\min}(\mJ_\ell) = \Theta(1)$; since $\mJ_\ell^\top$ and
+$\mJ_\ell$ share singular values (\cref{fact:rayleigh}), for every
+$\vu \in \R^d$, $\norm{\mJ_\ell^\top\vu}_2 \ge \sigma_{\min}(\mJ_\ell)\,
+\norm{\vu}_2 = \Theta(1)\,\norm{\vu}_2$.
+\end{proof}
+
+\begin{proposition}[Reduction, formal version of \cref{prop:reduction}]
+\label{prop:reduction-app}
+Under (A1)--(A4), for every hidden layer $2 \le \ell \le L$,
+\begin{equation}
+\label{eq:reduction-app}
+    \norm{\DW_\ell^{\mathrm{SIG}}}_*
+    = \Theta\big(\etasig\, \sigma\, \sqrt{n/B}\big)\cdot \norm{\mP}_* .
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+\emph{Upper bound.} Apply submultiplicativity to \eqref{eq:sandwich} and
+insert the three factor bounds:
+\begin{align}
+    \norm{\DW_\ell^{\mathrm{SIG}}}_*
+    &\le \frac{2\etasig}{B}\,
+        \norm{\mJ_\ell^\top}_*\, \norm{\mP}_*\, \norm{\mZ}_*\,
+        \norm{\mH_{\ell-1}^\top}_*
+    && \text{(submultiplicativity)} \\
+    &= \frac{2\etasig}{B}\cdot\Theta(1)\cdot\norm{\mP}_*
+       \cdot\Theta(\sigma\sqrt B)\cdot\Theta(\sqrt n)
+    && \text{(\cref{lem:jfact,lem:zfact,lem:hfact})} \\
+    &= \Theta\big(\etasig\,\sigma\sqrt{n/B}\big)\,\norm{\mP}_* .
+    && \text{(} \tfrac{1}{B}\cdot\sqrt B\cdot\sqrt n
+       = \sqrt{n/B} \text{)}
+\end{align}
+
+\emph{Lower bound (pre-image construction).} Fix any unit vector
+$\va \in \R^d$; we construct an input direction $\vv$ whose image under
+the chain is $\mJ_\ell^\top\mP\va$. Since $\mZ\mZ^\top = B\hSig$ is
+invertible by (A3), set
+\begin{equation}
+    \vy \coloneqq \mZ^\top\big(\mZ\mZ^\top\big)^{-1}\va,
+    \qquad\text{so}\qquad
+    \mZ\vy = \mZ\mZ^\top(\mZ\mZ^\top)^{-1}\va = \va,
+\end{equation}
+with norm controlled by
+\begin{equation}
+    \norm{\vy}_2^2
+    = \va^\top(\mZ\mZ^\top)^{-1}\mZ\,\mZ^\top(\mZ\mZ^\top)^{-1}\va
+    = \va^\top(\mZ\mZ^\top)^{-1}\va
+    \le \frac{1}{\lambda_{\min}(\mZ\mZ^\top)}
+    = \frac{1}{\sigma_{\min}(\mZ)^2}
+    = O\Big(\frac{1}{\sigma^2 B}\Big),
+\end{equation}
+using \cref{lem:zfact} in the last step. Likewise
+$\mH_{\ell-1}^\top\mH_{\ell-1}$ is invertible by \cref{lem:hfact}
+($B \le c_0 n$); set
+\begin{equation}
+    \vv \coloneqq \mH_{\ell-1}\big(\mH_{\ell-1}^\top\mH_{\ell-1}\big)^{-1}\vy,
+    \qquad\text{so}\qquad
+    \mH_{\ell-1}^\top\vv = \vy,
+    \qquad
+    \norm{\vv}_2 \le \frac{\norm{\vy}_2}{\sigma_{\min}(\mH_{\ell-1})}
+    = O\Big(\frac{1}{\sigma\sqrt{B}\,\sqrt n}\Big),
+\end{equation}
+by the same computation with $\mH_{\ell-1}$ in place of $\mZ^\top$.
+Evaluating \eqref{eq:sandwich} on $\vv$ and substituting the two
+identities in turn,
+\begin{equation}
+    \DW_\ell^{\mathrm{SIG}}\,\vv
+    = -\frac{2\etasig}{B}\, \mJ_\ell^\top \mP\, \mZ\,
+      \big(\mH_{\ell-1}^\top \vv\big)
+    = -\frac{2\etasig}{B}\, \mJ_\ell^\top \mP\, \mZ\vy
+    = -\frac{2\etasig}{B}\, \mJ_\ell^\top \mP\,\va .
+\end{equation}
+Therefore, by \cref{def:specnorm} and \cref{lem:jfact},
+\begin{align}
+    \norm{\DW_\ell^{\mathrm{SIG}}}_*
+    \;\ge\; \frac{\norm{\DW_\ell^{\mathrm{SIG}}\vv}_2}{\norm{\vv}_2}
+    &\ge \frac{2\etasig}{B}\cdot
+       \frac{\Theta(1)\,\norm{\mP\va}_2}
+            {O\big(1/(\sigma\sqrt{B}\sqrt{n})\big)}
+    && \text{(\cref{lem:jfact} lower bound; norm of } \vv \text{)} \\
+    &= \Theta\big(\etasig\,\sigma\sqrt{n/B}\big)\,
+       \norm{\mP\va}_2 .
+    && \text{(} \tfrac{1}{B}\cdot\sigma\sqrt{B}\sqrt{n}
+       = \sigma\sqrt{n/B} \text{)}
+\end{align}
+This holds for every unit $\va$; taking the supremum over $\va$ and using
+$\sup_{\norm{\va}=1}\norm{\mP\va}_2 = \norm{\mP}_*$
+(\cref{def:specnorm}) gives the matching lower bound.
+\end{proof}
+
+Two remarks. First, the input layer $\ell = 1$ is excluded because its
+input factor is the data matrix, whose column norms scale with the fixed
+data dimension $n_0$ rather than the width $n$; running the same upper
+bound with $\norm{\mH_0}_* = \Theta(\sqrt{n_0})$ shows the input layer's
+force carries no $\sqrt n$ factor and is therefore
+$\Theta(\sqrt{n_0/n})$-suppressed relative to \eqref{eq:reduction-app}.
+Second, note where each assumption is spent: (A3) buys the invertibility
+of $\mZ\mZ^\top$ and both bounds on the embedding factor --- under
+collapse, $\lambda_{\min}(\mZ\mZ^\top) \to 0$, the pre-image $\vy$ blows
+up, and the lower bound genuinely fails; (A4) plays the same role for
+$\mH_{\ell-1}$; (A2) prevents $\mJ_\ell^\top$ from annihilating
+$\mP\va$. What step 2 accomplishes for the goal: every factor of
+\eqref{eq:sandwich} except $\mP$ is now priced, two-sidedly, so
+\cref{cond:feature-learning} for the \sigreg{} update is equivalent to a
+statement about $\norm{\mP}_*$ alone. Step 3 determines the distribution
+of $\norm{\mP}_*$ under the healthy state.

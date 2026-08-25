@@ -78,6 +78,7 @@ separately as a stress test.
 ```bash
 bash experiments/slurm/launch_reference.sh smoke
 bash experiments/slurm/launch_reference.sh workers
+python experiments/analyze_lejepa_workers.py /scratch/$USER/lejepa-official-runs
 bash experiments/slurm/launch_reference.sh refine
 bash experiments/slurm/launch_reference.sh sweep
 python experiments/select_lejepa_lambda.py /scratch/$USER/lejepa-official-runs

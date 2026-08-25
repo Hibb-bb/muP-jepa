@@ -2,8 +2,9 @@
 """Select lambda_ref from completed LeJEPA reference runs.
 
 Selection follows the manuscript protocol: choose the smallest paper-lambda
-whose final effective rank is in [d/3, d/2], whose last two measurements agree,
-and whose covariance trace has not collapsed or exploded.
+whose final effective rank is in [d/3, d/2], whose final measurements agree,
+whose learning rate is still active, and whose covariance trace has not
+collapsed or exploded.
 """
 
 from __future__ import annotations

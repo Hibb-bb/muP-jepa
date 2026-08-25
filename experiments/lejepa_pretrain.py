@@ -15,6 +15,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import os
 import time
 from collections import defaultdict
 from functools import partial
@@ -591,6 +592,8 @@ def main(args: argparse.Namespace) -> None:
         "resolved_schedule_steps": schedule_steps,
         "resolved_stop_steps": args.max_steps if args.max_steps > 0 else full_steps,
         "resolved_warmup_steps": warmup_steps,
+        "slurm_cpus_per_task": int(os.environ.get("SLURM_CPUS_PER_TASK", 0)),
+        "slurm_job_id": os.environ.get("SLURM_JOB_ID", ""),
         "stable_pretraining_commit": STABLE_PRETRAINING_COMMIT,
         "lejepa_commit": LEJEPA_COMMIT,
     }

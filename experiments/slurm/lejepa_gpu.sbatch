@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #SBATCH --account=p32626
-#SBATCH --partition=gengpu-long
+#SBATCH --partition=gengpu
 #SBATCH --gres=gpu:h100:1
 #SBATCH --cpus-per-task=8
 #SBATCH --mem=48G

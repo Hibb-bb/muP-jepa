@@ -545,19 +545,20 @@ B_{\mathrm{ref}})$:
     steps --- an unequilibrated sweep measures the \emph{speed} of the
     $\lambda$-dynamics, not their equilibrium, and overstates the
     $\lambda$ needed.
-    \item Select the \emph{smallest} $\lambda$ whose equilibrium
-    $\reff(\hSig)/d$ lies in $[1/3, 1/2]$ at the learning rates of
-    interest, with margin measured where it is spent: in a width ladder,
-    choose $\lambda_{\mathrm{ref}}$ so that the transferred value
-    \eqref{eq:masterrule} at the \emph{largest planned width} still clears
-    the range --- the equilibrium map from step 1 makes this checkable ---
-    and prefer an anchor on the flat part of that map over its steep flank.
-    Discard diverged runs and runs with $\reff(\hSig) = O(1)$ (degenerate
-    encoders, which trivially minimize $\Lpred$).
-    \item Fix $\lambda_{\mathrm{ref}}$ to that value. The master rule
-    \eqref{eq:masterrule} propagates it to every $(n, d, B)$;
-    re-measuring $\reff(\hSig)$ on the target run repeats the hypothesis
-    check of \cref{lem:refftest} where it matters.
+    \item Call $\lambda$ \emph{admissible} if its equilibrium satisfies
+    $\reff(\hSig)/d \ge 1/3$ (the healthy range; in equilibrated training
+    runs the ratio stays below $1/2$ on its own, so only the lower edge
+    binds). Tuning is locating the \emph{floor}: the smallest admissible
+    $\lambda$ at the reference point. Discard diverged runs and runs with
+    $\reff(\hSig) = O(1)$ (degenerate encoders, which trivially minimize
+    $\Lpred$).
+    \item Set $\lambda_{\mathrm{ref}}$ to any value whose \emph{transferred}
+    $\lambda$ \eqref{eq:masterrule} remains admissible at every planned
+    width --- the equilibrium map from step 1 makes this checkable --- and
+    prefer the smallest such value, since the prediction-loss cost is
+    monotone in $\lambda$. The master rule propagates it; re-measuring
+    $\reff(\hSig)$ on the target run repeats the admissibility check of
+    \cref{lem:refftest} where it matters.
 \end{enumerate}
 Two failure signatures and their meaning: if the equilibrium $\reff(\hSig)$
 increases ever more slowly in $\lambda$ and levels off \emph{below} the

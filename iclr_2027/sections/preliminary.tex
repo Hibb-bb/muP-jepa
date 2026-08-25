@@ -17,7 +17,8 @@ symmetric positive semidefinite matrix $\mA$,
 \]
 are its \emph{effective rank} (participation ratio) and \emph{stable rank},
 and $\mS_{\tf} \coloneqq \mS - \tfrac{\trace \mS}{d}\,\mI$ is the
-\emph{traceless} (shape) part of $\mS$. Big-$O$ notation ($O, \Omega,
+\emph{traceless} (shape) part of $\mS$. \hongyu{not important but any reason why traceless part is denoted as tf?}
+Big-$O$ notation ($O, \Omega,
 \Theta$) refers to scaling with the layer widths: $\Theta(\cdot)$ hides
 constants independent of the widths $n_\ell$, the embedding dimension $d$,
 the batch size $B$, and the number of sketch directions $M$, and
@@ -85,7 +86,8 @@ where the factorization motivates it (current choice), or move it here.}
 
 Here we introduce the maximal update parameterization ($\mu$P).
 On a high-level, $\mu$P parametrizes neural networks so that feature learning is ensured throughout training.
-We start with the definition of feature learning.
+We start with the definition of feature learning, and show the condition to preserve it (\cref{cond:feature-learning}).
+The main goal of this work is deriving theoretical guarantees and practical guidelines to preserve \cref{cond:feature-learning} under various SSL frameworks.
 \begin{tcolorbox}[colback=white, colframe=black, boxrule=1pt, arc=0pt]
 %   \begin{desired}[Feature learning] \label{des:scaling} Let $\vh_\ell(\vx) \in\R^{\width_\ell}$ denote the features of input $\vx$ at layer $\ell$ of a neural network, and let $\Delta \vh_\ell(\vx)\in\R^{\width_\ell}$ denote their change after a gradient step. We desire that:
 %     \begin{align*}

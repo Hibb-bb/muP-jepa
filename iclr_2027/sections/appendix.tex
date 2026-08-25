@@ -717,7 +717,10 @@ $\vh_\ell^{(i)} \to \vh_\ell^{(i)} + \dd\vv$,
     \qquad\text{hence}\qquad
     \vg_i^{(\ell)} = \mW_{\ell+1}^\top \vg_i^{(\ell+1)} .
 \end{equation}
-The base case $\ell = L$ is $\mJ_L = \mI_d$ and $\vh_L^{(i)} = \vz_i$, for
+For $\ell = L$, $\mJ_L = \mI_d$ and $\vh_L^{(i)} = \vz_i$
+
+
+for
 which the claim is the definition of $\partial\Lsig/\partial\vz_i$. For the
 inductive step, assume the claim at layer $\ell + 1$; then
 \begin{align}
@@ -783,9 +786,9 @@ Combining (i), (ii), and \cref{lem:slicedgrad},
 \end{align}
 \end{proof}
 
-Up to this point everything is exact for an arbitrary differentiable
-statistic. The state now enters through the sensitivities $t_{m,i}$, and one
-assumption linearizes them.
+% Up to this point everything is exact for an arbitrary differentiable
+% statistic. The state now enters through the sensitivities $t_{m,i}$, and one
+% assumption linearizes them.
 
 \begin{assumption}[Variance channel]
 \label{ass:varchannel}

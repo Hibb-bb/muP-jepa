@@ -2,8 +2,8 @@
 #SBATCH --account=p32626
 #SBATCH --partition=gengpu-long
 #SBATCH --gres=gpu:h100:1
-#SBATCH --cpus-per-task=4
-#SBATCH --mem=32G
+#SBATCH --cpus-per-task=8
+#SBATCH --mem=48G
 #SBATCH --time=01:00:00
 #SBATCH --job-name=lejepa
 #SBATCH --output=/projects/p32626/muP-jepa/experiments/logs/%x-%j.out
@@ -33,9 +33,37 @@ export HF_HOME=${HF_HOME:-/scratch/${USER}/huggingface}
 export HF_DATASETS_CACHE=${HF_DATASETS_CACHE:-${HF_HOME}/datasets}
 export WANDB_DIR=${WANDB_DIR:-/scratch/${USER}/wandb}
 export TORCH_HOME=${TORCH_HOME:-/scratch/${USER}/torch}
-export OMP_NUM_THREADS=${SLURM_CPUS_PER_TASK:-4}
+export OMP_NUM_THREADS=${OMP_NUM_THREADS:-1}
+export MKL_NUM_THREADS=${MKL_NUM_THREADS:-1}
 
 mkdir -p "${HF_DATASETS_CACHE}" "${WANDB_DIR}" "${TORCH_HOME}"
 cd "${REPO_ROOT}"
+
+output_dir=""
+args=("$@")
+for ((index = 0; index < ${#args[@]}; index++)); do
+    if [[ "${args[index]}" == "--output-dir" && $((index + 1)) -lt ${#args[@]} ]]; then
+        output_dir=${args[index + 1]}
+        break
+    fi
+done
+
+monitor_pid=""
+stop_gpu_monitor() {
+    if [[ -n "${monitor_pid}" ]]; then
+        kill "${monitor_pid}" 2>/dev/null || true
+        wait "${monitor_pid}" 2>/dev/null || true
+    fi
+}
+trap stop_gpu_monitor EXIT
+
+if [[ -n "${output_dir}" ]] && command -v nvidia-smi >/dev/null 2>&1; then
+    mkdir -p "${output_dir}"
+    nvidia-smi \
+        --query-gpu=timestamp,index,name,utilization.gpu,utilization.memory,memory.used,power.draw,temperature.gpu \
+        --format=csv \
+        --loop=5 >"${output_dir}/gpu-utilization.csv" 2>&1 &
+    monitor_pid=$!
+fi
 
 srun "${PYTHON}" experiments/lejepa_pretrain.py "$@"

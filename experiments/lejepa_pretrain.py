@@ -15,6 +15,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import time
 from collections import defaultdict
 from functools import partial
 from pathlib import Path
@@ -159,21 +160,27 @@ def make_data(args: argparse.Namespace) -> tuple[spt.data.DataModule, int]:
         )
         n_classes = len(raw_train.classes)
 
+    loader_kwargs: dict[str, Any] = {
+        "num_workers": args.workers,
+        "persistent_workers": args.workers > 0,
+        "pin_memory": args.pin_memory,
+    }
+    if args.workers > 0:
+        loader_kwargs["prefetch_factor"] = args.prefetch_factor
+
     data = spt.data.DataModule(
         train=torch.utils.data.DataLoader(
             train_dataset,
             batch_size=args.batch_size,
-            num_workers=args.workers,
             drop_last=True,
-            persistent_workers=args.workers > 0,
             shuffle=True,
+            **loader_kwargs,
         ),
         val=torch.utils.data.DataLoader(
             val_dataset,
             batch_size=args.eval_batch_size,
-            num_workers=args.workers,
-            persistent_workers=args.workers > 0,
             shuffle=False,
+            **loader_kwargs,
         ),
     )
     return data, n_classes
@@ -316,9 +323,9 @@ def lejepa_forward(self: spt.Module, batch: dict, stage: str) -> dict[str, Any]:
             if key.startswith("global") or key.startswith("local")
         )
 
-        if getattr(self.model, "_needs_trace_calibration", False):
+        if not bool(self.model.trace_calibrated.item()):
             trace_before, scale = trace_calibrate(self.model, global_views)
-            self.model._needs_trace_calibration = False
+            self.model.trace_calibrated.fill_(True)
             self.log("init/trace_before", trace_before, on_step=True)
             self.log("init/head_scale", scale, on_step=True)
 
@@ -359,7 +366,7 @@ def lejepa_forward(self: spt.Module, batch: dict, stage: str) -> dict[str, Any]:
 
 
 class EffectiveRank(Callback):
-    """Log covariance trace and the manuscript's participation-ratio rank."""
+    """Log the held-out covariance spectrum used by the health criterion."""
 
     def __init__(self, max_samples: int, projection_dim: int):
         super().__init__()
@@ -404,16 +411,104 @@ class EffectiveRank(Callback):
             return
         centered = values - values.mean(0, keepdim=True)
         covariance = centered.T @ centered / centered.shape[0]
+        eigenvalues = torch.linalg.eigvalsh(covariance)
         trace = torch.trace(covariance)
         frobenius_sq = covariance.square().sum()
         r_eff = trace.square() / frobenius_sq.clamp_min(1e-30)
+        mean_norm = values.mean(0).norm()
         pl_module.log("repr/trace", trace, rank_zero_only=True)
         pl_module.log("repr/r_eff", r_eff, rank_zero_only=True)
+        pl_module.log("repr/eig_min", eigenvalues[0], rank_zero_only=True)
+        pl_module.log("repr/eig_max", eigenvalues[-1], rank_zero_only=True)
+        pl_module.log(
+            "repr/eig_max_to_mean",
+            eigenvalues[-1] / (trace / self.projection_dim).clamp_min(1e-30),
+            rank_zero_only=True,
+        )
+        pl_module.log(
+            "repr/eig_min_to_mean",
+            eigenvalues[0] / (trace / self.projection_dim).clamp_min(1e-30),
+            rank_zero_only=True,
+        )
+        pl_module.log("repr/mean_norm", mean_norm, rank_zero_only=True)
         pl_module.log(
             "repr/r_eff_fraction",
             r_eff / self.projection_dim,
             rank_zero_only=True,
         )
+
+
+class TrainingThroughput(Callback):
+    """Log end-to-end train throughput, including data loading and transforms."""
+
+    def __init__(self, batch_size: int, views: int, log_every: int):
+        super().__init__()
+        self.batch_size = batch_size
+        self.views = views
+        self.log_every = max(log_every, 1)
+        self._last_batch_end: float | None = None
+        self._elapsed = 0.0
+        self._intervals = 0
+
+    def _reset_window(self) -> None:
+        self._last_batch_end = None
+        self._elapsed = 0.0
+        self._intervals = 0
+
+    def on_train_start(self, trainer, pl_module) -> None:
+        self._reset_window()
+
+    def on_validation_start(self, trainer, pl_module) -> None:
+        # Do not charge validation time to training throughput.
+        self._reset_window()
+
+    def on_validation_end(self, trainer, pl_module) -> None:
+        self._reset_window()
+
+    def on_train_batch_end(
+        self,
+        trainer,
+        pl_module,
+        outputs,
+        batch,
+        batch_idx,
+    ) -> None:
+        now = time.perf_counter()
+        if self._last_batch_end is not None:
+            self._elapsed += now - self._last_batch_end
+            self._intervals += 1
+        self._last_batch_end = now
+        if self._intervals < self.log_every or self._elapsed <= 0:
+            return
+        steps_per_second = self._intervals / self._elapsed
+        pl_module.log(
+            "perf/train_steps_per_second", steps_per_second, on_step=True
+        )
+        pl_module.log(
+            "perf/train_examples_per_second",
+            steps_per_second * self.batch_size,
+            on_step=True,
+        )
+        pl_module.log(
+            "perf/train_views_per_second",
+            steps_per_second * self.batch_size * self.views,
+            on_step=True,
+        )
+        self._elapsed = 0.0
+        self._intervals = 0
+
+
+class FinalCheckpoint(Callback):
+    """Always write an exact full-state checkpoint when fitting finishes."""
+
+    def __init__(self, checkpoint_callback: ModelCheckpoint):
+        super().__init__()
+        self.checkpoint_callback = checkpoint_callback
+
+    def on_train_end(self, trainer, pl_module) -> None:
+        checkpoint_dir = Path(self.checkpoint_callback.dirpath)
+        checkpoint_dir.mkdir(parents=True, exist_ok=True)
+        trainer.save_checkpoint(checkpoint_dir / "final.ckpt", weights_only=False)
 
 
 def make_projector(model: LeJEPA, projection_dim: int) -> nn.Module:
@@ -449,19 +544,58 @@ def make_loggers(args: argparse.Namespace):
     return loggers
 
 
+def resolve_training_steps(
+    args: argparse.Namespace, steps_per_epoch: int
+) -> tuple[int, int, int]:
+    """Return (full horizon, scheduler horizon, warmup) in optimizer steps."""
+    full_steps = steps_per_epoch * args.epochs
+    schedule_steps = args.schedule_steps if args.schedule_steps > 0 else full_steps
+    stop_steps = args.max_steps if args.max_steps > 0 else full_steps
+    if schedule_steps < stop_steps:
+        raise ValueError(
+            f"schedule_steps ({schedule_steps}) must be >= the training stop "
+            f"step ({stop_steps}); otherwise cosine is exhausted before training ends"
+        )
+    if args.warmup_steps is None:
+        warmup_steps = steps_per_epoch * args.warmup_epochs
+    else:
+        warmup_steps = args.warmup_steps
+    if warmup_steps < 0:
+        raise ValueError("warmup_steps must be non-negative")
+    if warmup_steps >= schedule_steps:
+        raise ValueError(
+            f"warmup_steps ({warmup_steps}) must be smaller than schedule_steps "
+            f"({schedule_steps})"
+        )
+    return full_steps, schedule_steps, warmup_steps
+
+
 def main(args: argparse.Namespace) -> None:
     pl.seed_everything(args.seed, workers=True)
     output = Path(args.output_dir)
     output.mkdir(parents=True, exist_ok=True)
-    spt.set(cache_dir=str(output / "spt-cache"))
+    # Our explicit checkpoint callback writes last.ckpt at a step interval, so
+    # the Manager's second epoch-only requeue callback would only duplicate it.
+    spt.set(
+        cache_dir=str(output / "spt-cache"),
+        requeue_checkpoint=False,
+    )
+
+    data, n_classes = make_data(args)
+    full_steps, schedule_steps, warmup_steps = resolve_training_steps(
+        args, len(data.train)
+    )
     config = {
         **vars(args),
+        "resolved_full_steps": full_steps,
+        "resolved_schedule_steps": schedule_steps,
+        "resolved_stop_steps": args.max_steps if args.max_steps > 0 else full_steps,
+        "resolved_warmup_steps": warmup_steps,
         "stable_pretraining_commit": STABLE_PRETRAINING_COMMIT,
         "lejepa_commit": LEJEPA_COMMIT,
     }
     (output / "config.json").write_text(json.dumps(config, indent=2, sort_keys=True))
 
-    data, n_classes = make_data(args)
     model = LeJEPA(
         encoder_name=args.model,
         lamb=args.lamb,
@@ -476,7 +610,12 @@ def main(args: argparse.Namespace) -> None:
         EppsPulley(t_max=args.t_max, n_points=args.n_points),
         num_slices=args.m_slices,
     )
-    model._needs_trace_calibration = args.parametrization == "mup"
+    # A buffer survives both explicit resume and SLURM requeue. A plain Python
+    # flag would reset to False/True on process restart and recalibrate the head.
+    model.register_buffer(
+        "trace_calibrated",
+        torch.tensor(args.parametrization != "mup", dtype=torch.bool),
+    )
 
     lr_multipliers: dict[int, float] = {}
     if args.parametrization == "mup":
@@ -495,19 +634,28 @@ def main(args: argparse.Namespace) -> None:
             "betas": (0.9, 0.999),
         }
 
-    full_steps = len(data.train) * args.epochs
-    total_steps = min(full_steps, args.max_steps) if args.max_steps > 0 else full_steps
-    warmup_steps = min(len(data.train) * args.warmup_epochs, total_steps)
     module = spt.Module(
         model=model,
         forward=lejepa_forward,
         optim={
             "optimizer": optimizer,
-            "scheduler": scheduler_factory(total_steps, warmup_steps, 1e-3),
+            "scheduler": scheduler_factory(
+                schedule_steps, warmup_steps, args.final_lr_ratio
+            ),
             "interval": "step",
         },
     )
 
+    checkpoint_callback = ModelCheckpoint(
+        dirpath=output / "checkpoints",
+        filename="lejepa-{epoch:03d}-{step}",
+        save_last=True,
+        save_top_k=-1,
+        every_n_train_steps=args.checkpoint_every_steps,
+        every_n_epochs=None,
+        save_on_train_epoch_end=False,
+        save_on_exception=True,
+    )
     callbacks = [
         spt.callbacks.OnlineProbe(
             module,
@@ -525,14 +673,14 @@ def main(args: argparse.Namespace) -> None:
             optimizer={"type": "AdamW", "lr": 0.03, "weight_decay": 1e-6},
         ),
         EffectiveRank(args.stats_samples, args.proj_dim),
-        LearningRateMonitor(logging_interval="step"),
-        ModelCheckpoint(
-            dirpath=output / "checkpoints",
-            filename="lejepa-{epoch:03d}-{step}",
-            save_last=True,
-            every_n_epochs=args.checkpoint_every,
-            save_top_k=-1,
+        TrainingThroughput(
+            args.batch_size,
+            args.global_views + args.local_views,
+            args.throughput_log_every,
         ),
+        LearningRateMonitor(logging_interval="step"),
+        checkpoint_callback,
+        FinalCheckpoint(checkpoint_callback),
     ]
 
     trainer = pl.Trainer(
@@ -547,11 +695,21 @@ def main(args: argparse.Namespace) -> None:
         default_root_dir=args.output_dir,
         log_every_n_steps=args.log_every,
         check_val_every_n_epoch=args.eval_every,
+        limit_val_batches=(
+            args.limit_val_batches if args.limit_val_batches > 0 else 1.0
+        ),
         val_check_interval=(
             args.val_check_interval if args.val_check_interval > 0 else 1.0
         ),
     )
-    spt.Manager(trainer=trainer, module=module, data=data)()
+    resume_from = str(Path(args.resume_from).resolve()) if args.resume_from else None
+    spt.Manager(
+        trainer=trainer,
+        module=module,
+        data=data,
+        ckpt_path=resume_from,
+        weights_only=False,
+    )()
 
 
 def parse_args() -> argparse.Namespace:
@@ -566,6 +724,11 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--data-root", required=True)
     parser.add_argument("--output-dir", required=True)
     parser.add_argument("--run-name", default="")
+    parser.add_argument(
+        "--resume-from",
+        default="",
+        help="Absolute full-state checkpoint path; max-steps remains the total stop step",
+    )
     parser.add_argument("--seed", type=int, default=0)
 
     parser.add_argument("--model", default="vit_tiny_patch16_224")
@@ -585,16 +748,42 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--max-steps", type=int, default=0)
     parser.add_argument("--batch-size", type=int, default=128)
     parser.add_argument("--eval-batch-size", type=int, default=256)
-    parser.add_argument("--workers", type=int, default=4)
+    parser.add_argument("--workers", type=int, default=8)
+    parser.add_argument("--prefetch-factor", type=int, default=2)
+    parser.add_argument(
+        "--pin-memory",
+        action=argparse.BooleanOptionalAction,
+        default=True,
+    )
     parser.add_argument("--learning-rate", type=float, default=5e-4)
     parser.add_argument("--weight-decay", type=float, default=5e-2)
-    parser.add_argument("--warmup-epochs", type=int, default=10)
+    parser.add_argument("--warmup-epochs", type=int, default=1)
+    parser.add_argument(
+        "--warmup-steps",
+        type=int,
+        default=None,
+        help="Exact warmup length; overrides warmup-epochs when provided",
+    )
+    parser.add_argument(
+        "--schedule-steps",
+        type=int,
+        default=0,
+        help="Cosine horizon; 0 uses epochs * steps/epoch even when max-steps stops early",
+    )
+    parser.add_argument("--final-lr-ratio", type=float, default=1e-3)
 
     parser.add_argument("--stats-samples", type=int, default=4096)
     parser.add_argument("--log-every", type=int, default=25)
+    parser.add_argument("--throughput-log-every", type=int, default=25)
     parser.add_argument("--eval-every", type=int, default=1)
     parser.add_argument("--val-check-interval", type=int, default=0)
-    parser.add_argument("--checkpoint-every", type=int, default=10)
+    parser.add_argument(
+        "--limit-val-batches",
+        type=int,
+        default=0,
+        help="0 evaluates the full validation set; calibration uses a fixed subset",
+    )
+    parser.add_argument("--checkpoint-every-steps", type=int, default=500)
     parser.add_argument("--wandb-project", default="LeJEPA-GOAT")
     parser.add_argument("--wandb-entity", default="")
     parser.add_argument(

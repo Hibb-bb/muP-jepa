@@ -11,6 +11,7 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import math
 from pathlib import Path
 from typing import Any
 
@@ -34,7 +35,23 @@ def metric_series(rows: list[dict[str, Any]], name: str) -> list[tuple[int, floa
     return values
 
 
-def summarize(run_dir: Path, tolerance: float) -> dict[str, Any] | None:
+def schedule_multiplier(config: dict[str, Any], step: int) -> float:
+    warmup = int(config.get("resolved_warmup_steps", 0))
+    horizon = int(config.get("resolved_schedule_steps", config.get("max_steps", 0)))
+    final_ratio = float(config.get("final_lr_ratio", 1e-3))
+    if warmup > 0 and step < warmup:
+        return 0.01 + 0.99 * (step + 1) / warmup
+    progress = (step - warmup) / max(horizon - warmup, 1)
+    progress = min(max(progress, 0.0), 1.0)
+    cosine = 0.5 * (1.0 + math.cos(math.pi * progress))
+    return final_ratio + (1.0 - final_ratio) * cosine
+
+
+def summarize(
+    run_dir: Path,
+    tolerance: float,
+    equilibrium_points: int,
+) -> dict[str, Any] | None:
     config_path = run_dir / "config.json"
     metric_paths = list(run_dir.rglob("metrics.csv"))
     if not config_path.is_file() or not metric_paths:
@@ -49,16 +66,22 @@ def summarize(run_dir: Path, tolerance: float) -> dict[str, Any] | None:
     d = int(config["proj_dim"])
     step, r_eff = ranks[-1]
     trace = traces[-1][1]
-    relative_change = (
-        abs(r_eff - ranks[-2][1]) / max(abs(r_eff), 1e-12)
-        if len(ranks) >= 2
-        else float("inf")
-    )
+    tail = ranks[-equilibrium_points:]
+    relative_changes = [
+        abs(current[1] - previous[1]) / max(abs(current[1]), 1e-12)
+        for previous, current in zip(tail, tail[1:])
+    ]
+    relative_change = max(relative_changes, default=float("inf"))
     in_rank_band = d / 3 <= r_eff <= d / 2
     # r_eff is scale-free. This loose guard catches near-zero and exploding
     # covariances without replacing the rank-based selection rule.
     trace_healthy = 0.5 * d <= trace <= 2.0 * d
-    equilibrated = relative_change <= tolerance
+    equilibrated = len(tail) >= equilibrium_points and relative_change <= tolerance
+    lr_fraction = schedule_multiplier(config, step)
+    # A decayed-to-zero LR can freeze a transient rank and mimic equilibrium.
+    learning_active = lr_fraction >= 0.25
+    eig_min = metric_series(rows, "repr/eig_min")
+    eig_max = metric_series(rows, "repr/eig_max")
     return {
         "run_dir": str(run_dir),
         "lambda": float(config["lamb"]),
@@ -68,11 +91,16 @@ def summarize(run_dir: Path, tolerance: float) -> dict[str, Any] | None:
         "r_eff": r_eff,
         "r_eff_fraction": r_eff / d,
         "trace": trace,
+        "eig_min": eig_min[-1][1] if eig_min else None,
+        "eig_max": eig_max[-1][1] if eig_max else None,
         "relative_rank_change": relative_change,
+        "equilibrium_points": len(tail),
+        "lr_fraction_at_final_rank": lr_fraction,
+        "learning_active": learning_active,
         "in_rank_band": in_rank_band,
         "trace_healthy": trace_healthy,
         "equilibrated": equilibrated,
-        "eligible": in_rank_band and trace_healthy and equilibrated,
+        "eligible": in_rank_band and trace_healthy and equilibrated and learning_active,
     }
 
 
@@ -80,6 +108,10 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("run_root", type=Path)
     parser.add_argument("--equilibrium-tolerance", type=float, default=0.05)
+    parser.add_argument("--equilibrium-points", type=int, default=3)
+    parser.add_argument("--m-slices", type=int)
+    parser.add_argument("--learning-rate", type=float)
+    parser.add_argument("--run-name-contains", default="")
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
 
@@ -87,8 +119,23 @@ def main() -> None:
         row
         for path in sorted(args.run_root.iterdir())
         if path.is_dir()
-        for row in [summarize(path, args.equilibrium_tolerance)]
+        for row in [
+            summarize(path, args.equilibrium_tolerance, args.equilibrium_points)
+        ]
         if row is not None
+        and (args.m_slices is None or row["M"] == args.m_slices)
+        and (
+            args.learning_rate is None
+            or math.isclose(
+                float(load_json(path / "config.json")["learning_rate"]),
+                args.learning_rate,
+            )
+        )
+        and (
+            not args.run_name_contains
+            or args.run_name_contains
+            in str(load_json(path / "config.json").get("run_name", ""))
+        )
     ]
     rows.sort(key=lambda row: row["lambda"])
     eligible = [row for row in rows if row["eligible"]]

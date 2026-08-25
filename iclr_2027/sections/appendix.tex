@@ -628,9 +628,8 @@ and we write
     \qquad
     \vs_m \coloneqq \mZ^\top \va_m \in \R^B,
 \end{equation}
-for the statistic's per-sample sensitivities and the vector of projections.
-Two identities we will use repeatedly: the projected variance is a quadratic
-form and equals the empirical second moment of the projections,
+for the statistic's per-sample sensitivities $t_m$ and the vector of projections $s_m$.
+Below we introduce the two identities we will use repeatedly:
 \begin{equation}
 \label{eq:qm-identity}
     q_m \coloneqq \va_m^\top \hSig\, \va_m
@@ -647,8 +646,8 @@ using \eqref{eq:covariance}; and, from the forward recursion and
 \end{equation}
 
 \paragraph{Differential convention.}
-All gradient computations below use the following first-order facts, stated
-once. For a differentiable $F: \R^k \to \R$ and a point $\vu$, the
+All gradient computations below use the following first-order facts. 
+For a differentiable map $F: \R^k \to \R$ and a point $\vu$, the
 gradient $\nabla F(\vu)$ is the vector characterized by the expansion
 \begin{equation}
 \label{eq:grad-def}
@@ -679,16 +678,14 @@ If $\langle \va, \dd\vv\rangle + o(\norm{\dd\vv}_2)
 $\dd\vv$, then $\va = \vb$; the same holds for matrix arguments with
 $\langle\cdot,\cdot\rangle_F$.
 \end{fact}
-
 \begin{proof}
 Set $\dd\vv = t(\va - \vb)$ with $t > 0$. Subtracting the two expansions
 gives $t\,\norm{\va - \vb}_2^2 = o(t)$; dividing by $t$ and letting
 $t \to 0$ yields $\norm{\va - \vb}_2 = 0$.
 \end{proof}
-
-Consequently, to compute a gradient it suffices to expand $F$ to first
-order in an arbitrary perturbation and read off the vector (or matrix)
-paired with it: by \cref{fact:unique}, that object is the gradient.
+% Consequently, to compute a gradient it suffices to expand $F$ to first
+% order in an arbitrary perturbation and read off the vector (or matrix)
+% paired with it: by \cref{fact:unique}, that object is the gradient.
 
 We briefly summarize the idea of the derivation. It has three moves. First,
 $\Lsig$ depends on $\vz_i$ only through the $M$ scalars $s_{m,i}$, so the
@@ -760,8 +757,8 @@ quantity downstream of $\vh_\ell^{(i)}$ moves exactly linearly, since by
     = \mW_{\ell+1}\vh_\ell^{(i)} + \mW_{\ell+1}\,\dd\vv ;
 \end{equation}
 let $\dd\vw \coloneqq \mW_{\ell+1}\,\dd\vv$ denote this induced
-perturbation of $\vh_{\ell+1}^{(i)}$ (exact --- the layer is linear, so no
-higher-order term appears). Instantiating \eqref{eq:grad-def} for $\Lsig$
+perturbation of $\vh_{\ell+1}^{(i)}$ (since we focus on linear MLP, so the relationship is exact here). 
+Instantiating \eqref{eq:grad-def} for $\Lsig$
 as a function of $\vh_{\ell+1}^{(i)}$, at the perturbation $\dd\vw$,
 \begin{align}
     \dd\Lsig
@@ -907,14 +904,13 @@ the sketch directions into $\mP$,
     &= \frac{2}{B}\; \mJ_\ell^\top
        \Big(\frac{1}{M}\sum_{m=1}^{M} \beta_m\, \va_m\va_m^\top\Big)
        \mZ\, \mH_{\ell-1}^\top
-    && \text{(collect; } (\mH\mZ^\top\va)^\top = \va^\top \mZ\mH^\top
+    && ( (\mH\mZ^\top\va)^\top = \va^\top \mZ\mH^\top
        \text{)} \\
     &= \frac{2}{B}\; \mJ_\ell^\top\, \mP\, \mZ\, \mH_{\ell-1}^\top,
     && \text{(definition of } \mP \text{ in \eqref{eq:sandwich})}
 \end{align}
 and the SGD update $\DW_\ell^{\mathrm{SIG}} = -\etasig\,
-\nabla_{\mW_\ell}\Lsig$ (recall $\etasig = \eta\lambda$ absorbs the loss
-weight) is exactly the factored form \eqref{eq:sandwich} of the main text.
+\nabla_{\mW_\ell}\Lsig$ is the factored form \eqref{eq:sandwich} of the main text.
 For the equivalent sandwiched form, use \eqref{eq:z-factor} twice:
 $\mZ\,\mH_{\ell-1}^\top = \mJ_{\ell-1}\mH_{\ell-1}\mH_{\ell-1}^\top
 = \mJ_\ell \mW_\ell\, \mLambda_{\ell-1}$, so
@@ -925,9 +921,11 @@ $\mZ\,\mH_{\ell-1}^\top = \mJ_{\ell-1}\mH_{\ell-1}\mH_{\ell-1}^\top
       \big(\mJ_\ell^\top \mP\, \mJ_\ell\big)\, \mW_\ell\, \mLambda_{\ell-1}.
 \end{equation}
 
-What step 1 accomplishes for the goal: the width enters the decomposition
-through exactly one factor ($\mH_{\ell-1}$, and $\mW_\ell\mLambda_{\ell-1}$
-in the sandwiched form), while the state and the sketch randomness enter
-through exactly one factor, the $d \times d$ matrix $\mP$. Step 2 prices
-the width-carrying factors with the supervised scalings, reducing the goal
-to the spectrum of $\mP$.
+% What step 1 accomplishes for the goal: the width enters the decomposition
+% through exactly one factor ($\mH_{\ell-1}$, and $\mW_\ell\mLambda_{\ell-1}$
+% in the sandwiched form), while the state and the sketch randomness enter
+% through exactly one factor, the $d \times d$ matrix $\mP$. Step 2 prices
+% the width-carrying factors with the supervised scalings, reducing the goal
+% to the spectrum of $\mP$.
+
+

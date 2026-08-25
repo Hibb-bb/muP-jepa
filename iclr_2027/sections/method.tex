@@ -79,7 +79,13 @@ The one-step \sigreg{} update then takes a factored form at \emph{every} layer:
     \in \R^{d \times d},
 \end{equation}
 equivalently $\DW_\ell^{\mathrm{SIG}} = -(2\etasig/B)\, \mJ_\ell^\top \mP \mJ_\ell\, \mW_\ell\, \mLambda_{\ell-1}$ with the input second moment $\mLambda_{\ell-1} \coloneqq \mH_{\ell-1}\mH_{\ell-1}^\top$. 
+
+
 \paragraph{Why the supervised condition does not directly apply.}
+\dennis{Here I want to talk about what will happen if we plug classic muP here.
+I feel like we do not need to talk about supervised gradient.
+We will just observe that classic muP fail to define P is enough.
+}
 Contrast \eqref{eq:sandwich} with the supervised case, where the
 per-example gradient is a rank-one outer product,
 \begin{equation}
@@ -124,7 +130,7 @@ The one quantity standard $\mu$P cannot size is $\norm{\mP}_*$; the
 entire \sigreg{}-specific analysis is the pricing of this single factor.
 
 \paragraph{The healthy state.}
-$\mathrm{spec}(\mP)$ --- and the two state-dependent outer factors of
+$\mathrm{spec}(\mP)$ (\hongyu{this means spectrum norm $\|\cdot\|_*$?})--- and the two state-dependent outer factors of
 \eqref{eq:sandwich} --- depend on training only through $\hSig$. We now
 name the state in which all of them are pinned; it is the state that
 training actually occupies, and in which all statements below hold.
@@ -145,6 +151,7 @@ eigenvalue of $\hSig$ is $\Theta(\sigma^2)$ --- a two-sided bound on the
 \emph{ends} of the spectrum, not equality with $\sigma^2 \mI_d$.
 \end{definition}
 
+\hongyu{The intuition link to SIGReg, natural consequence of isotropic gaussian.}
 
 The three clauses say, respectively: the single radial degree of freedom (the
 total scale $\trace\hSig$) has already equilibrated to the target; no
@@ -211,6 +218,9 @@ directions, so a priori only the inequality survives --- a norm condition
 might overstate what the update actually does to the features. The following
 proposition rules this out.
 Under the healthy state, the following two-sided control holds.
+
+
+\hongyu{This = LeJEPA tight bound result. Importantly, alpha depends on $1/\sqrt{n}$ because B dependendence on $n$.}
 
 \begin{proposition}[Norm control is faithful]
 \label{prop:faithful}

@@ -1,10 +1,9 @@
 #!/usr/bin/env bash
-# Launch LeJEPA smoke tests, worker benchmarks, or lambda calibration sweeps.
+# Launch LeJEPA smoke tests, worker benchmarks, or the paper-loss lambda sweep.
 #
 # Usage:
 #   bash experiments/slurm/launch_reference.sh smoke
 #   bash experiments/slurm/launch_reference.sh workers
-#   bash experiments/slurm/launch_reference.sh refine
 #   bash experiments/slurm/launch_reference.sh sweep
 #
 # Important environment overrides:
@@ -25,17 +24,13 @@
 set -euo pipefail
 
 REPO_ROOT=${REPO_ROOT:-/projects/p32626/muP-jepa}
+SBATCH=${SBATCH:-/usr/bin/sbatch}
 MODE=${1:-smoke}
 DATASET=${DATASET:-imagenette}
 DATA_ROOT=${DATA_ROOT:-/scratch/${USER}/lejepa-official-data}
 MODEL=${MODEL:-vit_tiny_patch16_224}
 PARAMETRIZATION=${PARAMETRIZATION:-mup}
-if [[ -z "${M_SLICES+x}" ]]; then
-    case "${MODE}" in
-        workers|refine) M_SLICES=512 ;;
-        *) M_SLICES=1024 ;;
-    esac
-fi
+M_SLICES=${M_SLICES:-512}
 BATCH_SIZE=${BATCH_SIZE:-128}
 EVAL_BATCH_SIZE=${EVAL_BATCH_SIZE:-256}
 LEARNING_RATE=${LEARNING_RATE:-4e-4}
@@ -53,10 +48,15 @@ RUN_ROOT=${RUN_ROOT:-/scratch/${USER}/lejepa-official-runs}
 RUN_TAG=${RUN_TAG:-$(date -u +%Y%m%dT%H%M%SZ)}
 SBATCH_SCRIPT="${REPO_ROOT}/experiments/slurm/lejepa_gpu.sbatch"
 
+if [[ ! -x "${SBATCH}" ]]; then
+    echo "sbatch executable not found: ${SBATCH}" >&2
+    exit 1
+fi
+
 if [[ -z "${TIME_LIMIT:-}" ]]; then
     case "${MODE}" in
         smoke|workers) TIME_LIMIT=01:00:00 ;;
-        refine) TIME_LIMIT=08:00:00 ;;
+        sweep) TIME_LIMIT=08:00:00 ;;
         *) TIME_LIMIT=04:00:00 ;;
     esac
 fi
@@ -68,7 +68,7 @@ if [[ -z "${VAL_CHECK_INTERVAL:-}" ]]; then
 fi
 if [[ -z "${LIMIT_VAL_BATCHES:-}" ]]; then
     case "${MODE}" in
-        refine) LIMIT_VAL_BATCHES=16 ;;
+        sweep) LIMIT_VAL_BATCHES=16 ;;
         *) LIMIT_VAL_BATCHES=0 ;;
     esac
 fi
@@ -93,7 +93,7 @@ submit_one() {
     if [[ -n "${RESUME_FROM:-}" ]]; then
         resume_arg=(--resume-from "${RESUME_FROM}")
     fi
-    job_id=$(sbatch \
+    job_id=$("${SBATCH}" \
         --parsable \
         --partition="${PARTITION}" \
         --gres="gpu:${GPU_TYPE}:1" \
@@ -143,23 +143,17 @@ case "${MODE}" in
     workers)
         steps=${MAX_STEPS:-300}
         for worker_count in 4 8 16; do
-            submit_one 0.015 "${steps}" "${DATASET}-workerbench" "${worker_count}"
-        done
-        ;;
-    refine)
-        steps=${MAX_STEPS:-5000}
-        for paper_lambda in 0.0125 0.015 0.0175; do
-            submit_one "${paper_lambda}" "${steps}" "${DATASET}-refine" "${WORKERS}"
+            submit_one 0.05 "${steps}" "${DATASET}-workerbench" "${worker_count}"
         done
         ;;
     sweep)
-        steps=${MAX_STEPS:-2000}
-        for paper_lambda in 0.005 0.01 0.02 0.04 0.08 0.16; do
-            submit_one "${paper_lambda}" "${steps}" "${DATASET}-reference" "${WORKERS}"
+        steps=${MAX_STEPS:-5000}
+        for paper_lambda in 0.005 0.01 0.02 0.05 0.10 0.15 0.20 0.40; do
+            submit_one "${paper_lambda}" "${steps}" "${DATASET}-paper-sweep" "${WORKERS}"
         done
         ;;
     *)
-        echo "Unknown mode '${MODE}'. Use smoke, workers, refine, or sweep." >&2
+        echo "Unknown mode '${MODE}'. Use smoke, workers, or sweep." >&2
         exit 2
         ;;
 esac

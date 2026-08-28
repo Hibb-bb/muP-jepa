@@ -6,8 +6,11 @@ The LeJEPA model/training framework comes from:
 * stable-pretraining @ 9aa93f8b6153eebb73f57d4853ccf8a13d848310
 * lejepa            @ c293d291ca87cd4fddee9d3fffe4e914c7272052
 
-This file only adds the experiment-specific muP adapter, trace/effective-rank
-diagnostics, CLI configuration, and local ImageFolder support.
+Stable Pretraining supplies the training framework and model backbone.  The
+local ``PaperLeJEPA`` subclass restores the per-view convex loss printed in the
+LeJEPA paper and MINIMAL.md.  This file also adds the experiment-specific muP
+adapter, trace/effective-rank diagnostics, CLI configuration, and local
+ImageFolder support.
 """
 
 from __future__ import annotations
@@ -37,11 +40,36 @@ from lejepa.multivariate import SlicingUnivariateTest
 from lejepa.univariate import EppsPulley
 from stable_pretraining.backbone import MLP
 from stable_pretraining.data import transforms
-from stable_pretraining.methods.lejepa import LeJEPA, LeJEPAOutput
+from stable_pretraining.methods.lejepa import LeJEPA as StableLeJEPA
+from stable_pretraining.methods.lejepa import LeJEPAOutput
 
 
 STABLE_PRETRAINING_COMMIT = "9aa93f8b6153eebb73f57d4853ccf8a13d848310"
 LEJEPA_COMMIT = "c293d291ca87cd4fddee9d3fffe4e914c7272052"
+
+
+class PaperLeJEPA(StableLeJEPA):
+    """LeJEPA with the paper/MINIMAL per-view convex objective."""
+
+    @staticmethod
+    def _compute_loss(
+        all_projected: torch.Tensor,
+        n_global: int,
+        sigreg: SlicingUnivariateTest,
+        lamb: float,
+    ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+        if not 0.0 <= lamb <= 1.0:
+            raise ValueError(f"paper lambda must lie in [0, 1], got {lamb}")
+
+        centers = all_projected[:n_global].mean(0)
+        inv_loss = (centers.unsqueeze(0) - all_projected).square().mean()
+
+        # SlicingUnivariateTest accepts (*, B, D).  Keeping the view dimension
+        # makes EppsPulley form one empirical characteristic function per view;
+        # its mean reduction then averages over both views and random slices.
+        sigreg_loss = sigreg(all_projected)
+        loss = (1.0 - lamb) * inv_loss + lamb * sigreg_loss
+        return loss, inv_loss, sigreg_loss
 
 
 # ---------------------------------------------------------------------------
@@ -199,7 +227,7 @@ def fan_in_out(module: nn.Module) -> tuple[int, int]:
     raise TypeError(type(module).__name__)
 
 
-def apply_mup(model: LeJEPA, reference_width: int) -> dict[int, float]:
+def apply_mup(model: StableLeJEPA, reference_width: int) -> dict[int, float]:
     """Apply the draft's muP init/attention rules to official model modules."""
     lr_multipliers: dict[int, float] = {}
     with torch.no_grad():
@@ -231,7 +259,7 @@ def apply_mup(model: LeJEPA, reference_width: int) -> dict[int, float]:
 
 
 def optimizer_factory(
-    model: LeJEPA,
+    model: StableLeJEPA,
     lr_multipliers: dict[int, float],
     base_lr: float,
     weight_decay: float,
@@ -284,7 +312,9 @@ def last_linear(module: nn.Module) -> nn.Linear:
 
 
 @torch.no_grad()
-def trace_calibrate(model: LeJEPA, global_views: list[torch.Tensor]) -> tuple[float, float]:
+def trace_calibrate(
+    model: StableLeJEPA, global_views: list[torch.Tensor]
+) -> tuple[float, float]:
     features = model.backbone(torch.cat(global_views))
     projection = model.projector(features).float()
     local_sum = projection.sum(0)
@@ -512,7 +542,7 @@ class FinalCheckpoint(Callback):
         trainer.save_checkpoint(checkpoint_dir / "final.ckpt", weights_only=False)
 
 
-def make_projector(model: LeJEPA, projection_dim: int) -> nn.Module:
+def make_projector(model: StableLeJEPA, projection_dim: int) -> nn.Module:
     """Official default projector with a configurable final dimension."""
     return nn.Sequential(
         nn.Linear(model.embed_dim, 512, bias=True),
@@ -588,6 +618,7 @@ def main(args: argparse.Namespace) -> None:
     )
     config = {
         **vars(args),
+        "loss_convention": "paper_per_view_convex",
         "resolved_full_steps": full_steps,
         "resolved_schedule_steps": schedule_steps,
         "resolved_stop_steps": args.max_steps if args.max_steps > 0 else full_steps,
@@ -600,7 +631,7 @@ def main(args: argparse.Namespace) -> None:
     }
     (output / "config.json").write_text(json.dumps(config, indent=2, sort_keys=True))
 
-    model = LeJEPA(
+    model = PaperLeJEPA(
         encoder_name=args.model,
         lamb=args.lamb,
         n_slices=args.m_slices,
@@ -742,7 +773,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--drop-path-rate", type=float, default=0.1)
 
     parser.add_argument("--lamb", type=float, default=0.05)
-    parser.add_argument("--m-slices", type=int, default=1024)
+    parser.add_argument("--m-slices", type=int, default=512)
     parser.add_argument("--n-points", type=int, default=17)
     parser.add_argument("--t-max", type=float, default=5.0)
     parser.add_argument("--global-views", type=int, default=2)

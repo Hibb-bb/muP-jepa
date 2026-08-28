@@ -4,7 +4,7 @@
 Selection follows the manuscript protocol: choose the smallest paper-lambda
 whose final effective rank is in [d/3, d/2], whose final measurements agree,
 whose learning rate is still active, and whose covariance trace has not
-collapsed or exploded.
+collapsed or exploded. Incomplete runs are reported but never selected.
 """
 
 from __future__ import annotations
@@ -66,6 +66,13 @@ def summarize(
         return None
     d = int(config["proj_dim"])
     step, r_eff = ranks[-1]
+    expected_steps = int(
+        config.get("resolved_stop_steps", config.get("max_steps", 0))
+    )
+    completed_steps = expected_steps > 0 and step >= expected_steps - 1
+    final_checkpoints = sorted(run_dir.rglob("final.ckpt"))
+    final_checkpoint = str(final_checkpoints[-1]) if final_checkpoints else None
+    completed = completed_steps and final_checkpoint is not None
     trace = traces[-1][1]
     tail = ranks[-equilibrium_points:]
     relative_changes = [
@@ -85,10 +92,17 @@ def summarize(
     eig_max = metric_series(rows, "repr/eig_max")
     return {
         "run_dir": str(run_dir),
+        "run_name": str(config.get("run_name", run_dir.name)),
+        "loss_convention": str(config.get("loss_convention", "")),
+        "experiment_git_commit": str(config.get("experiment_git_commit", "")),
         "lambda": float(config["lamb"]),
         "M": int(config["m_slices"]),
         "d": d,
         "step": step,
+        "expected_steps": expected_steps,
+        "completed_steps": completed_steps,
+        "final_checkpoint": final_checkpoint,
+        "completed": completed,
         "r_eff": r_eff,
         "r_eff_fraction": r_eff / d,
         "trace": trace,
@@ -101,7 +115,13 @@ def summarize(
         "in_rank_band": in_rank_band,
         "trace_healthy": trace_healthy,
         "equilibrated": equilibrated,
-        "eligible": in_rank_band and trace_healthy and equilibrated and learning_active,
+        "eligible": (
+            completed
+            and in_rank_band
+            and trace_healthy
+            and equilibrated
+            and learning_active
+        ),
     }
 
 
@@ -113,6 +133,12 @@ def main() -> None:
     parser.add_argument("--m-slices", type=int)
     parser.add_argument("--learning-rate", type=float)
     parser.add_argument("--run-name-contains", default="")
+    parser.add_argument(
+        "--loss-convention",
+        default="paper_per_view_convex",
+        help="Exclude historical runs produced by a different objective",
+    )
+    parser.add_argument("--experiment-commit", default="")
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
 
@@ -134,8 +160,15 @@ def main() -> None:
         )
         and (
             not args.run_name_contains
-            or args.run_name_contains
-            in str(load_json(path / "config.json").get("run_name", ""))
+            or args.run_name_contains in row["run_name"]
+        )
+        and (
+            not args.loss_convention
+            or row["loss_convention"] == args.loss_convention
+        )
+        and (
+            not args.experiment_commit
+            or row["experiment_git_commit"] == args.experiment_commit
         )
     ]
     rows.sort(key=lambda row: row["lambda"])
@@ -146,7 +179,7 @@ def main() -> None:
         "diagnosis": (
             "selected the smallest equilibrated lambda in the healthy rank band"
             if eligible
-            else "no eligible lambda; inspect equilibration and instability before raising M"
+            else "no eligible lambda; inspect completion, equilibration, and instability before raising M"
         ),
     }
     rendered = json.dumps(result, indent=2, sort_keys=True)

@@ -1,10 +1,15 @@
 # LeJEPA λ sweep: first ImageNet result
 
-**Status:** Bracket found; no final λ yet  
+**Status:** Historical pooled/additive ablation; not a paper-λ calibration
+
 **Date:** August 22, 2026  
 **W&B project:** [LeJEPA-GOAT](https://wandb.ai/magicslabnorthwestern/LeJEPA-GOAT)
 
-Six μP ViT-Tiny runs completed successfully on ImageNet-1K. The sweep identifies the transition from low-rank features to over-isotropic features, but the training schedule prevents a defensible final selection.
+Six μP ViT-Tiny runs completed successfully on ImageNet-1K. A later audit
+found that the pinned Stable Pretraining wrapper pooled all views before
+SIGReg and combined the terms additively. The sweep identifies a rank
+transition for that historical implementation, but its numerical λ values do
+not transfer to the paper/MINIMAL per-view convex objective.
 
 | Metric | Value |
 |--------|-------|
@@ -19,7 +24,10 @@ Six μP ViT-Tiny runs completed successfully on ImageNet-1K. The sweep identifie
 
 ## Bottom line
 
-**Do not transfer λ = 0.02 to larger ViTs yet.** It ends inside the target rank band, but its effective rank is still rising by 11.1%. The next experiment should refine λ between 0.01 and 0.02 and use a short warmup followed by real training at the target learning rate.
+**Do not interpret or transfer λ = 0.02 as a paper λ.** In addition to its
+effective rank still rising by 11.1%, it belongs to a different objective. Keep
+these runs as a pooled/additive ablation and re-bracket λ under the corrected
+paper loss.
 
 ---
 
@@ -29,11 +37,15 @@ Six μP ViT-Tiny runs completed successfully on ImageNet-1K. The sweep identifie
 
 LeJEPA learns image features without labels. Its **invariance loss** makes different augmented views of the same image agree.
 
-**SIGReg** prevents the easy solution where every image receives the same feature. The released code combines them as:
+**SIGReg** prevents the easy solution where every image receives the same
+feature. The wrapper used by these historical runs combined them as:
 
 ```
-L = (1 − λ) × invariance + λ × SIGReg
+L = invariance + λ × SIGReg(concatenate all views)
 ```
+
+The LeJEPA paper and `MINIMAL.md` instead use per-view SIGReg and
+`(1 − λ) × invariance + λ × mean_view(SIGReg(view))`.
 
 - Small λ emphasizes agreement and risks collapse.
 - Large λ spreads features strongly, but can weaken semantic agreement.
@@ -42,7 +54,9 @@ L = (1 − λ) × invariance + λ × SIGReg
 
 The projector has **d = 64** coordinates. **Effective rank (r_eff)** estimates how many independent directions the embeddings actually use.
 
-The working criterion is **d/3 ≤ r_eff ≤ d/2**, or **21.3 ≤ r_eff ≤ 32** for this setup.
+The manuscript's working calibration heuristic is **d/3 ≤ r_eff ≤ d/2**,
+or **21.3 ≤ r_eff ≤ 32** for this setup. This band is not a criterion from the
+original LeJEPA paper.
 
 - Below 21.3: too few directions are active (low-rank / collapse risk).
 - Above 32: SIGReg may be dominating.
@@ -63,7 +77,10 @@ The working criterion is **d/3 ≤ r_eff ≤ d/2**, or **21.3 ≤ r_eff ≤ 32**
 
 Target band at step 2,000: **21.3 – 32**.
 
-λ controls rank monotonically in the useful part of this sweep. λ = 0.005 and 0.01 remain below the band. λ = 0.02 reaches the band. Values at or above 0.04 overshoot it. This **brackets** the useful λ region between 0.01 and 0.02; it does not yet pinpoint the optimum.
+λ controls rank monotonically in the useful part of this sweep. λ = 0.005 and
+0.01 remain below the band. λ = 0.02 reaches the band. Values at or above 0.04
+overshoot it. This brackets 0.01–0.02 only for the historical pooled/additive
+implementation; it is not a bracket for the corrected paper objective.
 
 ### Final checkpoint diagnostics
 
@@ -115,12 +132,12 @@ The automated selector (`experiments/select_lejepa_lambda.py`) reported: **no el
 
 ## 5. Recommended next experiment
 
-### Focused search
+### Corrected paper-loss search
 
-- Test **λ = 0.0125, 0.015, and 0.0175**.
-- Use **M = 1,024** again. The smooth rank response suggests increasing M is not the next remedy.
-- Use a warmup that is short relative to the pilot, such as **500 steps**, then train long enough to measure rank under the target learning rate.
-- A **5,000-step** minimum is reasonable; **10,000 steps** gives one full ImageNet epoch.
+- Apply SIGReg separately to each view and use the paper's convex loss.
+- Test **λ = {0.005, 0.01, 0.02, 0.05, 0.10, 0.15, 0.20, 0.40}**.
+- Use **M = 512**, a 500-step warmup, and run every candidate for **5,000 steps**.
+- Keep the cosine horizon at the full 100-epoch run so each final checkpoint is resumable.
 
 ### Acceptance rule
 
@@ -134,9 +151,9 @@ The automated selector (`experiments/select_lejepa_lambda.py`) reported: **no el
 
 ## What we learned
 
-- **M = 1,024** is sufficient to expose the λ-dependent transition.
-- The likely useful region is narrower than the original grid and lies between **0.01 and 0.02**.
-- The present evidence supports a **focused rerun**; it does not yet support a width-transfer claim or a downstream-performance conclusion.
+- The historical pooled objective responds monotonically to its λ.
+- Its numerical bracket does not support a corrected-loss λ selection,
+  width-transfer claim, or downstream-performance conclusion.
 
 ---
 
@@ -151,7 +168,7 @@ The automated selector (`experiments/select_lejepa_lambda.py`) reported: **no el
 | Warmup | 10 epochs (clipped to run length in pilot) |
 | Steps | 2,000 |
 | λ grid | 0.005, 0.010, 0.020, 0.040, 0.080, 0.160 |
-| Loss convention | `(1 − λ) × invariance + λ × SIGReg` (released LeJEPA) |
+| Loss convention | `invariance + λ × pooled-view SIGReg` (historical Stable wrapper) |
 
 **Related files:**
 

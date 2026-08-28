@@ -13,9 +13,16 @@ set -euo pipefail
 
 REPO_ROOT=${REPO_ROOT:-/projects/p32626/muP-jepa}
 PYTHON=${PYTHON:-/scratch/${USER}/lejepa-official-py312/bin/python}
+GIT=${GIT:-/usr/bin/git}
+SRUN=${SRUN:-/usr/bin/srun}
+EXPECTED_COMMIT=${EXPECTED_COMMIT:-}
 
 if [[ ! -x "${PYTHON}" ]]; then
     echo "Python environment not found: ${PYTHON}" >&2
+    exit 1
+fi
+if [[ ! -x "${SRUN}" ]]; then
+    echo "srun executable not found: ${SRUN}" >&2
     exit 1
 fi
 
@@ -39,7 +46,20 @@ export MKL_NUM_THREADS=${MKL_NUM_THREADS:-1}
 
 mkdir -p "${HF_DATASETS_CACHE}" "${WANDB_DIR}" "${TORCH_HOME}"
 cd "${REPO_ROOT}"
-export LEJEPA_EXPERIMENT_COMMIT=${LEJEPA_EXPERIMENT_COMMIT:-$(git rev-parse HEAD)}
+if [[ ! -x "${GIT}" ]]; then
+    echo "Git executable not found: ${GIT}" >&2
+    exit 1
+fi
+current_commit=$("${GIT}" rev-parse HEAD)
+if [[ -n "${EXPECTED_COMMIT}" && "${current_commit}" != "${EXPECTED_COMMIT}" ]]; then
+    echo "Expected experiment commit ${EXPECTED_COMMIT}, found ${current_commit}" >&2
+    exit 1
+fi
+if [[ -n "$("${GIT}" status --porcelain -- experiments tests)" ]]; then
+    echo "Refusing to train with uncommitted experiment or test changes" >&2
+    exit 1
+fi
+export LEJEPA_EXPERIMENT_COMMIT="${current_commit}"
 
 output_dir=""
 args=("$@")
@@ -69,4 +89,4 @@ if [[ -n "${output_dir}" ]] && command -v nvidia-smi >/dev/null 2>&1; then
     monitor_pid=$!
 fi
 
-srun "${PYTHON}" experiments/lejepa_pretrain.py "$@"
+"${SRUN}" "${PYTHON}" experiments/lejepa_pretrain.py "$@"

@@ -20,6 +20,7 @@ RUN_TAG=${RUN_TAG:-loaderbench-${SLURM_JOB_ID}}
 MAX_STEPS=${MAX_STEPS:-300}
 M_SLICES=${M_SLICES:-512}
 EXPECTED_COMMIT=${EXPECTED_COMMIT:-}
+GIT=${GIT:-/usr/bin/git}
 
 if [[ ! -x "${PYTHON}" ]]; then
     echo "Python environment not found: ${PYTHON}" >&2
@@ -29,24 +30,41 @@ if [[ ! -d "${DATA_ROOT}" ]]; then
     echo "ImageNet cache not found: ${DATA_ROOT}" >&2
     exit 1
 fi
+if [[ -z "${EXPECTED_COMMIT}" ]]; then
+    echo "EXPECTED_COMMIT is required for a reproducible benchmark" >&2
+    exit 1
+fi
+if [[ ! -x "${GIT}" ]]; then
+    echo "Git executable not found: ${GIT}" >&2
+    exit 1
+fi
 
 mkdir -p "${REPO_ROOT}/experiments/logs" "${RUN_ROOT}"
 cd "${REPO_ROOT}"
-
-if [[ -n "${EXPECTED_COMMIT}" ]]; then
-    export LEJEPA_EXPERIMENT_COMMIT="${EXPECTED_COMMIT}"
+current_commit=$("${GIT}" rev-parse HEAD)
+if [[ "${current_commit}" != "${EXPECTED_COMMIT}" ]]; then
+    echo "Expected experiment commit ${EXPECTED_COMMIT}, found ${current_commit}" >&2
+    exit 1
 fi
+if [[ -n "$("${GIT}" status --porcelain -- experiments tests)" ]]; then
+    echo "Refusing to benchmark with uncommitted experiment or test changes" >&2
+    exit 1
+fi
+export EXPECTED_COMMIT
 export GPU_SAMPLE_SECONDS=1
 export WANDB_MODE=disabled
 
 run_case() {
     local workers=$1
     local prefetch_factor=$2
-    local run_name="hf-imagenet-loaderbench-M${M_SLICES}-w${workers}-p${prefetch_factor}-${RUN_TAG}"
+    local label=$3
+    local tag=$4
+    local run_name="hf-imagenet-${label}-M${M_SLICES}-w${workers}-p${prefetch_factor}-${tag}"
     local output_dir="${RUN_ROOT}/${run_name}"
+    local status
 
     echo "Starting ${run_name}"
-    bash experiments/slurm/lejepa_gpu.sbatch \
+    if bash experiments/slurm/lejepa_gpu.sbatch \
         --dataset hf-imagenet \
         --data-root "${DATA_ROOT}" \
         --output-dir "${output_dir}" \
@@ -54,7 +72,7 @@ run_case() {
         --model vit_tiny_patch16_224 \
         --parametrization mup \
         --proj-dim 64 \
-        --lamb 0.015 \
+        --lamb 0.05 \
         --m-slices "${M_SLICES}" \
         --n-points 17 \
         --t-max 5 \
@@ -75,15 +93,31 @@ run_case() {
         --val-check-interval 0 \
         --limit-val-batches 0 \
         --throughput-log-every 25 \
-        --wandb-mode disabled
-    echo "Finished ${run_name}"
+        --wandb-mode disabled; then
+        echo "Finished ${run_name}"
+    else
+        status=$?
+        echo "Training command failed for ${run_name} with status ${status}" >&2
+        return "${status}"
+    fi
 }
 
+# Every measured process uses seed zero and therefore sees the same first
+# MAX_STEPS batches.  Warm that exact prefix once so later cases are not favored
+# merely because an earlier case populated the node's filesystem cache.
+run_case 16 2 loaderwarm "warmcache-${SLURM_JOB_ID}"
+
+failed_cases=0
 for workers in 16 24 32; do
     for prefetch_factor in 2 4; do
-        run_case "${workers}" "${prefetch_factor}"
+        if ! run_case "${workers}" "${prefetch_factor}" loaderbench "${RUN_TAG}"; then
+            echo "FAILED loader case workers=${workers} prefetch=${prefetch_factor}" >&2
+            failed_cases=$((failed_cases + 1))
+        fi
     done
 done
+
+echo "Measured loader cases failed: ${failed_cases}"
 
 "${PYTHON}" experiments/analyze_lejepa_loader.py \
     "${RUN_ROOT}" \

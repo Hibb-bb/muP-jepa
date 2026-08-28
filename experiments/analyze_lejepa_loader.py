@@ -55,11 +55,20 @@ def summarize(run_dir: Path) -> dict[str, Any] | None:
         return None
 
     active_gpu = [value for value in gpu_utilization if value > 0]
+    logged_steps = values(read_rows(metrics_path), "step")
+    expected_steps = int(config.get("resolved_stop_steps", config.get("max_steps", 0)))
+    final_logged_step = int(max(logged_steps)) if logged_steps else -1
     return {
         "run_dir": str(run_dir),
         "run_name": config.get("run_name", run_dir.name),
         "workers": int(config["workers"]),
         "prefetch_factor": int(config["prefetch_factor"]),
+        "m_slices": int(config["m_slices"]),
+        "loss_convention": config.get("loss_convention", ""),
+        "experiment_git_commit": config.get("experiment_git_commit", ""),
+        "expected_steps": expected_steps,
+        "final_logged_step": final_logged_step,
+        "completed": final_logged_step >= expected_steps - 1,
         "throughput_samples": len(throughput),
         "median_steps_per_second": statistics.median(throughput),
         "mean_steps_per_second": statistics.fmean(throughput),
@@ -97,31 +106,43 @@ def main() -> None:
     runs.sort(key=lambda row: (row["workers"], row["prefetch_factor"]))
 
     selected = None
-    if runs:
-        best_throughput = max(row["median_steps_per_second"] for row in runs)
+    completed_runs = [row for row in runs if row["completed"]]
+    if completed_runs:
+        best_throughput = max(
+            row["median_steps_per_second"] for row in completed_runs
+        )
         near_best = [
             row
-            for row in runs
+            for row in completed_runs
             if row["median_steps_per_second"]
             >= best_throughput * (1.0 - args.throughput_tolerance)
         ]
-        selected = min(
+        selected = max(
             near_best,
-            key=lambda row: (row["workers"], row["prefetch_factor"]),
+            key=lambda row: (
+                row["active_gpu_sample_fraction"] or -1.0,
+                row["mean_gpu_utilization_percent"] or -1.0,
+                -row["workers"],
+                -row["prefetch_factor"],
+            ),
         )
 
     result = {
         "runs": runs,
         "selected": selected,
         "selection_rule": (
-            "fewest workers, then smallest prefetch factor, within "
-            f"{100 * args.throughput_tolerance:.1f}% of best median throughput"
+            "among completed runs within "
+            f"{100 * args.throughput_tolerance:.1f}% of best median throughput, "
+            "maximize active-GPU sample fraction then mean GPU utilization; "
+            "prefer fewer workers and lower prefetch only as final tie-breaks"
         ),
     }
     rendered = json.dumps(result, indent=2, sort_keys=True)
     print(rendered)
     if args.output:
         args.output.write_text(rendered + "\n")
+    if selected is None:
+        raise SystemExit("no completed loader benchmark was available for selection")
 
 
 if __name__ == "__main__":

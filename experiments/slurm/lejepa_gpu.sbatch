@@ -61,10 +61,11 @@ trap stop_gpu_monitor EXIT
 
 if [[ -n "${output_dir}" ]] && command -v nvidia-smi >/dev/null 2>&1; then
     mkdir -p "${output_dir}"
+    gpu_sample_seconds=${GPU_SAMPLE_SECONDS:-5}
     nvidia-smi \
         --query-gpu=timestamp,index,name,utilization.gpu,utilization.memory,memory.used,power.draw,temperature.gpu \
         --format=csv \
-        --loop=5 >"${output_dir}/gpu-utilization.csv" 2>&1 &
+        --loop="${gpu_sample_seconds}" >"${output_dir}/gpu-utilization.csv" 2>&1 &
     monitor_pid=$!
 fi
 

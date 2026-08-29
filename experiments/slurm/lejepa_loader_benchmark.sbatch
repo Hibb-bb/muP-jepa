@@ -20,7 +20,6 @@ RUN_TAG=${RUN_TAG:-loaderbench-${SLURM_JOB_ID}}
 MAX_STEPS=${MAX_STEPS:-300}
 M_SLICES=${M_SLICES:-512}
 EXPECTED_COMMIT=${EXPECTED_COMMIT:-}
-GIT=${GIT:-/usr/bin/git}
 
 if [[ ! -x "${PYTHON}" ]]; then
     echo "Python environment not found: ${PYTHON}" >&2
@@ -34,22 +33,10 @@ if [[ -z "${EXPECTED_COMMIT}" ]]; then
     echo "EXPECTED_COMMIT is required for a reproducible benchmark" >&2
     exit 1
 fi
-if [[ ! -x "${GIT}" ]]; then
-    echo "Git executable not found: ${GIT}" >&2
-    exit 1
-fi
-
 mkdir -p "${REPO_ROOT}/experiments/logs" "${RUN_ROOT}"
 cd "${REPO_ROOT}"
-current_commit=$("${GIT}" rev-parse HEAD)
-if [[ "${current_commit}" != "${EXPECTED_COMMIT}" ]]; then
-    echo "Expected experiment commit ${EXPECTED_COMMIT}, found ${current_commit}" >&2
-    exit 1
-fi
-if [[ -n "$("${GIT}" status --porcelain -- experiments tests)" ]]; then
-    echo "Refusing to benchmark with uncommitted experiment or test changes" >&2
-    exit 1
-fi
+source experiments/slurm/source_guard.sh
+verify_source_checkout "${REPO_ROOT}" "${EXPECTED_COMMIT}"
 export EXPECTED_COMMIT
 export GPU_SAMPLE_SECONDS=1
 export WANDB_MODE=disabled

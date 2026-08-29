@@ -13,7 +13,6 @@ set -euo pipefail
 
 REPO_ROOT=${REPO_ROOT:-/projects/p32626/muP-jepa}
 PYTHON=${PYTHON:-/scratch/${USER}/lejepa-official-py312/bin/python}
-GIT=${GIT:-/usr/bin/git}
 RUN_ROOT=${RUN_ROOT:-/scratch/${USER}/lejepa-official-runs}
 DATA_ROOT=${DATA_ROOT:-/scratch/${USER}/imagenet-1k-hf}
 LOADER_TAG=${LOADER_TAG:-}
@@ -24,21 +23,9 @@ if [[ -z "${LOADER_TAG}" || -z "${SWEEP_TAG}" || -z "${EXPECTED_COMMIT}" ]]; the
     echo "LOADER_TAG, SWEEP_TAG, and EXPECTED_COMMIT are required" >&2
     exit 1
 fi
-if [[ ! -x "${GIT}" ]]; then
-    echo "Git executable not found: ${GIT}" >&2
-    exit 1
-fi
-
 cd "${REPO_ROOT}"
-current_commit=$("${GIT}" rev-parse HEAD)
-if [[ "${current_commit}" != "${EXPECTED_COMMIT}" ]]; then
-    echo "Expected experiment commit ${EXPECTED_COMMIT}, found ${current_commit}" >&2
-    exit 1
-fi
-if [[ -n "$("${GIT}" status --porcelain -- experiments tests)" ]]; then
-    echo "Refusing to launch with uncommitted experiment or test changes" >&2
-    exit 1
-fi
+source experiments/slurm/source_guard.sh
+verify_source_checkout "${REPO_ROOT}" "${EXPECTED_COMMIT}"
 
 selection_file="${RUN_ROOT}/loader-selection-${LOADER_TAG}.json"
 if [[ ! -s "${selection_file}" ]]; then
@@ -91,7 +78,7 @@ fi
 
 echo "Selected workers=${selected_workers}, prefetch=${selected_prefetch}"
 
-export REPO_ROOT PYTHON GIT RUN_ROOT DATA_ROOT EXPECTED_COMMIT
+export REPO_ROOT PYTHON RUN_ROOT DATA_ROOT EXPECTED_COMMIT
 export RUN_TAG="${SWEEP_TAG}"
 export WORKERS="${selected_workers}"
 export PREFETCH_FACTOR="${selected_prefetch}"

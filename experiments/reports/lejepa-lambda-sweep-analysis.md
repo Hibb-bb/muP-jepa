@@ -2,6 +2,12 @@
 
 **Status:** Historical pooled/additive ablation; not a paper-λ calibration
 
+> **Superseded protocol:** The corrected per-view convex sweep has since
+> completed, and the current manuscript uses `r_eff/d >= 1/3` as a one-sided
+> floor rather than rejecting values above `d/2`. The recommendations below
+> are retained only as the record of the August 22 pilot. Use
+> `experiments/LEJEPA_VIT_PROTOCOL.md` for the active experiment.
+
 **Date:** August 22, 2026  
 **W&B project:** [LeJEPA-GOAT](https://wandb.ai/magicslabnorthwestern/LeJEPA-GOAT)
 
@@ -54,9 +60,10 @@ The LeJEPA paper and `MINIMAL.md` instead use per-view SIGReg and
 
 The projector has **d = 64** coordinates. **Effective rank (r_eff)** estimates how many independent directions the embeddings actually use.
 
-The manuscript's working calibration heuristic is **d/3 ≤ r_eff ≤ d/2**,
-or **21.3 ≤ r_eff ≤ 32** for this setup. This band is not a criterion from the
-original LeJEPA paper.
+At the time of this historical pilot, the manuscript's working calibration
+heuristic was **d/3 ≤ r_eff ≤ d/2**, or **21.3 ≤ r_eff ≤ 32** for this
+setup. The active protocol has since changed to a one-sided `d/3` floor. Neither
+rule comes from the original LeJEPA paper.
 
 - Below 21.3: too few directions are active (low-rank / collapse risk).
 - Above 32: SIGReg may be dominating.
@@ -139,7 +146,7 @@ The automated selector (`experiments/select_lejepa_lambda.py`) reported: **no el
 - Use **M = 512**, a 500-step warmup, and run every candidate for **5,000 steps**.
 - Keep the cosine horizon at the full 100-epoch run so each final checkpoint is resumable.
 
-### Acceptance rule
+### Historical acceptance rule (superseded)
 
 1. Final r_eff lies between **21.3 and 32**.
 2. Relative rank movement is at most **5%**.

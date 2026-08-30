@@ -2,9 +2,11 @@
 """Select lambda_ref from completed LeJEPA reference runs.
 
 Selection follows the manuscript protocol: choose the smallest paper-lambda
-whose final effective rank is in [d/3, d/2], whose final measurements agree,
-whose learning rate is still active, and whose covariance trace has not
-collapsed or exploded. Incomplete runs are reported but never selected.
+whose equilibrium effective rank is at least d/3, whose final measurements
+agree, whose learning rate is still active, and whose covariance trace has not
+collapsed or exploded, with complete finite objective-loss telemetry. The d/2
+value describes the expected equilibrated healthy range but is not a rejection
+threshold. Incomplete runs are reported but never selected.
 """
 
 from __future__ import annotations
@@ -34,6 +36,31 @@ def metric_series(rows: list[dict[str, Any]], name: str) -> list[tuple[int, floa
             continue
         values.append((int(float(row.get("step") or 0)), float(raw)))
     return values
+
+
+def optimizer_lr_series(rows: list[dict[str, Any]]) -> list[tuple[int, float]]:
+    """Return the largest logged LR among the muP optimizer groups."""
+    if not rows:
+        return []
+    columns = sorted(name for name in rows[0] if name.startswith("lr-AdamW/pg"))
+    by_step: dict[int, list[float]] = {}
+    for name in columns:
+        for step, value in metric_series(rows, name):
+            by_step.setdefault(step, []).append(value)
+    return [
+        (step, max(values))
+        for step, values in sorted(by_step.items())
+        if values
+    ]
+
+
+def paired_final_checkpoint(metrics_path: Path) -> Path | None:
+    """Find a final checkpoint produced by the same run as metrics_path."""
+    candidates = (
+        metrics_path.parent / "checkpoints" / "final.ckpt",
+        metrics_path.parent / "final.ckpt",
+    )
+    return next((path for path in candidates if path.is_file()), None)
 
 
 def schedule_multiplier(config: dict[str, Any], step: int) -> float:
@@ -70,8 +97,8 @@ def summarize(
         config.get("resolved_stop_steps", config.get("max_steps", 0))
     )
     completed_steps = expected_steps > 0 and step >= expected_steps - 1
-    final_checkpoints = sorted(run_dir.rglob("final.ckpt"))
-    final_checkpoint = str(final_checkpoints[-1]) if final_checkpoints else None
+    paired_checkpoint = paired_final_checkpoint(metrics_path)
+    final_checkpoint = str(paired_checkpoint) if paired_checkpoint else None
     completed = completed_steps and final_checkpoint is not None
     trace = traces[-1][1]
     tail = ranks[-equilibrium_points:]
@@ -80,18 +107,62 @@ def summarize(
         for previous, current in zip(tail, tail[1:])
     ]
     relative_change = max(relative_changes, default=float("inf"))
-    in_rank_band = d / 3 <= r_eff <= d / 2
+    rank_floor = d / 3
+    rank_valid = math.isfinite(r_eff) and 0.0 < r_eff <= d
+    rank_admissible = rank_valid and r_eff >= rank_floor
     # r_eff is scale-free. This loose guard catches near-zero and exploding
     # covariances without replacing the rank-based selection rule.
-    trace_healthy = 0.5 * d <= trace <= 2.0 * d
+    trace_healthy = math.isfinite(trace) and 0.5 * d <= trace <= 2.0 * d
     equilibrated = len(tail) >= equilibrium_points and relative_change <= tolerance
-    lr_fraction = schedule_multiplier(config, step)
+    scheduled_lr_fraction = schedule_multiplier(config, step)
+    base_lr = float(config["learning_rate"])
+    logged_lrs = optimizer_lr_series(rows)
+    logged_lr_step, logged_lr = logged_lrs[-1] if logged_lrs else (None, None)
+    logged_lr_complete = (
+        logged_lr_step is not None and logged_lr_step >= expected_steps - 1
+    )
+    logged_lr_finite = bool(logged_lrs) and all(
+        math.isfinite(value) and value >= 0.0 for _, value in logged_lrs
+    )
+    logged_lr_fraction = (
+        logged_lr / base_lr
+        if logged_lr is not None and math.isfinite(base_lr) and base_lr > 0.0
+        else None
+    )
+    expected_logged_lr = base_lr * scheduled_lr_fraction
+    logged_lr_schedule_relative_error = (
+        abs(logged_lr - expected_logged_lr) / max(abs(expected_logged_lr), 1e-30)
+        if logged_lr is not None and math.isfinite(expected_logged_lr)
+        else None
+    )
+    logged_lr_schedule_agrees = (
+        logged_lr_schedule_relative_error is not None
+        and logged_lr_schedule_relative_error <= 1e-4
+    )
     # A decayed-to-zero LR can freeze a transient rank and mimic equilibrium.
-    learning_active = lr_fraction >= 0.25
+    learning_active = (
+        logged_lr_complete
+        and logged_lr_finite
+        and logged_lr_fraction is not None
+        and logged_lr_fraction >= 0.25
+        and logged_lr_schedule_agrees
+    )
+    loss_names = ("train/inv_step", "train/sigreg_step", "train/lejepa_step")
+    loss_series = {name: metric_series(rows, name) for name in loss_names}
+    losses_complete = all(
+        series and series[-1][0] >= expected_steps - 1
+        for series in loss_series.values()
+    )
+    losses_finite = losses_complete and all(
+        math.isfinite(value)
+        for series in loss_series.values()
+        for _, value in series
+    )
     eig_min = metric_series(rows, "repr/eig_min")
     eig_max = metric_series(rows, "repr/eig_max")
     return {
         "run_dir": str(run_dir),
+        "metrics_path": str(metrics_path),
         "run_name": str(config.get("run_name", run_dir.name)),
         "loss_convention": str(config.get("loss_convention", "")),
         "experiment_git_commit": str(config.get("experiment_git_commit", "")),
@@ -105,22 +176,46 @@ def summarize(
         "completed": completed,
         "r_eff": r_eff,
         "r_eff_fraction": r_eff / d,
+        "rank_floor": rank_floor,
+        "rank_valid": rank_valid,
+        "rank_admissible": rank_admissible,
         "trace": trace,
         "eig_min": eig_min[-1][1] if eig_min else None,
         "eig_max": eig_max[-1][1] if eig_max else None,
         "relative_rank_change": relative_change,
         "equilibrium_points": len(tail),
-        "lr_fraction_at_final_rank": lr_fraction,
+        "scheduled_lr_fraction_at_final_rank": scheduled_lr_fraction,
+        "logged_lr_step": logged_lr_step,
+        "final_logged_base_lr": logged_lr,
+        "lr_fraction_at_final_rank": logged_lr_fraction,
+        "expected_logged_base_lr": expected_logged_lr,
+        "logged_lr_schedule_relative_error": logged_lr_schedule_relative_error,
+        "logged_lr_schedule_agrees": logged_lr_schedule_agrees,
+        "logged_lr_complete": logged_lr_complete,
+        "logged_lr_finite": logged_lr_finite,
         "learning_active": learning_active,
-        "in_rank_band": in_rank_band,
+        "loss_steps": {
+            name: series[-1][0] if series else None
+            for name, series in loss_series.items()
+        },
+        "final_losses": {
+            name: series[-1][1] if series else None
+            for name, series in loss_series.items()
+        },
+        "losses_complete": losses_complete,
+        "losses_finite": losses_finite,
+        # Backwards-compatible output key. Under the current manuscript
+        # protocol d/2 is nonbinding; the mathematical upper bound d remains.
+        "in_rank_band": rank_admissible,
         "trace_healthy": trace_healthy,
         "equilibrated": equilibrated,
         "eligible": (
             completed
-            and in_rank_band
+            and rank_admissible
             and trace_healthy
             and equilibrated
             and learning_active
+            and losses_finite
         ),
     }
 
@@ -177,9 +272,9 @@ def main() -> None:
         "runs": rows,
         "selected": eligible[0] if eligible else None,
         "diagnosis": (
-            "selected the smallest equilibrated lambda in the healthy rank band"
+            "selected the smallest equilibrated lambda above the healthy rank floor"
             if eligible
-            else "no eligible lambda; inspect completion, equilibration, and instability before raising M"
+            else "no eligible lambda; inspect completion, equilibration, rank floor, trace, and instability before raising M"
         ),
     }
     rendered = json.dumps(result, indent=2, sort_keys=True)

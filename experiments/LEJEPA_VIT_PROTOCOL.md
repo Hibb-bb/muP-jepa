@@ -39,11 +39,13 @@ paper-lambda values and must not be mixed with the corrected sweep.
 - official half-interval Epps--Pulley quadrature, `t_max = 5`, 17 points
 - `M = 512` random slices
 - batch size `B = 128`
-- base learning rate `4e-4`
+- one-LR calibration base learning rate `4e-4`; the follow-up varies only this
+  value
 - AdamW and bf16 mixed precision
 - 500 optimizer steps of linear warmup
 - cosine horizon fixed to the full 100-epoch ImageNet run
-- diagnostic stop at 5,000 optimizer steps
+- diagnostic stop at 5,000 optimizer steps, extended from a full-state
+  checkpoint when the final rank has not equilibrated
 
 The cosine must not be compressed into the 5,000-step cutoff. With the full
 horizon, the post-warmup LR is still approximately `4e-4` at step 5,000. This
@@ -62,18 +64,109 @@ The range contains the LeJEPA paper's recommended `0.05`, low-strength
 controls, and the larger values needed because the historical pooled objective
 cannot be converted exactly to the corrected per-view objective.
 
-The manuscript calibration heuristic selects the smallest candidate satisfying:
+The current manuscript calibration heuristic calls a candidate admissible when:
 
-1. final `r_eff` lies in `[d/3, d/2] = [21.3, 32]`;
+1. final `r_eff` is at least `d/3 = 21.3`;
 2. each of the final three measurements changes by at most 5%;
 3. covariance trace remains healthy; extreme eigenvalues are reported for
    manual review because no threshold has yet been justified;
 4. the LR is still active and all losses are finite.
 
-The rank band is a manuscript/muP calibration heuristic, not a condition stated
-by the original LeJEPA paper. This one-LR experiment selects a provisional
-reference lambda; a later LR sweep is required to test the stronger claim that
-the equilibrium is LR-independent over the stable range.
+Only the lower rank edge binds: `d/2` describes the lemma's example anisotropy
+range but is not a rejection boundary in the current protocol. The rank floor
+is a manuscript/muP calibration heuristic, not a condition stated by the
+original LeJEPA paper.
+
+At `4e-4`, the corrected sweep brackets the floor:
+
+```text
+lambda = 0.05: final r_eff = 14.96  (below d/3; final tail stable)
+lambda = 0.10: final r_eff = 25.24  (above d/3; final tail stable)
+```
+
+Thus `0.10` is the smallest tested admissible value at one LR, not a final or
+accuracy-optimal `lambda_ref`. Its minimum held-out covariance eigenvalue is
+only `0.013`, so passing the scalar rank test does not by itself establish all
+of the manuscript's full-spectrum healthy-state assumptions.
+
+## Focused multi-LR equilibrium map
+
+Before width transfer, keep the locked configuration fixed and test:
+
+```text
+base LR in {2.5e-4, 4.0e-4, 6.4e-4}
+lambda  in {0.05, 0.075, 0.10, 0.15, 0.20}
+```
+
+`0.075` refines the observed floor bracket. `0.15` and `0.20` are
+above-floor controls and provide the reference-point margin needed when the
+coefficient is later transferred downward with width. Reuse completed,
+commit-matched `4e-4` runs for `0.05`, `0.10`, `0.15`, and `0.20`; do not
+spend compute repeating them. Run a short `6.4e-4` gate before launching the
+matrix so an unstable high LR cannot fan out into scientific jobs.
+
+Every scientific run starts with 5,000 steps and the same 500-step warmup and
+full-run cosine horizon. If its final three rank measurements do not satisfy
+the 5% within-run check, resume the exact checkpoint for more steps rather
+than treating the transient value as an equilibrium. Each extension adds at
+least three 500-step diagnostic intervals, so its fresh logger can establish a
+new three-point tail. For each lambda, call
+the equilibrium LR-robust only when at least two stable-LR runs pass all
+single-run guards and `(maximum rank - minimum rank) / mean rank <= 5%`;
+three agreeing LRs are preferred. Report failures instead of silently
+dropping them.
+
+The analyzer applies the single-run guards fail-closed. A run enters the
+cross-LR comparison only when:
+
+1. every logged rank satisfies `0 < r_eff <= d`, and admissibility additionally
+   requires final `r_eff / d >= 1/3`;
+2. final `trace / d` lies in `[0.5, 2]`;
+3. each adjacent change among the final three rank measurements is at most 5%;
+4. the authoritative `train/inv_step`, `train/sigreg_step`, and
+   `train/lejepa_step` streams are finite and reach the configured final step;
+5. the actually logged optimizer base LR is positive, remains at least 25% of
+   its configured base value, and agrees with the reconstructed warmup/cosine
+   schedule at every logged point; and
+6. the final covariance, losses, and LR come from the same run segment as the
+   `final.ckpt` used to certify completion.
+
+Malformed metrics, ambiguous resumed CSV overlaps, provenance/configuration
+mismatches, incomplete expected-grid cells, and all other rejected runs are
+reported explicitly rather than silently omitted. The launch-safety gate is
+identified by its `gate-result.json` marker and excluded from scientific cell
+means.
+
+The output of this stage is only a provisional small-model equilibrium map and
+candidate `lambda_ref`. Full healthy-state verification, width transfer, and
+downstream performance remain later tests.
+
+The guarded launcher verifies the four reusable middle-LR runs, runs a
+1,000-step high-LR gate, and submits the 11 missing cells behind the gate's
+`afterok` dependency:
+
+```bash
+commit=$(git rev-parse HEAD)
+tag="paperloss-multilr-$(date -u +%Y%m%dT%H%M%SZ)"
+
+EXPECTED_COMMIT="$commit" RUN_TAG="$tag" \
+  bash experiments/slurm/launch_multilr_equilibrium.sh --dry-run
+EXPECTED_COMMIT="$commit" RUN_TAG="$tag" \
+  bash experiments/slurm/launch_multilr_equilibrium.sh
+```
+
+After all cells finish, intentionally allow both the corrected one-LR commit
+and the new launch commit while requiring their distinct tags:
+
+```bash
+python experiments/analyze_lejepa_multilr.py \
+  /scratch/$USER/lejepa-official-runs \
+  --source \
+    paperloss-sweep-20260829T072304Z=96b55d44f4920e10a38012527a00bbf6fed97d6b \
+  --source "${tag}=${commit}" \
+  --json-output "/scratch/$USER/lejepa-official-runs/${tag}-analysis.json" \
+  --output "/scratch/$USER/lejepa-official-runs/${tag}-analysis.md"
+```
 
 ## Loader selection and launch
 
